@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Campaign
@@ -34,18 +37,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -137,7 +145,7 @@ private fun BleAdvertiseSheet(
   advertiser: BleAdvertiser,
   onDismiss: () -> Unit
 ) {
-  val sheetState = rememberModalBottomSheetState()
+  val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
   var uuid by rememberSaveable { mutableStateOf("E2C56DB5-DFFB-48D2-B060-D0F5A71096E0") }
   var major by rememberSaveable { mutableStateOf("1") }
   var minor by rememberSaveable { mutableStateOf("1") }
@@ -255,7 +263,7 @@ private fun BluetoothFilterSheet(
   onShowStaleChange: (Boolean) -> Unit,
   onDismiss: () -> Unit
 ) {
-  val sheetState = rememberModalBottomSheetState()
+  val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
@@ -315,41 +323,11 @@ private fun BluetoothFilterSheet(
             )
           }
         }
-        Box(
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .border(
-                1.dp,
-                MaterialTheme.colorScheme.outline,
-                RoundedCornerShape(10.dp)
-              ).padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-          androidx.compose.foundation.text.BasicTextField(
-            value = manufacturerFilter,
-            onValueChange = onManufacturerFilterChange,
-            singleLine = true,
-            textStyle =
-              MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurface
-              ),
-            cursorBrush =
-              androidx.compose.ui.graphics.SolidColor(
-                MaterialTheme.colorScheme.primary
-              ),
-            modifier = Modifier.fillMaxWidth(),
-            decorationBox = { inner ->
-              if (manufacturerFilter.isEmpty()) {
-                Text(
-                  "apple, google, microsoft",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              }
-              inner()
-            }
-          )
-        }
+        FilterTextField(
+          value = manufacturerFilter,
+          onValueChange = onManufacturerFilterChange,
+          placeholder = "apple, google, microsoft"
+        )
         Text(
           "Use commas to filter several manufacturers at once. Matches vendor name (e.g. Apple) or company ID (e.g. 0x004C).",
           style = MaterialTheme.typography.bodySmall,
@@ -386,7 +364,7 @@ private fun WifiFilterSheet(
   onShowStaleChange: (Boolean) -> Unit,
   onDismiss: () -> Unit
 ) {
-  val sheetState = rememberModalBottomSheetState()
+  val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
@@ -472,41 +450,11 @@ private fun WifiFilterSheet(
             )
           }
         }
-        Box(
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .border(
-                1.dp,
-                MaterialTheme.colorScheme.outline,
-                RoundedCornerShape(10.dp)
-              ).padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-          androidx.compose.foundation.text.BasicTextField(
-            value = vendorFilter,
-            onValueChange = onVendorFilterChange,
-            singleLine = true,
-            textStyle =
-              MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurface
-              ),
-            cursorBrush =
-              androidx.compose.ui.graphics.SolidColor(
-                MaterialTheme.colorScheme.primary
-              ),
-            modifier = Modifier.fillMaxWidth(),
-            decorationBox = { inner ->
-              if (vendorFilter.isEmpty()) {
-                Text(
-                  "cisco, netgear, tp-link",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              }
-              inner()
-            }
-          )
-        }
+        FilterTextField(
+          value = vendorFilter,
+          onValueChange = onVendorFilterChange,
+          placeholder = "cisco, netgear, tp-link"
+        )
         Text(
           "Use commas to filter several vendors at once. Matches the access point maker from its BSSID (e.g. Cisco, Ubiquiti).",
           style = MaterialTheme.typography.bodySmall,
@@ -543,6 +491,44 @@ internal fun filterChipBorder(selected: Boolean) =
     borderWidth = 0.dp,
     selectedBorderWidth = 0.dp
   )
+
+@Composable
+private fun FilterTextField(
+  value: String,
+  onValueChange: (String) -> Unit,
+  placeholder: String
+) {
+  val state = rememberTextFieldState(value)
+  val currentOnValueChange by rememberUpdatedState(onValueChange)
+  LaunchedEffect(state) {
+    snapshotFlow { state.text.toString() }.collect { currentOnValueChange(it) }
+  }
+  Box(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+        .padding(horizontal = 14.dp, vertical = 12.dp)
+  ) {
+    BasicTextField(
+      state = state,
+      lineLimits = TextFieldLineLimits.SingleLine,
+      textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+      cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+      modifier = Modifier.fillMaxWidth(),
+      decorator = { inner ->
+        if (state.text.isEmpty()) {
+          Text(
+            placeholder,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+        }
+        inner()
+      }
+    )
+  }
+}
 
 @Composable
 private fun ShowStaleToggle(

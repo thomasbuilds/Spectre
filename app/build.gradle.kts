@@ -5,7 +5,9 @@ plugins {
 
 android {
   namespace = "dev.thomasbuilds.spectre"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) { minorApiLevel = 2 }
+  }
 
   defaultConfig {
     applicationId = "dev.thomasbuilds.spectre"
