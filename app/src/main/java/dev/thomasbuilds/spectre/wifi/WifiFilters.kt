@@ -7,9 +7,9 @@ import java.io.Serializable
 enum class WpsFilter(
   val label: String
 ) {
-  ANY("any"),
-  ENABLED("true"),
-  DISABLED("false")
+  ANY("Any"),
+  ENABLED("Yes"),
+  DISABLED("No")
 }
 
 enum class WifiSort(

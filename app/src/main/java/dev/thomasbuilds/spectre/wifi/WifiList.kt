@@ -99,10 +99,10 @@ private fun WifiSignal.details(): List<Detail> =
     if (centerFrequenciesMhz.isNotEmpty()) add(Detail("Center", "${centerFrequenciesMhz.joinToString(" + ")} MHz"))
     add(Detail("Security", security.joinToString(" / ") { it.label }.ifEmpty { "—" }))
     add(Detail("Cipher", ciphers.joinToString(" / ").ifEmpty { "None" }))
-    add(Detail("WPS", "$hasWps"))
+    add(Detail("WPS", if (hasWps) "Yes" else "No"))
     add(Detail("MFP (802.11w)", managementFrameProtection.label))
-    add(Detail("FTM responder", "$isFtmResponder"))
-    if (isPasspoint) add(Detail("Passpoint", "true"))
+    add(Detail("FTM responder", if (isFtmResponder) "Yes" else "No"))
+    if (isPasspoint) add(Detail("Passpoint", "Yes"))
   }
 
 private val THROTTLING_HELP =
