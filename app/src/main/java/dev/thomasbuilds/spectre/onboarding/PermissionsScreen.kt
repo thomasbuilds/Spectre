@@ -26,25 +26,37 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
-import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
 
 private class PermissionGroup(
   val title: String,
   val description: String,
-  val permissions: List<String> = emptyList()
+  val permissions: List<String>
 )
 
 private val PERMISSION_GROUPS: List<PermissionGroup> =
   buildList {
-    add(PermissionGroup("Phone state", "Read visible cellular tower info: 5G, 4G, 3G, 2G."))
+    add(
+      PermissionGroup(
+        "Phone state",
+        "Read visible cellular tower info: 5G, 4G, 3G, 2G.",
+        listOf(Manifest.permission.READ_PHONE_STATE)
+      )
+    )
     add(
       PermissionGroup(
         "Precise location",
-        "Required by Android to enumerate Wi-Fi access points, GNSS satellites, Bluetooth devices, and cellular cell IDs. Location data stays on your device."
+        "Required by Android to enumerate Wi-Fi access points, GNSS satellites, Bluetooth devices, and cellular cell IDs. Location data stays on your device.",
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
       )
     )
-    add(PermissionGroup("Nearby devices", "Discover BLE advertising devices nearby and connect to the ones you inspect."))
+    add(
+      PermissionGroup(
+        "Nearby devices",
+        "Discover BLE advertising devices nearby and connect to the ones you inspect.",
+        listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+      )
+    )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       add(
         PermissionGroup(
@@ -65,8 +77,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> =
     }
   }
 
-internal val ONBOARDING_PERMISSIONS: List<String> =
-  Source.entries.flatMap { it.permissions }.distinct() + PERMISSION_GROUPS.flatMap { it.permissions }
+internal val ONBOARDING_PERMISSIONS: List<String> = PERMISSION_GROUPS.flatMap { it.permissions }
 
 @Composable
 fun PermissionsScreen(onContinue: () -> Unit) {

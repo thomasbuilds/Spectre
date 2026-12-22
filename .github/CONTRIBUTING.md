@@ -23,7 +23,7 @@ Every feature has its own package, such as `wifi`, `recon`, or `settings`. Code 
 - Imports run one way. The dashboard uses `monitor`, `settings`, and the radios, `monitor` uses the radios, and all of them can use `ui` and `core`. A radio never uses another radio, and the other screens don't use each other.
 - A radio's files are named by role. `Source` talks to Android, `Signal` is one entry as data, `List` draws the entries, and `Filters` and `FilterSheet` narrow them down.
 - What counts toward the exposure total is decided only in `monitor/Exposure.kt`. After changing it or a conversion, also check the list's help text, the glossary, and "Android limitations" in the README.
-- To add a radio, create its package, add it to the `Source` enum, and follow the compile errors. The compiler won't remind you of `Monitor`, the glossary, the onboarding text, or the manifest.
+- To add a radio, create its package, add it to the `Source` enum, and follow the compile errors. The compiler won't remind you of `Monitor`, the glossary, the onboarding permissions, or the manifest.
 
 ## Commit messages
 
