@@ -36,7 +36,7 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 
 **Only your carrier's cells normally appear.** The modem measures the frequencies your SIM's network and its roaming partners point it to, so cells from other carriers rarely show up. Android's telephony APIs also report a single subscription by default, so Spectre monitors every active SIM to cover both carriers on a dual-SIM phone.
 
-**Wi-Fi scan throttling.** Android lets each foreground app, including one running a foreground service like Spectre's monitor, start four Wi-Fi scans every two minutes. Spectre paces itself to one scan every 31 seconds while throttling is on, and one every 5 seconds once it is disabled in Developer options. It also consumes the results of system-initiated scans, so the list keeps updating even when its own scans are throttled.
+**Wi-Fi scan throttling.** Android lets each foreground app, including one running a foreground service like Spectre's monitor, start four Wi-Fi scans every two minutes. Spectre paces itself to one scan every 31 seconds while throttling is on, and one every 5 seconds once it is disabled in Developer options. A scan that falls due while the phone sleeps starts when it wakes. Spectre also consumes the results of system-initiated scans, so the list keeps updating even when its own scans are throttled.
 
 **Only advertising Bluetooth devices are visible.** The scan hears Bluetooth LE advertisements and nothing else. Earbuds, watches, and other accessories often stop advertising while they are connected, and Bluetooth Classic is never heard, so the devices you are using can be missing from the list and from the total.
 

@@ -15,13 +15,13 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
+import dev.thomasbuilds.spectre.core.delayRealtime
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
@@ -176,7 +176,7 @@ class WifiSource(
           while (true) {
             @Suppress("DEPRECATION")
             wifi.startScan()
-            delay(if (wifi.isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL_MS else UNTHROTTLED_SCAN_INTERVAL_MS)
+            delayRealtime(wifi.scanIntervalMs)
           }
         }
         awaitClose()
@@ -191,6 +191,9 @@ private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
   registerReceiver(null, IntentFilter(WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED))
     ?.getBooleanExtra(WifiManager.EXTRA_SCAN_AVAILABLE, false)
     ?: wifi.isWifiEnabled
+
+private val WifiManager.scanIntervalMs: Long
+  get() = if (isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL_MS else UNTHROTTLED_SCAN_INTERVAL_MS
 
 @SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")

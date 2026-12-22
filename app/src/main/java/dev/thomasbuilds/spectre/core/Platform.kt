@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
+
+private const val REALTIME_CHECK_MS = 1_000L
 
 internal fun Context.hasPermission(permission: String): Boolean = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -27,6 +30,12 @@ internal fun ticker(periodMs: Long): Flow<Unit> =
       delay(periodMs)
     }
   }
+
+/** Like delay(), but the time the phone spends asleep counts too. */
+internal suspend fun delayRealtime(durationMs: Long) {
+  val untilMs = SystemClock.elapsedRealtime() + durationMs
+  while (SystemClock.elapsedRealtime() < untilMs) delay(REALTIME_CHECK_MS)
+}
 
 internal fun Context.broadcasts(vararg actions: String): Flow<Unit> =
   callbackFlow {
