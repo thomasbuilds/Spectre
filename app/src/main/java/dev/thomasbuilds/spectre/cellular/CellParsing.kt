@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.cellular
 
 import android.os.Build
 import android.telephony.CellIdentityNr
+import android.telephony.CellIdentityWcdma
 import android.telephony.CellInfo
 import android.telephony.CellInfoGsm
 import android.telephony.CellInfoLte
@@ -50,6 +51,7 @@ internal fun CellInfo.identityKey(subId: Int): String? =
 
 internal fun CellInfo.toCellSignal(context: CellContext): CellSignal? {
   val key = identityKey(context.subId) ?: return null
+  // Tensor sometimes lists the serving cell without its strength, which SignalStrength still has.
   val reading =
     when (this) {
       is CellInfoNr -> nrReading()
@@ -77,7 +79,7 @@ internal fun CellInfo.role(): CellRole =
 
 private fun CellInfoNr.nrReading(): CellReading? {
   val strength = cellSignalStrength as CellSignalStrengthNr
-  if (identity.nrarfcn == 0 && identity.nci == 0L && identity.pci == 0 && identity.tac == 0) return null
+  if (identity.isPlaceholder) return null
   val ssRsrp = strength.ssRsrp.known() ?: return null
   val arfcn = identity.nrarfcn.known()
   val timingAdvanceMicros =
@@ -142,10 +144,12 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?): 
 private fun CellInfoWcdma.wcdmaReading(): CellReading? {
   val identity = cellIdentity
   val strength = cellSignalStrength
-  if (identity.uarfcn == 0 && identity.cid == 0 && identity.psc == 0 && identity.lac == 0) return null
+  if (identity.isPlaceholder) return null
   val dbm = strength.dbm.known() ?: return null
   val ecNo = strength.ecNo.known()
+  // getRscp() and getRssi() are hidden, but only an RSCP has this ASU level.
   val isRscp = strength.asuLevel == dbm + WCDMA_RSCP_ASU_OFFSET_DB
+  // Some modems pad the list with unmeasured neighbors at -116 dBm and an Ec/No of -24 dB.
   if (!isRegistered && (dbm <= WCDMA_NEIGHBOR_FLOOR_DBM || (ecNo != null && ecNo <= WCDMA_EC_NO_FLOOR_DB))) return null
   val arfcn = identity.uarfcn.known()
   return CellReading(
@@ -188,6 +192,10 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
     distanceMeters = timingAdvance?.let { it * GSM_TA_STEP_M }
   )
 }
+
+// Some modems list all-zero placeholder cells during 5G NSA and network changes.
+private val CellIdentityNr.isPlaceholder: Boolean get() = nrarfcn == 0 && nci == 0L && pci == 0 && tac == 0
+private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid == 0 && psc == 0 && lac == 0
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
 

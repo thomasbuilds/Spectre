@@ -110,6 +110,7 @@ class CellularSource(
             isActiveDataSubscription = monitor.subId == SubscriptionManager.getActiveDataSubscriptionId(),
             signalStrength = monitor.signalStrength
           )
+        // A new listener first gets the last known list again, which can be old. Some modems leave the timestamp at 0.
         val signals =
           infos
             .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
@@ -119,6 +120,7 @@ class CellularSource(
         // Modems leave cells they still receive out of some lists, so the others stay until they expire.
         signals.forEach { cells[it.key] = SeenCell(monitor.subId, it, now) }
         if (signals.any { it.role == CellRole.SERVING }) {
+          // Modems sometimes list a serving cell without its strength. It keeps its last reading.
           val listed = infos.filter { it.role() != CellRole.NEIGHBOR }.mapNotNullTo(HashSet()) { it.identityKey(monitor.subId) }
           cells.values.removeIf { it.subId == monitor.subId && it.signal.role != CellRole.NEIGHBOR && it.signal.key !in listed }
         }
@@ -215,6 +217,7 @@ class CellularSource(
   }
 }
 
+// Before Android 15 this listener can only be created on a thread with a Looper, so it runs on the main thread.
 private fun SubscriptionManager.changes(): Flow<Unit> =
   callbackFlow {
     val listener =

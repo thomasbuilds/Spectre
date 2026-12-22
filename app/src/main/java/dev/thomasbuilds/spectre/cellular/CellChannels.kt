@@ -128,6 +128,7 @@ private val GSM_BANDS =
     Band(128..251, 869.2),
     Band(259..293, 460.6),
     Band(306..340, 489.0),
+    // Channels 512 to 810 are also PCS-1900. Android reads them as DCS-1800, too.
     Band(512..885, 1805.2),
     Band(940..1023, 918.2)
   )
