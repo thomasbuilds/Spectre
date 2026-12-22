@@ -109,7 +109,10 @@ private val GLOSSARY =
       ),
     "Wi-Fi" to
       listOf(
-        GlossaryTerm("SSID", "The network name. Shown as Hidden when the network does not broadcast it."),
+        GlossaryTerm(
+          "SSID",
+          "The network name. Shown as Hidden when the network does not broadcast it, and on Android 13+ as hex digits when it isn't valid UTF-8 text."
+        ),
         GlossaryTerm("BSSID", "The access point radio's MAC address. One physical router often runs several."),
         GlossaryTerm(
           "Vendor",

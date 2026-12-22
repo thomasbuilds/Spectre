@@ -105,7 +105,7 @@ class WifiSource(
       val liveRssi = connected[result.BSSID]
       return WifiSignal(
         bssid = result.BSSID,
-        ssid = @Suppress("DEPRECATION") result.SSID?.takeIf { it.isNotBlank() },
+        ssid = result.networkName,
         vendor = oui.vendor(result.BSSID),
         rssi = liveRssi ?: result.level,
         isRssiLive = liveRssi != null,
@@ -217,6 +217,14 @@ private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?>
 }
 
 private val ScanResult.seenAtMs: Long get() = timestamp / 1_000
+
+// Android 13+ calls every name that isn't UTF-8 unknown. WifiSsid gives its bytes in hex.
+private val ScanResult.networkName: String?
+  get() {
+    @Suppress("DEPRECATION")
+    val name = SSID?.takeIf { it.isNotBlank() }
+    return if (name == WifiManager.UNKNOWN_SSID && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) wifiSsid?.toString() else name
+  }
 
 private val ScanResult.widthMhz: Int
   get() =
