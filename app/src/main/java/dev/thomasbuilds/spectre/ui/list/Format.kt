@@ -21,4 +21,10 @@ internal fun formatDistance(meters: Double): String =
 internal fun formatEstimatedDistance(meters: Double): String =
   if (meters < CLOSEST_ESTIMATE_M) "<1 m" else "~${nearestEstimateStep(meters)} m"
 
+/** From half to double an estimated distance. */
+internal fun formatEstimatedRange(meters: Double): String {
+  val step = nearestEstimateStep(meters)
+  return "${step / 2} to ${step * 2} m"
+}
+
 private fun nearestEstimateStep(meters: Double): Int = ESTIMATE_STEPS_M.minBy { abs(ln(it / meters)) }

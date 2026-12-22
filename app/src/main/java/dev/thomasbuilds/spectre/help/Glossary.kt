@@ -115,6 +115,10 @@ private val GLOSSARY =
           "Vendor",
           "The organization that registered the BSSID's address block, usually the access point's maker, from the OUI at its start. Not shown for locally administered BSSIDs, which some routers give their extra networks."
         ),
+        GlossaryTerm(
+          "Distance",
+          "Estimated from signal strength and marked ~ from 1 m up, or measured with FTM where both the access point and your phone support it. Indoors, the real distance is between half and double an estimate about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
+        ),
         GlossaryTerm("Band", "2.4, 5, or 6 GHz. Higher bands are faster but carry less far."),
         GlossaryTerm("Channel / Width", "Which slice of the band is used and how wide it is, from 20 up to 320 MHz. Wider is faster."),
         GlossaryTerm("Center 0 / Center 1", "The center frequencies of a wide or split channel."),
@@ -134,7 +138,7 @@ private val GLOSSARY =
         ),
         GlossaryTerm(
           "FTM responder",
-          "Whether the access point supports Fine Timing Measurement (802.11mc, or 802.11az on Android 15+), which lets a phone with Wi-Fi RTT range it for an accurate distance."
+          "Whether the access point supports Fine Timing Measurement (802.11mc, or 802.11az on Android 15+), which lets a phone with Wi-Fi RTT measure the distance instead of estimating it."
         ),
         GlossaryTerm("Passpoint", "Hotspot 2.0: automatic, secure roaming onto partner networks.")
       ),

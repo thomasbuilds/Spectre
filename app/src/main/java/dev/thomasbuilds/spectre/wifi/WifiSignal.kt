@@ -49,6 +49,7 @@ data class WifiSignal(
   val vendor: String?,
   val rssi: Int,
   val isRssiLive: Boolean,
+  val measuredDistanceMeters: Double?,
   val band: WifiBand,
   val frequencyMhz: Int,
   val channel: Int?,
@@ -61,7 +62,6 @@ data class WifiSignal(
   val managementFrameProtection: ManagementFrameProtection,
   val isFtmResponder: Boolean,
   val isPasspoint: Boolean,
-  val distanceMeters: Double?,
   val isConnected: Boolean,
   val firstSeenMs: Long,
   override val isStale: Boolean

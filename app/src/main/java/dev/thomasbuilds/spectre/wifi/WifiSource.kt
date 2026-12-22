@@ -15,7 +15,6 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
-import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
@@ -30,20 +29,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.util.TreeMap
-import kotlin.math.log10
-import kotlin.math.pow
 
 private const val WARMUP_MS = 35_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
 private const val THROTTLED_SCAN_INTERVAL_MS = 120_000L / 4 + 1_000L
 private const val UNTHROTTLED_SCAN_INTERVAL_MS = 5_000L
 private const val STALE_AFTER_MISSED_SCANS = 3
-private const val MIN_SAMPLES_FOR_DISTANCE = 2
 private const val MAX_TRACKED_ACCESS_POINTS = 10_000
 private const val REDACTED_BSSID = "02:00:00:00:00:00"
-private const val ASSUMED_EIRP_DBM = 20.0
-private const val MIN_DISTANCE_M = 0.1
-private val VALID_LINK_RSSI_DBM = -126..-1
+private val VALID_RSSI_DBM = -126..-1
 
 class WifiSource(
   private val context: Context,
@@ -76,8 +70,6 @@ class WifiSource(
 
   private class AccessPoint(
     val result: ScanResult,
-    val smoothedRssi: Double,
-    val samples: Int,
     val firstSeenMs: Long,
     val lastSeenScan: Int
   ) {
@@ -106,31 +98,24 @@ class WifiSource(
       seenAtMs: Long
     ) {
       val bssid = result.BSSID ?: return
-      val rssi = result.level.takeIf { it < 0 && it != Int.MIN_VALUE } ?: return
+      if (result.level !in VALID_RSSI_DBM) return
       val previous = accessPoints[bssid]
       if (previous != null && result.timestamp > 0L && result.timestamp <= previous.result.timestamp) return
       accessPoints.remove(bssid)
-      accessPoints[bssid] =
-        AccessPoint(
-          result = result,
-          smoothedRssi = smoothRssi(previous?.smoothedRssi, rssi),
-          samples = (previous?.samples ?: 0) + 1,
-          firstSeenMs = previous?.firstSeenMs ?: seenAtMs,
-          lastSeenScan = currentScan
-        )
+      accessPoints[bssid] = AccessPoint(result, previous?.firstSeenMs ?: seenAtMs, currentScan)
       while (accessPoints.size > MAX_TRACKED_ACCESS_POINTS) accessPoints.remove(accessPoints.keys.first())
     }
 
     private fun AccessPoint.toSignal(connected: Map<String, Int?>): WifiSignal {
       val liveRssi = connected[result.BSSID]
-      val band = WifiBand.of(result.frequency)
       return WifiSignal(
         bssid = result.BSSID,
         ssid = @Suppress("DEPRECATION") result.SSID?.takeIf { it.isNotBlank() },
         vendor = oui.vendor(result.BSSID),
         rssi = liveRssi ?: result.level,
         isRssiLive = liveRssi != null,
-        band = band,
+        measuredDistanceMeters = ranger?.distanceMeters(result.BSSID),
+        band = WifiBand.of(result.frequency),
         frequencyMhz = result.frequency,
         channel = ScanResult.convertFrequencyMhzToChannelIfSupported(result.frequency).takeIf { it != ScanResult.UNSPECIFIED },
         widthMhz = result.widthMhz,
@@ -142,9 +127,6 @@ class WifiSource(
         managementFrameProtection = capabilities.managementFrameProtection,
         isFtmResponder = result.isFtmResponder,
         isPasspoint = result.isPasspointNetwork,
-        distanceMeters =
-          ranger?.distanceMeters(result.BSSID)
-            ?: if (samples < MIN_SAMPLES_FOR_DISTANCE) null else wifiDistanceMeters(smoothedRssi, result.frequency, band),
         isConnected = result.BSSID in connected,
         firstSeenMs = firstSeenMs,
         isStale = currentScan - lastSeenScan >= STALE_AFTER_MISSED_SCANS
@@ -215,7 +197,7 @@ private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
 private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?> {
   val info = connectionInfo ?: return emptyMap()
 
-  fun Int.live(): Int? = takeIf { withLiveRssi && it in VALID_LINK_RSSI_DBM }
+  fun Int.live(): Int? = takeIf { withLiveRssi && it in VALID_RSSI_DBM }
 
   val links =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -236,20 +218,3 @@ private val ScanResult.widthMhz: Int
       ScanResult.CHANNEL_WIDTH_320MHZ -> 320
       else -> 20
     }
-
-private val WifiBand.pathLossExponent: Double
-  get() =
-    when (this) {
-      WifiBand.GHZ_2_4 -> 4.0
-      WifiBand.GHZ_5 -> 4.5
-      WifiBand.GHZ_6 -> 5.0
-    }
-
-private fun wifiDistanceMeters(
-  rssi: Double,
-  frequencyMhz: Int,
-  band: WifiBand
-): Double {
-  val freeSpaceLossAtOneMeterDb = 20 * log10(frequencyMhz.toDouble()) - 27.55
-  return 10.0.pow((ASSUMED_EIRP_DBM - rssi - freeSpaceLossAtOneMeterDb) / (10 * band.pathLossExponent)).coerceAtLeast(MIN_DISTANCE_M)
-}

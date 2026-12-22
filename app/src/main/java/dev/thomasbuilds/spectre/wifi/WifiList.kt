@@ -22,6 +22,8 @@ import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
 import dev.thomasbuilds.spectre.ui.list.formatDistance
+import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
+import dev.thomasbuilds.spectre.ui.list.formatEstimatedRange
 import dev.thomasbuilds.spectre.ui.list.signalList
 
 internal fun wifiRows(
@@ -77,16 +79,20 @@ private fun WifiHeader(signal: WifiSignal) =
   SignalRowHeader(
     tag = signal.band.label,
     title = signal.ssid ?: "Hidden",
-    subtitle = listOf("${signal.rssi} dBm", signal.distanceMeters?.let(::formatDistance) ?: "Pending")
+    subtitle = listOf("${signal.rssi} dBm", signal.distance)
   ) {
     if (signal.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
   }
+
+private val WifiSignal.distance: String
+  get() = measuredDistanceMeters?.let(::formatDistance) ?: formatEstimatedDistance(estimatedDistanceMeters)
 
 private fun WifiSignal.details(): List<Detail> =
   buildList {
     add(Detail("BSSID", bssid))
     if (vendor != null) add(Detail("Vendor", vendor))
     add(Detail("Signal", if (isRssiLive) "$rssi dBm (live)" else "$rssi dBm"))
+    add(Detail("Distance", if (measuredDistanceMeters == null) formatEstimatedRange(estimatedDistanceMeters) else "$distance (measured)"))
     add(Detail("Frequency", "$frequencyMhz MHz"))
     if (channel != null) add(Detail("Channel", "$channel"))
     add(Detail("Width", "$widthMhz MHz"))
