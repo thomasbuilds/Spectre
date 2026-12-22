@@ -105,30 +105,58 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> =
   }.flowOn(Dispatchers.IO)
 
 private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): HostInfo? {
-  val open =
-    coroutineScope {
-      TcpService.entries
-        .map { service -> async { service.takeIf { connects(address, it.port) } } }
-        .awaitAll()
-        .filterNotNull()
-    }
-  if (open.isEmpty()) return null
-  val ports = coroutineScope { open.map { async { OpenPort(it, banner(address, it)) } }.awaitAll() }
-  return HostInfo(address, ports = ports)
+  val ports = coroutineScope { TcpService.entries.map { async { openPort(address, it) } }.awaitAll() }.filterNotNull()
+  return if (ports.isEmpty()) null else HostInfo(address, ports = ports)
 }
 
-private suspend fun AsynchronousChannelGroup.banner(
+private suspend fun AsynchronousChannelGroup.openPort(
   address: InetAddress,
   service: TcpService
+): OpenPort? =
+  try {
+    AsynchronousSocketChannel.open(this).use { channel ->
+      if (channel.connects(InetSocketAddress(address, service.port))) OpenPort(service, channel.banner(service.probe, address)) else null
+    }
+  } catch (_: IOException) {
+    null
+  }
+
+private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean =
+  withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+    await<Void?> { connect(address, null, it) }
+    true
+  } == true
+
+private suspend fun AsynchronousSocketChannel.banner(
+  probe: BannerProbe,
+  address: InetAddress
 ): String? {
   val request =
-    when (service.probe) {
+    when (probe) {
       BannerProbe.NONE -> return null
       BannerProbe.GREETING -> null
       BannerProbe.HTTP -> "GET / HTTP/1.0\r\nHost: ${address.hostAddress}\r\nUser-Agent: Spectre-Recon\r\nConnection: close\r\n\r\n"
       BannerProbe.RTSP -> "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"
     }
-  return exchange(address, service.port, request?.toByteArray(Charsets.US_ASCII))?.let { fingerprint(it) ?: rawBanner(it) }
+  val response = exchange(request)
+  return fingerprint(response) ?: rawBanner(response)
+}
+
+/** Reads the headers that answer [request], or a greeting line without one. Keeps what arrived if the rest does not. */
+private suspend fun AsynchronousSocketChannel.exchange(request: String?): String {
+  val end = if (request == null) "\n" else "\r\n\r\n"
+  val buffer = ByteBuffer.allocate(MAX_RESPONSE_BYTES)
+  var response = ""
+  try {
+    withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+      if (request != null) await<Int> { write(ByteBuffer.wrap(request.toByteArray(Charsets.US_ASCII)), null, it) }
+      while (end !in response && buffer.hasRemaining() && await<Int> { read(buffer, null, it) } > 0) {
+        response = String(buffer.array(), 0, buffer.position(), Charsets.ISO_8859_1)
+      }
+    }
+  } catch (_: IOException) {
+  }
+  return response
 }
 
 private fun fingerprint(response: String): String? =
@@ -163,39 +191,6 @@ private fun rawBanner(response: String): String? =
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
     ?.take(RAW_BANNER_MAX_CHARS)
-
-private suspend fun AsynchronousChannelGroup.connects(
-  address: InetAddress,
-  port: Int
-): Boolean = withConnection(address, port) { true } == true
-
-private suspend fun AsynchronousChannelGroup.exchange(
-  address: InetAddress,
-  port: Int,
-  request: ByteArray?
-): String? =
-  withConnection(address, port) { channel ->
-    if (request != null) await<Int> { channel.write(ByteBuffer.wrap(request), null, it) }
-    val buffer = ByteBuffer.allocate(MAX_RESPONSE_BYTES)
-    val read = await<Int> { channel.read(buffer, null, it) }
-    if (read > 0) String(buffer.array(), 0, read, Charsets.ISO_8859_1) else null
-  }
-
-private suspend fun <T : Any> AsynchronousChannelGroup.withConnection(
-  address: InetAddress,
-  port: Int,
-  session: suspend (AsynchronousSocketChannel) -> T?
-): T? =
-  try {
-    AsynchronousSocketChannel.open(this).use { channel ->
-      withTimeoutOrNull(PROBE_TIMEOUT_MS) {
-        await<Void?> { channel.connect(InetSocketAddress(address, port), null, it) }
-        session(channel)
-      }
-    }
-  } catch (_: IOException) {
-    null
-  }
 
 private suspend fun reverseLookup(address: InetAddress): String? =
   withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
