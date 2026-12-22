@@ -54,8 +54,7 @@ import dev.thomasbuilds.spectre.cellular.cellularList
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.gnss.gnssList
-import dev.thomasbuilds.spectre.help.CELLULAR_HELP
-import dev.thomasbuilds.spectre.help.WIFI_THROTTLE_HELP
+import dev.thomasbuilds.spectre.ui.kit.HelpText
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
@@ -83,7 +82,7 @@ fun DashboardScreen(
   val requestPermissions = rememberPermissionRequest()
   val bluetoothRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
   var sheetOpen by rememberSaveable(openSource) { mutableStateOf(false) }
-  var helpOpen by rememberSaveable(openSource) { mutableStateOf(false) }
+  var help by rememberSaveable(openSource) { mutableStateOf<HelpText?>(null) }
   var showWifiDialog by rememberSaveable { mutableStateOf(false) }
   var showLocationDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -156,7 +155,7 @@ fun DashboardScreen(
             expandedKey,
             onToggle = viewModel::toggleRow,
             modemLabel = state.cellular.label,
-            onHelp = { helpOpen = true }
+            onShowHelp = { help = it }
           )
         }
 
@@ -169,7 +168,7 @@ fun DashboardScreen(
             onToggle = viewModel::toggleRow,
             onOpenFilters = { sheetOpen = true },
             onOpenRecon = onOpenRecon,
-            onOpenHelp = { helpOpen = true }
+            onShowHelp = { help = it }
           )
         }
 
@@ -220,19 +219,7 @@ fun DashboardScreen(
     }
   }
 
-  if (helpOpen) {
-    when (openSource) {
-      Source.CELLULAR -> {
-        MessageDialog("Cellular monitoring", CELLULAR_HELP, onDismiss = { helpOpen = false })
-      }
-
-      Source.WIFI -> {
-        MessageDialog("Wi-Fi scan throttling", WIFI_THROTTLE_HELP, onDismiss = { helpOpen = false })
-      }
-
-      Source.BLUETOOTH, Source.GNSS, null -> {}
-    }
-  }
+  help?.let { MessageDialog(it.title, it.text, onDismiss = { help = null }) }
 
   if (showWifiDialog) {
     MessageDialog(

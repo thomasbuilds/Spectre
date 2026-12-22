@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.thomasbuilds.spectre.ui.kit.HelpText
 import dev.thomasbuilds.spectre.ui.list.Detail
 import dev.thomasbuilds.spectre.ui.list.DetailTable
 import dev.thomasbuilds.spectre.ui.list.ListRows
@@ -40,7 +41,7 @@ internal fun LazyListScope.wifiList(
   onToggle: (String) -> Unit,
   onOpenFilters: () -> Unit,
   onOpenRecon: () -> Unit,
-  onOpenHelp: () -> Unit
+  onShowHelp: (HelpText) -> Unit
 ) = signalList(
   title = "Wi-Fi Access Points",
   rows = rows,
@@ -64,7 +65,7 @@ internal fun LazyListScope.wifiList(
   filteredEmptyText = "No APs match the current filter",
   isDimmed = { it.isStale },
   actions = {
-    if (throttled) Tag("THROTTLED", tone = TagTone.EMPHASIZED, onClick = onOpenHelp)
+    if (throttled) Tag("THROTTLED", tone = TagTone.EMPHASIZED, onClick = { onShowHelp(THROTTLING_HELP) })
     IconButton(onClick = onOpenFilters, modifier = Modifier.size(32.dp)) {
       Icon(Icons.Rounded.Tune, contentDescription = "Wi-Fi view options", modifier = Modifier.size(20.dp))
     }
@@ -98,3 +99,9 @@ private fun WifiSignal.details(): List<Detail> =
     add(Detail("FTM responder", "$isFtmResponder"))
     if (isPasspoint) add(Detail("Passpoint", "true"))
   }
+
+private val THROTTLING_HELP =
+  HelpText(
+    "Wi-Fi scan throttling",
+    """Android lets a foreground app scan Wi-Fi 4 times every 2 minutes, so Spectre scans every 31 seconds. To scan every 5 seconds, enable Developer options in your phone's settings and turn off "Wi-Fi scan throttling" under Networking."""
+  )

@@ -39,9 +39,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.thomasbuilds.spectre.help.LOCAL_NETWORK_HELP
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
+
+private const val HELP =
+  "Scans the local network you're connected to and lists the devices it finds, with the open ports and services on each. It combines direct port probing with mDNS and UPnP discovery, so it also catches devices that announce themselves, such as AirPlay, Chromecast, printers, and media servers."
 
 private const val INTRO =
   "Tap Scan to enumerate hosts on the LAN you're connected to.\n\nHost discovery uses TCP connect probes on common ports. mDNS uses Android's NsdManager to list services advertising on the network (AirPlay, Chromecast, IPP printers, Plex, etc.). Scanning is limited to your current LAN."
@@ -64,7 +66,7 @@ fun ReconScreen(
         .sortedBy { it.key }
     }
   val scanning = state.phase == ReconPhase.SCANNING
-  SubScreen("Local network scan", onBack, help = LOCAL_NETWORK_HELP) {
+  SubScreen("Local network scan", onBack, help = HELP) {
     item(key = "subnet", contentType = "subnet") { SubnetCard(subnet) }
     if (!state.pinnedToLan) {
       item(key = "vpn", contentType = "notice") {

@@ -37,6 +37,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.io.Serializable
+
+data class HelpText(
+  val title: String,
+  val text: String
+) : Serializable
 
 @Composable
 internal fun SubScreen(
