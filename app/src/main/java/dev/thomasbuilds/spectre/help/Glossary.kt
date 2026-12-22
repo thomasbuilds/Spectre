@@ -254,7 +254,10 @@ private val GLOSSARY =
           "The subnet size, such as /24. Subnets from /22 (1,022 addresses) to /30 are scanned in full, wider ones as the /22 around your phone; /31 and /32 are not scanned."
         ),
         GlossaryTerm("Interface", "The network interface in use, for example wlan0."),
-        GlossaryTerm("Host", "A device found responding on the local network."),
+        GlossaryTerm(
+          "Host",
+          "A device found responding on the local network. One that refuses every connection counts too, unless nearly every address refuses, which points to a firewall."
+        ),
         GlossaryTerm("Open port", "A TCP port accepting connections, labeled with its usual service such as SSH or HTTP."),
         GlossaryTerm("Banner", "Text a service returns when connected to, often revealing its software and version."),
         GlossaryTerm("mDNS / DNS-SD", "Multicast DNS service discovery (Bonjour): how devices announce services like AirPlay or printers."),

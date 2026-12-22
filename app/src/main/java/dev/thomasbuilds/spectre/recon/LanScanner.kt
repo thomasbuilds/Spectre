@@ -2,15 +2,18 @@ package dev.thomasbuilds.spectre.recon
 
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.flatMapMerge
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
@@ -27,11 +30,16 @@ import kotlin.coroutines.resumeWithException
 // More connections at once can fail with ENOBUFS.
 private const val MAX_OPEN_SOCKETS = 1_024
 private const val PROBE_TIMEOUT_MS = 1_500L
+private const val CONNECTION_REFUSED = "Connection refused"
+private const val MIN_SILENT_SHARE = 0.1
 private const val REVERSE_LOOKUP_TIMEOUT_MS = 500L
 private const val RAW_BANNER_MAX_CHARS = 120
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
-private val REVERSE_LOOKUPS = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS).asExecutor()
+private val REVERSE_LOOKUPS = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS)
+
+// A lookup without an answer blocks its thread for seconds, so the many hosts without open ports only get half of them.
+private val PORTLESS_LOOKUPS = REVERSE_LOOKUPS.limitedParallelism(REVERSE_LOOKUP_THREADS / 2)
 
 // The first byte of a TLS server's answer to plain HTTP.
 private const val TLS_ALERT = '\u0015'
@@ -84,44 +92,89 @@ data class HostInfo(
   val upnp: SsdpDevice? = null
 )
 
-internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> =
-  channelFlow {
+private sealed interface Answer {
+  data class Open(
+    val port: OpenPort
+  ) : Answer
+
+  data object Refused : Answer
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
+  val addresses = subnet.hostAddresses()
+  return probes(addresses)
+    // The phone answers its own probes, so it only counts with an open port.
+    .filterNot { it?.address == subnet.address && it.ports.isEmpty() }
+    .withoutFirewall(addresses.size)
+    .flatMapMerge(REVERSE_LOOKUP_THREADS) { host ->
+      flow {
+        emit(host)
+        reverseLookup(host)?.let { emit(host.copy(hostname = it)) }
+      }
+    }.flowOn(Dispatchers.IO)
+}
+
+/** Emits once per address, null if no host shows there. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> =
+  flow {
     val group = AsynchronousChannelGroup.withFixedThreadPool(1, Executors.defaultThreadFactory())
     try {
-      val queue = Channel<InetAddress>(Channel.UNLIMITED)
-      subnet.hostAddresses().forEach(queue::trySend)
-      queue.close()
-      coroutineScope {
-        repeat(MAX_OPEN_SOCKETS / TcpService.entries.size) {
-          launch {
-            for (address in queue) {
-              val host = group.probe(address) ?: continue
-              send(host)
-              reverseLookup(address)?.let { send(host.copy(hostname = it)) }
-            }
-          }
+      emitAll(
+        addresses.asFlow().flatMapMerge(MAX_OPEN_SOCKETS / TcpService.entries.size) { address ->
+          flow { emit(group.probe(address)) }
         }
-      }
+      )
     } finally {
       group.shutdownNow()
     }
-  }.flowOn(Dispatchers.IO)
+  }
+
+/**
+ * A firewall that refuses for every address looks like a network full of hosts without open ports. Such hosts are held
+ * back until enough addresses stay silent.
+ */
+private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> =
+  flow {
+    val refusing = mutableListOf<HostInfo>()
+    var silent = 0
+    collect { host ->
+      when {
+        host == null -> silent++
+        host.ports.isEmpty() -> refusing += host
+        else -> emit(host)
+      }
+      if (silent > addressCount * MIN_SILENT_SHARE) {
+        refusing.forEach { emit(it) }
+        refusing.clear()
+      }
+    }
+  }
 
 private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): HostInfo? {
-  val ports = coroutineScope { TcpService.entries.map { async { openPort(address, it) } }.awaitAll() }.filterNotNull()
-  return if (ports.isEmpty()) null else HostInfo(address, ports = ports)
+  val answers = coroutineScope { TcpService.entries.map { async { answer(address, it) } }.awaitAll() }
+  val ports = answers.filterIsInstance<Answer.Open>().map { it.port }
+  // A few refusals prove nothing: a firewall that rejects with ICMP may only do so once a second, for any address.
+  val refuses = answers.count { it == Answer.Refused } >= answers.size / 2
+  return if (ports.isNotEmpty() || refuses) HostInfo(address, ports = ports) else null
 }
 
-private suspend fun AsynchronousChannelGroup.openPort(
+private suspend fun AsynchronousChannelGroup.answer(
   address: InetAddress,
   service: TcpService
-): OpenPort? =
+): Answer? =
   try {
     AsynchronousSocketChannel.open(this).use { channel ->
-      if (channel.connects(InetSocketAddress(address, service.port))) OpenPort(service, channel.banner(service.probe, address)) else null
+      if (channel.connects(InetSocketAddress(address, service.port))) {
+        Answer.Open(OpenPort(service, channel.banner(service.probe, address)))
+      } else {
+        null
+      }
     }
-  } catch (_: IOException) {
-    null
+  } catch (e: IOException) {
+    // Android throws the same exception type when it blocks the connection itself.
+    if (e.message == CONNECTION_REFUSED) Answer.Refused else null
   }
 
 private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean =
@@ -188,11 +241,12 @@ private fun rawBanner(response: String): String? =
     ?.takeIf { it.isNotEmpty() }
     ?.take(RAW_BANNER_MAX_CHARS)
 
-private suspend fun reverseLookup(address: InetAddress): String? =
+private suspend fun reverseLookup(host: HostInfo): String? =
   withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
     suspendCancellableCoroutine { continuation ->
-      REVERSE_LOOKUPS.execute {
-        if (continuation.isActive) continuation.resume(address.canonicalHostName.takeIf { it != address.hostAddress })
+      val lookups = if (host.ports.isEmpty()) PORTLESS_LOOKUPS else REVERSE_LOOKUPS
+      lookups.asExecutor().execute {
+        if (continuation.isActive) continuation.resume(host.address.canonicalHostName.takeIf { it != host.address.hostAddress })
       }
     }
   }

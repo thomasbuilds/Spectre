@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -217,18 +218,20 @@ private fun HostHeader(
   address: String
 ) {
   Column {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Column(Modifier.weight(1f)) {
-        Text(address, fontFamily = FontFamily.Monospace)
-        host.hostname?.let {
-          Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-      }
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+      Text(address, Modifier.padding(end = 8.dp), fontFamily = FontFamily.Monospace)
       Text(
-        if (host.ports.isEmpty()) "UPnP only" else "${host.ports.size} open",
+        when {
+          host.ports.isNotEmpty() -> "${host.ports.size} open"
+          host.upnp != null -> "UPnP only"
+          else -> "No open ports"
+        },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.primary
       )
+    }
+    host.hostname?.let {
+      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     host.upnp?.server?.takeIf { it.isNotBlank() }?.let {
       Text(
@@ -244,6 +247,13 @@ private fun HostHeader(
 @Composable
 private fun HostDetails(host: HostInfo) {
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (host.ports.isEmpty() && host.upnp == null) {
+      Text(
+        "None of the ${TcpService.entries.size} scanned ports is open",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall
+      )
+    }
     host.upnp?.location?.let {
       Text(
         "Device XML: $it",
