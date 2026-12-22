@@ -48,10 +48,10 @@ private fun GnssSignal.details(): List<Detail> =
     Detail("Range rate", rangeRateMps.formatRangeRate()),
     Detail("Ephemeris data", hasEphemeris.formatReported()),
     Detail("Almanac data", hasAlmanac.formatReported())
-  ) + bands.mapIndexed { index, band -> band.toDetail(index) }
+  ) + bands.map { it.toDetail() }
 
-private fun GnssBandReading.toDetail(index: Int): Detail {
-  val label = name ?: carrierMhz?.roundToIntOrNull()?.let { "$it MHz" } ?: "Band ${index + 1}"
+private fun GnssBandReading.toDetail(): Detail {
+  val label = name ?: carrierMhz?.roundToIntOrNull()?.let { "$it MHz" } ?: "Unknown band"
   val fix = if (usedInFix) " · in fix" else ""
   return Detail(label, "${cn0DbHz.roundToInt()} dB-Hz$fix")
 }
