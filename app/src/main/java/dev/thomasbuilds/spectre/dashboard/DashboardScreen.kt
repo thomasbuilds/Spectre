@@ -31,7 +31,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,11 +82,6 @@ fun DashboardScreen(
   var help by rememberSaveable(openSource) { mutableStateOf<HelpText?>(null) }
   var showWifiDialog by rememberSaveable { mutableStateOf(false) }
   var showLocationDialog by rememberSaveable { mutableStateOf(false) }
-
-  val openStatus = openSource?.let { state[it].status }
-  LaunchedEffect(openStatus) {
-    if (openStatus != null && openStatus != SourceStatus.OK) viewModel.closeSource()
-  }
 
   fun enableBluetooth() {
     try {
@@ -145,7 +139,7 @@ fun DashboardScreen(
           LocationButton(onClick = { showLocationDialog = true })
         }
       }
-      when (val list = openList.takeUnless { state.isLocationOff }) {
+      when (val list = openList) {
         is OpenList.Cellular -> {
           cellularList(
             list.rows,

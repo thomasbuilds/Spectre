@@ -15,6 +15,7 @@ import dev.thomasbuilds.spectre.cellular.cellularRows
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
+import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.gnss.GnssSignal
 import dev.thomasbuilds.spectre.gnss.gnssRows
 import dev.thomasbuilds.spectre.monitor.Monitor
@@ -35,11 +36,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -101,9 +104,16 @@ class DashboardViewModel(
     ) { signals, (filters, showStale) -> bluetoothRows(signals, filters, showStale) }
   private val gnss = rows(state.signalsOf { it.gnss }, flowOf(Unit)) { signals, _ -> gnssRows(signals) }
 
+  /** A list closes when its source stops working. */
   val openList: StateFlow<OpenList?> =
     openSource
-      .flatMapLatest { source ->
+      .transformLatest { source ->
+        emit(source)
+        if (source != null) {
+          state.first { it[source].status != SourceStatus.OK }
+          setOpenSource(null)
+        }
+      }.flatMapLatest { source ->
         when (source) {
           Source.CELLULAR -> cellular.map(OpenList::Cellular)
           Source.WIFI -> wifi.map(OpenList::Wifi)
@@ -111,17 +121,12 @@ class DashboardViewModel(
           Source.GNSS -> gnss.map(OpenList::Gnss)
           null -> flowOf(null)
         }
-      }.flowOn(Dispatchers.Default)
-      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+      }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-  fun toggleSource(source: Source) {
-    saved[OPEN_SOURCE] = source.takeIf { it != openSource.value }
-    saved[EXPANDED_KEY] = null
-    cancelBusyInspection(except = null)
-  }
+  fun toggleSource(source: Source) = setOpenSource(source.takeIf { it != openSource.value })
 
-  fun closeSource() {
-    saved[OPEN_SOURCE] = null
+  private fun setOpenSource(source: Source?) {
+    saved[OPEN_SOURCE] = source
     saved[EXPANDED_KEY] = null
     cancelBusyInspection(except = null)
   }
@@ -170,7 +175,7 @@ class DashboardViewModel(
     return combine(signals, filters, expandedKey) { latest, filter, expanded ->
       val previous = last?.takeIf { (lastFilter, _) -> lastFilter == filter }?.second
       build(latest, filter).heldInPlace(previous, expanded).also { last = filter to it }
-    }
+    }.flowOn(Dispatchers.Default)
   }
 }
 
