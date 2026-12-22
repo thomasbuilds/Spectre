@@ -54,7 +54,7 @@ enum class TcpService(
   AFP(548, "AFP"),
   RTSP(554, "RTSP", BannerProbe.RTSP),
   IPP(631, "IPP", BannerProbe.HTTP),
-  SSDP(1900, "SSDP"),
+  SSDP(1900, "SSDP", BannerProbe.HTTP),
   NFS(2049, "NFS"),
   RDP(3389, "RDP"),
   UPNP(5000, "UPnP", BannerProbe.HTTP),
@@ -138,8 +138,7 @@ private suspend fun AsynchronousSocketChannel.banner(
       BannerProbe.HTTP -> "GET / HTTP/1.0\r\nHost: ${address.hostAddress}\r\nUser-Agent: Spectre-Recon\r\nConnection: close\r\n\r\n"
       BannerProbe.RTSP -> "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"
     }
-  val response = exchange(request)
-  return fingerprint(response) ?: rawBanner(response)
+  return exchange(request).let { fingerprint(it) ?: rawBanner(it) }
 }
 
 /** Reads the headers that answer [request], or a greeting line without one. Keeps what arrived if the rest does not. */
@@ -159,29 +158,22 @@ private suspend fun AsynchronousSocketChannel.exchange(request: String?): String
   return response
 }
 
-private fun fingerprint(response: String): String? =
-  when {
-    response.startsWith("HTTP/") -> {
-      response
-        .lineSequence()
-        .drop(1)
-        .takeWhile { it.isNotEmpty() }
-        .firstOrNull { it.startsWith("Server:", ignoreCase = true) }
-        ?.substringAfter(':')
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
-        ?.let { "http · $it" } ?: "http"
-    }
+private fun fingerprint(response: String): String? {
+  val protocol = response.substringBefore('/').lowercase()
+  if (protocol == "http" || protocol == "rtsp") return listOfNotNull(protocol, serverHeader(response)).joinToString(" · ")
+  return SSH_BANNER.find(response)?.let { "ssh · ${it.groupValues[1]}" }
+    ?: VNC_BANNER.find(response)?.let { "vnc · ${it.groupValues[1]}" }
+}
 
-    response.startsWith("RTSP/") -> {
-      "rtsp"
-    }
-
-    else -> {
-      SSH_BANNER.find(response)?.let { "ssh · ${it.groupValues[1]}" }
-        ?: VNC_BANNER.find(response)?.let { "vnc · ${it.groupValues[1]}" }
-    }
-  }
+private fun serverHeader(response: String): String? =
+  response
+    .lineSequence()
+    .drop(1)
+    .takeWhile { it.isNotEmpty() }
+    .firstOrNull { it.startsWith("Server:", ignoreCase = true) }
+    ?.substringAfter(':')
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
 
 private fun rawBanner(response: String): String? =
   response
