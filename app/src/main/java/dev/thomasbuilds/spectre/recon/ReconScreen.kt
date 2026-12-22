@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.thomasbuilds.spectre.ui.kit.MessageDialog
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
 import dev.thomasbuilds.spectre.ui.list.ExpandableRow
@@ -46,6 +47,9 @@ private const val HELP =
 private const val INTRO =
   "Tap Scan to enumerate hosts on the LAN you're connected to.\n\nHost discovery uses TCP connect probes on common ports. mDNS uses Android's NsdManager to list services advertising on the network (AirPlay, Chromecast, IPP printers, Plex, etc.). Scanning is limited to your current LAN."
 
+private const val VPN_QUESTION =
+  "Your VPN takes all traffic to this network's addresses, so the scan may reach the far end of the VPN instead of the devices around you."
+
 @Composable
 fun ReconScreen(
   viewModel: ReconViewModel,
@@ -55,6 +59,7 @@ fun ReconScreen(
   val lastScan by viewModel.state.collectAsStateWithLifecycle()
   val state = lastScan.on(subnet)
   val target = state.target
+  val needsVpnConsent by viewModel.needsVpnConsent.collectAsStateWithLifecycle()
   val requestPermission = rememberPermissionRequest(onGranted = viewModel::scan)
   var expandedHost by rememberSaveable(target) { mutableStateOf<String?>(null) }
   val hosts = remember(state.hosts) { state.hosts.values.sortedBy { it.address.sortKey } }
@@ -118,6 +123,16 @@ fun ReconScreen(
       }
     }
     item(key = "end", contentType = "spacer") { Spacer(Modifier.height(24.dp)) }
+  }
+  if (needsVpnConsent) {
+    MessageDialog(
+      title = "Scan through the VPN?",
+      text = VPN_QUESTION,
+      onDismiss = viewModel::stop,
+      confirmLabel = "Scan anyway",
+      onConfirm = { viewModel.scan(throughVpn = true) },
+      dismissLabel = "Cancel"
+    )
   }
 }
 

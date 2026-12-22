@@ -6,6 +6,8 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.RouteInfo
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.Immutable
@@ -96,4 +98,14 @@ private fun LinkProperties.toLocalSubnet(network: Network): LocalSubnet? {
     gateway = routes.firstOrNull { it.isDefaultRoute && it.hasGateway() && it.gateway is Inet4Address }?.gateway,
     interfaceName = interfaceName
   )
+}
+
+/** Whether a VPN takes the traffic to [address]. The most specific route decides. */
+internal fun ConnectivityManager.vpnCarries(address: InetAddress): Boolean {
+  val network = activeNetwork ?: return false
+  if (getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) != true) return false
+  val routes = getLinkProperties(network)?.routes.orEmpty().filter { it.matches(address) }
+  val route = routes.maxByOrNull { it.destination.prefixLength } ?: return false
+  // Since Android 13 a VPN can also have routes for what it leaves out.
+  return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || route.type == RouteInfo.RTN_UNICAST
 }

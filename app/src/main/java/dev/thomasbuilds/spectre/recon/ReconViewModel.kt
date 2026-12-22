@@ -52,11 +52,18 @@ class ReconViewModel(
     )
   val state: StateFlow<ReconState>
     field = MutableStateFlow(ReconState())
+  val needsVpnConsent: StateFlow<Boolean>
+    field = MutableStateFlow(false)
 
-  fun scan() =
+  fun scan(throughVpn: Boolean = false) =
     replaceScan {
       val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
-      state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = connectivity.bindProcessToNetwork(target.network))
+      val pinnedToLan = connectivity.bindProcessToNetwork(target.network)
+      if (!pinnedToLan && !throughVpn && connectivity.vpnCarries(target.address)) {
+        needsVpnConsent.value = true
+        return@replaceScan
+      }
+      state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = pinnedToLan)
       try {
         discoverWhileOn(target)
       } finally {
@@ -69,12 +76,13 @@ class ReconViewModel(
 
   fun clear() = replaceScan { state.value = ReconState() }
 
-  /** Ends the current scan first, off the main thread because it has about a thousand connections open. */
+  /** Ends the current scan or question first, off the main thread because a scan has about a thousand connections open. */
   private fun replaceScan(next: suspend () -> Unit) {
     val current = scanJob
     scanJob =
       viewModelScope.launch {
         withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
+        needsVpnConsent.value = false
         withContext(Dispatchers.Default) { next() }
       }
   }
