@@ -45,7 +45,6 @@ internal data class SourceSummary(
 )
 
 private class SourceLabel(
-  val title: String,
   val icon: ImageVector,
   val unit: String
 )
@@ -83,7 +82,7 @@ internal fun SourceCard(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(label.icon, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label.title, style = MaterialTheme.typography.titleMedium)
+        Text(source.title, style = MaterialTheme.typography.titleMedium)
       }
       Spacer(Modifier.weight(1f))
       val message = summary.status.message
@@ -116,10 +115,10 @@ private fun dbmReading(dbm: Double?): String = dbm?.let { "${it.roundToInt()} dB
 
 private fun Source.label(): SourceLabel =
   when (this) {
-    Source.CELLULAR -> SourceLabel("Cellular", Icons.Rounded.SignalCellularAlt, "tower")
-    Source.WIFI -> SourceLabel("Wi-Fi", Icons.Rounded.Wifi, "AP")
-    Source.BLUETOOTH -> SourceLabel("Bluetooth", Icons.Rounded.Bluetooth, "device")
-    Source.GNSS -> SourceLabel("GNSS", Icons.Rounded.SatelliteAlt, "satellite")
+    Source.CELLULAR -> SourceLabel(Icons.Rounded.SignalCellularAlt, "tower")
+    Source.WIFI -> SourceLabel(Icons.Rounded.Wifi, "AP")
+    Source.BLUETOOTH -> SourceLabel(Icons.Rounded.Bluetooth, "device")
+    Source.GNSS -> SourceLabel(Icons.Rounded.SatelliteAlt, "satellite")
   }
 
 private val SourceStatus.message: String?

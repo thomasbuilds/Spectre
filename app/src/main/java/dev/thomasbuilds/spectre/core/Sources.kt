@@ -31,12 +31,13 @@ data class SourceState<out T>(
 )
 
 enum class Source(
+  val title: String,
   val permissions: List<String>
 ) {
-  CELLULAR(listOf(Manifest.permission.READ_PHONE_STATE) + LOCATION_PERMISSIONS),
-  WIFI(LOCATION_PERMISSIONS),
-  BLUETOOTH(LOCATION_PERMISSIONS + Manifest.permission.BLUETOOTH_SCAN + Manifest.permission.BLUETOOTH_CONNECT),
-  GNSS(LOCATION_PERMISSIONS)
+  CELLULAR("Cellular", listOf(Manifest.permission.READ_PHONE_STATE) + LOCATION_PERMISSIONS),
+  WIFI("Wi-Fi", LOCATION_PERMISSIONS),
+  BLUETOOTH("Bluetooth", LOCATION_PERMISSIONS + Manifest.permission.BLUETOOTH_SCAN + Manifest.permission.BLUETOOTH_CONNECT),
+  GNSS("GNSS", LOCATION_PERMISSIONS)
 }
 
 internal fun Context.statusFlow(
