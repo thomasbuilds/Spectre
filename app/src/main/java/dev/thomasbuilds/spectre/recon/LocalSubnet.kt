@@ -36,9 +36,10 @@ data class LocalSubnet(
 
   private val scannedPrefixLength: Int get() = prefixLength.coerceAtLeast(WIDEST_SCANNED_PREFIX)
 
+  /** The hosts of the scanned range, and the gateway, which can be outside it. */
   fun hostAddresses(): List<InetAddress> {
     if (!isScannable) return emptyList()
-    return block(scannedPrefixLength).drop(1).dropLast(1).map { it.toAddress() }
+    return (listOfNotNull(gateway) + block(scannedPrefixLength).drop(1).dropLast(1).map { it.toAddress() }).distinct()
   }
 
   /** Android hands out a new [network] on every reconnect, so only the addresses tell. */

@@ -334,5 +334,6 @@ private fun LocalSubnet.scanNote(): String? =
   when {
     !isScannable -> "/$prefixLength subnets are not scanned"
     isScannedInFull -> null
-    else -> "Scanning $scannedRange of /$prefixLength"
+    gateway == null -> "Scanning $scannedRange, not all of /$prefixLength"
+    else -> "Scanning $scannedRange and the gateway, not all of /$prefixLength"
   }

@@ -251,7 +251,7 @@ private val GLOSSARY =
         GlossaryTerm("Local IP / Gateway", "Your phone's own address on the network, and the router's address."),
         GlossaryTerm(
           "CIDR",
-          "The subnet size, such as /24. Subnets from /22 (1,022 addresses) to /30 are scanned in full, wider ones as the /22 around your phone; /31 and /32 are not scanned."
+          "The subnet size, such as /24. Subnets from /22 (1,022 addresses) to /30 are scanned in full, wider ones as the /22 around your phone plus the gateway; /31 and /32 are not scanned."
         ),
         GlossaryTerm("Interface", "The network interface in use, for example wlan0."),
         GlossaryTerm(
