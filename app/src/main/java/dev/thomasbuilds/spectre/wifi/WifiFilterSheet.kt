@@ -6,13 +6,13 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.runtime.Composable
-import dev.thomasbuilds.spectre.ui.kit.MultiChoice
-import dev.thomasbuilds.spectre.ui.kit.OptionsSheet
-import dev.thomasbuilds.spectre.ui.kit.SingleChoice
-import dev.thomasbuilds.spectre.ui.kit.toggle
 import dev.thomasbuilds.spectre.ui.list.FilterSection
+import dev.thomasbuilds.spectre.ui.list.MultiChoice
+import dev.thomasbuilds.spectre.ui.list.OptionsSheet
 import dev.thomasbuilds.spectre.ui.list.ShowStaleSwitch
+import dev.thomasbuilds.spectre.ui.list.SingleChoice
 import dev.thomasbuilds.spectre.ui.list.TextFilterSection
+import dev.thomasbuilds.spectre.ui.list.toggle
 
 @Composable
 internal fun WifiFilterSheet(
