@@ -12,7 +12,6 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.util.forEach
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.core.OuiLookup
@@ -31,18 +30,18 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import kotlin.math.pow
 
-private const val TAG = "BluetoothSource"
 private const val WARMUP_MS = 6_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
 private const val ARRIVAL_PUBLISH_SPACING_MS = 250L
 private const val WATCHDOG_MS = 3_000L
-private const val MIN_SCAN_AGE_BEFORE_RENEWAL_MS = 6_000L
 private const val STALL_MS = 6_000L
 private const val QUIET_MS = 30_000L
 private const val RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS = 9 * 60_000L
@@ -73,7 +72,7 @@ class BluetoothSource(
       emitAll(
         context
           .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
-          .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history) }
+          .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history, okSinceMs = SystemClock.elapsedRealtime()) }
       )
     }.flowOn(lane)
 
@@ -143,19 +142,19 @@ class BluetoothSource(
   @SuppressLint("MissingPermission")
   private fun session(
     adapter: BluetoothAdapter,
-    history: History
+    history: History,
+    okSinceMs: Long
   ): Flow<SourceState<BluetoothSignal>> =
     channelFlow {
       val scanner = checkNotNull(adapter.bluetoothLeScanner)
       val settings = scanSettings(adapter)
       val executor = callbackExecutor()
-      val sessionStartedAtMs = SystemClock.elapsedRealtime()
       val arrivals = Channel<Unit>(Channel.CONFLATED)
       var startedAtMs = 0L
       var lastResultAtMs: Long? = null
-      var failed = false
 
-      fun freshSinceMs(): Long = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, sessionStartedAtMs)
+      // Devices have to be heard again after Bluetooth or location was off, but not after a failed scan.
+      fun freshSinceMs(): Long = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, okSinceMs)
 
       val callback =
         object : ScanCallback() {
@@ -164,14 +163,14 @@ class BluetoothSource(
             result: ScanResult
           ) {
             executor.execute {
+              val isFirstResult = lastResultAtMs == null
               lastResultAtMs = SystemClock.elapsedRealtime()
-              if (history.record(result, freshSinceMs())) arrivals.trySend(Unit)
+              if (history.record(result, freshSinceMs()) || isFirstResult) arrivals.trySend(Unit)
             }
           }
 
           override fun onScanFailed(errorCode: Int) {
-            Log.w(TAG, "Scan failed with error $errorCode")
-            executor.execute { failed = true }
+            close(IOException("Scan failed with error $errorCode"))
           }
         }
 
@@ -180,7 +179,6 @@ class BluetoothSource(
         scanner.startScan(null, settings, callback)
         startedAtMs = SystemClock.elapsedRealtime()
         lastResultAtMs = null
-        failed = false
       }
 
       fun publish() {
@@ -188,7 +186,8 @@ class BluetoothSource(
       }
 
       start()
-      launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
+      // The first tick is skipped, because devices from before a failure would make a scan that keeps failing look ready.
+      launch { ticker(PUBLISH_INTERVAL_MS).drop(1).collect { publish() } }
       launch {
         while (true) {
           arrivals.receive()
@@ -200,9 +199,8 @@ class BluetoothSource(
         ticker(WATCHDOG_MS).collect {
           val now = SystemClock.elapsedRealtime()
           val age = now - startedAtMs
-          val silence = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
-          val renew = failed || (power.isInteractive && (silence || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS))
-          if (age >= MIN_SCAN_AGE_BEFORE_RENEWAL_MS && renew) start()
+          val isSilent = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
+          if (power.isInteractive && (isSilent || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS)) start()
         }
       }
       awaitClose {
