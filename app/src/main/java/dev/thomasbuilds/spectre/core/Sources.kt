@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Context
 import android.location.LocationManager
 import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.runningReduce
 
 private const val STATUS_POLL_MS = 5_000L
+private const val GRANT_POLL_MS = 500L
 
 // Android refuses a sixth Bluetooth scan start within 30 seconds, so retries can't come any faster.
 private const val SESSION_RETRY_MS = 6_000L
@@ -59,7 +63,7 @@ internal fun Context.statusFlow(
   vararg actions: String,
   radioStatus: () -> SourceStatus
 ): Flow<SourceStatus> =
-  merge(ticker(STATUS_POLL_MS), broadcasts(LocationManager.MODE_CHANGED_ACTION, *actions))
+  merge(ticker(STATUS_POLL_MS), broadcasts(LocationManager.MODE_CHANGED_ACTION, *actions), grants(permissions))
     .map {
       when {
         !isLocationEnabled -> SourceStatus.LOCATION_OFF
@@ -76,6 +80,13 @@ private fun (() -> SourceStatus).orOk(): SourceStatus =
     Log.w(TAG, "Status check failed", e)
     SourceStatus.OK
   }
+
+/** Emits once the permissions are granted. Android doesn't announce it, so this polls while the app is in the foreground. */
+private fun Context.grants(permissions: List<String>): Flow<Unit> =
+  flow {
+    while (!hasPermissions(permissions)) delay(GRANT_POLL_MS)
+    emit(Unit)
+  }.flowWithLifecycle(ProcessLifecycleOwner.get().lifecycle, Lifecycle.State.RESUMED)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Signal> Flow<SourceStatus>.whileOk(
