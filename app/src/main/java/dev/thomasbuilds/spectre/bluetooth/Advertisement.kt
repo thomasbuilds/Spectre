@@ -14,6 +14,8 @@ private const val MICROSOFT_COMPANY_ID = 0x0006
 private const val IBEACON_TYPE = 0x02
 private const val IBEACON_LENGTH = 0x15
 private const val IBEACON_SIZE = 23
+private const val BACKGROUND_SERVICES_TYPE = 0x01
+private const val BACKGROUND_SERVICES_SIZE = 17
 private val PLAUSIBLE_RSSI_AT_ONE_METER_DBM = -100..-20
 private val FAST_PAIR_UUID = ParcelUuid(uuid16(0xFE2C))
 private val EDDYSTONE_UUID = ParcelUuid(uuid16(0xFEAA))
@@ -47,7 +49,8 @@ internal fun appleTypes(record: ScanRecord): List<String> {
     while (index + 1 < data.size) {
       val type = data[index]
       add(APPLE_TYPES[type.toInt() and 0xFF] ?: "Continuity ${type.toPrefixedHex()}")
-      index += 2 + (data[index + 1].toInt() and 0xFF)
+      // The one type without a length byte: a 16-byte mask follows it.
+      index += if (type.toInt() == BACKGROUND_SERVICES_TYPE) BACKGROUND_SERVICES_SIZE else 2 + (data[index + 1].toInt() and 0xFF)
     }
   }
 }
@@ -88,6 +91,7 @@ internal fun advertisementHex(
 
 private val APPLE_TYPES =
   mapOf(
+    0x01 to "Background services",
     0x02 to "iBeacon",
     0x03 to "AirPrint",
     0x05 to "AirDrop",
