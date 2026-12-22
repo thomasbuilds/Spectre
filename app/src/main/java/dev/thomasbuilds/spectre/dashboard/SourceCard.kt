@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.core.Source
@@ -63,14 +64,17 @@ private fun ScanState.summary(source: Source): SourceSummary {
 internal fun SourceCards(
   state: ScanState,
   openSource: Source?,
-  onClick: (Source) -> Unit
+  onClick: (Source) -> Unit,
+  minCardHeight: Dp,
+  modifier: Modifier = Modifier
 ) {
   Grid(
     config = {
       // With a plain 1.fr, the longest word would make its column wider.
       repeat(2) { column(minmax(0.dp, 1.fr)) }
       gap(12.dp)
-    }
+    },
+    modifier = modifier
   ) {
     Source.entries.forEach { source ->
       SourceCard(
@@ -78,7 +82,7 @@ internal fun SourceCards(
         summary = state.summary(source),
         isOpen = openSource == source,
         onClick = { onClick(source) },
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize().heightIn(min = minCardHeight)
       )
     }
   }
@@ -96,7 +100,7 @@ private fun SourceCard(
   val colors = MaterialTheme.colorScheme
   Card(
     onClick = onClick,
-    modifier = modifier.heightIn(min = 132.dp).semantics { selected = isOpen },
+    modifier = modifier.semantics { selected = isOpen },
     shape = RoundedCornerShape(14.dp),
     colors = CardDefaults.cardColors(containerColor = colors.surface),
     border = BorderStroke(1.dp, if (isOpen) colors.primary else colors.outlineVariant)

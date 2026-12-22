@@ -1,6 +1,8 @@
 package dev.thomasbuilds.spectre.dashboard
 
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
@@ -53,6 +56,8 @@ import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 import dev.thomasbuilds.spectre.wifi.WifiFilterSheet
 import dev.thomasbuilds.spectre.wifi.wifiList
 import java.io.Serializable
+
+private val WIDE_WINDOW_MIN_WIDTH = 600.dp
 
 /** What the open list shows over the dashboard. It closes with the list. */
 private sealed interface ListOverlay : Serializable {
@@ -95,12 +100,10 @@ fun DashboardScreen(
   ScreenSurface("Spectre") {
     LazyColumn(
       Modifier.fillMaxSize(),
-      contentPadding = WindowInsets.safeDrawing.asPaddingValues() + PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-      horizontalAlignment = Alignment.CenterHorizontally
+      contentPadding = WindowInsets.safeDrawing.asPaddingValues() + PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
       item(key = "top-bar", contentType = "topBar") { TopBar(onOpenRecon, onOpenSettings) }
-      item(key = "gauge", contentType = "gauge") { ExposureGauge(state.exposure.total, Modifier.padding(top = 24.dp, bottom = 8.dp)) }
-      item(key = "cards", contentType = "cards") { SourceCards(state, openSource, ::onCardClick) }
+      item(key = "overview", contentType = "overview") { Overview(state, openSource, ::onCardClick) }
       if (state.isLocationOff) {
         item(key = "location", contentType = "location") { LocationButton(onClick = { enableDialog = EnableDialog.LOCATION }) }
       }
@@ -133,6 +136,27 @@ private fun TopBar(
     }
     IconButton(onClick = onOpenSettings) {
       Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
+    }
+  }
+}
+
+/** The total and the cards, side by side in a wide window, so that a phone in landscape shows every reading. */
+@Composable
+private fun Overview(
+  state: ScanState,
+  openSource: Source?,
+  onCardClick: (Source) -> Unit
+) {
+  if (LocalWindowInfo.current.containerDpSize.width < WIDE_WINDOW_MIN_WIDTH) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+      ExposureGauge(state.exposure.total, Modifier.padding(top = 24.dp, bottom = 8.dp))
+      SourceCards(state, openSource, onCardClick, minCardHeight = 132.dp)
+    }
+  } else {
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      ExposureGauge(state.exposure.total, Modifier.weight(1f))
+      // Two rows of cards are as tall as the gauge.
+      SourceCards(state, openSource, onCardClick, minCardHeight = 114.dp, modifier = Modifier.weight(1f))
     }
   }
 }
