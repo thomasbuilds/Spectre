@@ -98,7 +98,7 @@ private val GLOSSARY =
         GlossaryTerm("SS-RSRP / CSI-RSRP", "5G forms of RSRP, measured on the synchronization signal or the CSI reference signal."),
         GlossaryTerm(
           "RSCP",
-          "Received Signal Code Power: the 3G signal strength. Shown as RSCP/RSSI when the phone reports RSSI instead of RSCP, or when there is no Ec/No."
+          "Received Signal Code Power: the 3G signal strength. Shown as RSSI when the phone reports the channel's total power instead."
         ),
         GlossaryTerm(
           "Ec/No",

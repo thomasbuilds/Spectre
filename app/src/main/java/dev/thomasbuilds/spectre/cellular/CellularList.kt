@@ -96,7 +96,7 @@ private fun CellMetric.detail(value: Int): Detail =
     CellMetric.SS_SINR -> Detail("SS-SINR", "$value dB")
     CellMetric.CSI_RSRP -> Detail("CSI-RSRP", "$value dBm")
     CellMetric.RSCP -> Detail("RSCP", "$value dBm")
-    CellMetric.RSCP_OR_RSSI -> Detail("RSCP/RSSI", "$value dBm")
+    CellMetric.RSSI -> Detail("RSSI", "$value dBm")
     CellMetric.EC_NO -> Detail("Ec/No", "$value dB")
     CellMetric.RX_QUAL -> Detail("RXQUAL", "$value")
   }

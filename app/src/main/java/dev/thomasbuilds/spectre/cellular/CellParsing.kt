@@ -170,7 +170,7 @@ private fun CellInfoWcdma.wcdmaReading(): CellReading? {
   return CellReading(
     type = CellNetworkType.WCDMA,
     power = if (isRscp) wcdmaPower(dbm, ecNo) else rssiPower(dbm),
-    metrics = metricsOf((if (isRscp && ecNo != null) CellMetric.RSCP else CellMetric.RSCP_OR_RSSI) to dbm, CellMetric.EC_NO to ecNo),
+    metrics = metricsOf((if (isRscp) CellMetric.RSCP else CellMetric.RSSI) to dbm, CellMetric.EC_NO to ecNo),
     mcc = identity.mccString,
     mnc = identity.mncString,
     cellId = identity.cid.known()?.toLong(),

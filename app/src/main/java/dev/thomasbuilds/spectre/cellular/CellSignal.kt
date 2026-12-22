@@ -14,7 +14,7 @@ enum class CellNetworkType(
 
 enum class CellRole { SERVING, SECONDARY_SERVING, NEIGHBOR }
 
-enum class CellMetric { RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSRP, RSCP, RSCP_OR_RSSI, EC_NO, RX_QUAL }
+enum class CellMetric { RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSRP, RSCP, RSSI, EC_NO, RX_QUAL }
 
 /** The part of a cell that every radio technology reports in its own way. */
 data class CellReading(
