@@ -106,7 +106,7 @@ fun SettingsScreen(
         InfoRow("Version", version)
         InfoRow("Package", context.packageName)
         Text(
-          "Spectre is a radio frequency scanner with recon and offensive capabilities. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
+          "Spectre is a radio frequency and local network scanner. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
           Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant

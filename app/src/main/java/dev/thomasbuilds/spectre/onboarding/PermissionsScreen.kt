@@ -87,7 +87,7 @@ fun PermissionsScreen(onContinue: () -> Unit) {
         Text("Spectre", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
       }
       Text(
-        "Radio frequency scanner with recon and offensive capabilities",
+        "Radio frequency and local network scanner",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
