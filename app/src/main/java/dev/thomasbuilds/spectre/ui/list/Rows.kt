@@ -88,7 +88,12 @@ private fun LabeledValue(
   modifier: Modifier = Modifier
 ) {
   Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
-    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+      label,
+      Modifier.padding(end = 8.dp),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
   }
 }
