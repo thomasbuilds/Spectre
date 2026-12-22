@@ -32,7 +32,7 @@ internal class GattUuidLookup(
 private val VENDOR_NAMES =
   mapOf(
     uuid16(0xFD6F) to "Exposure Notification",
-    uuid16(0xFE2C) to "Google Fast Pair / Find My Device",
+    uuid16(0xFE2C) to "Google Fast Pair / Find Hub",
     uuid16(0xFEAA) to "Eddystone",
     uuid16(0xFEF5) to "Dialog Semiconductor",
     UUID.fromString("7905f431-b5ce-4e99-a40f-4b1e122d00d0") to "Apple Notification Center (ANCS)",
