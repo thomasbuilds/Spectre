@@ -194,7 +194,7 @@ private val GLOSSARY =
         GlossaryTerm("Azimuth", "Compass bearing to the satellite, where 0 is north."),
         GlossaryTerm(
           "Range rate",
-          "How fast the distance to the satellite is changing, in metres per second, approaching as it rises and receding as it sets. It includes your own movement toward or away from the satellite."
+          "How fast the distance to the satellite is changing, corrected for the phone's own clock and usually good to 1 or 2 meters per second. Most satellites approach as they rise and recede as they set; geostationary ones stay near 0. It includes your own movement. Not measured means the phone gives no usable rate, which is normal for SBAS and for weak signals."
         ),
         GlossaryTerm(
           "Ephemeris data",

@@ -29,7 +29,6 @@ private const val GPS_INTERVAL_MS = 2_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
 private const val EXPIRE_AFTER_MS = 20_000L
 private const val RANGE_RATE_MAX_AGE_MS = 9_000L
-private const val NO_DRIFT_EPOCHS_UNTIL_UNAVAILABLE = 8
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
 
 class GnssSource(
@@ -51,7 +50,7 @@ class GnssSource(
   private fun session(): Flow<SourceState<GnssSignal>> =
     channelFlow {
       val executor = callbackExecutor()
-      val rangeRates = RangeRates().takeIf { locationManager.gnssCapabilities.hasMeasurements() }
+      val rangeRates = RangeRates()
       var satellites = emptyList<GnssSignal>()
       var lastEpochMs = 0L
 
@@ -74,13 +73,13 @@ class GnssSource(
       try {
         locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
         locationManager.registerGnssStatusCallback(executor, statusCallback)
-        rangeRates?.let { locationManager.registerGnssMeasurementsCallback(measurementRequest(), executor, it) }
+        locationManager.registerGnssMeasurementsCallback(measurementRequest(), executor, rangeRates)
         launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
         awaitClose()
       } finally {
         locationManager.removeUpdates(locationListener)
         locationManager.unregisterGnssStatusCallback(statusCallback)
-        rangeRates?.let(locationManager::unregisterGnssMeasurementsCallback)
+        locationManager.unregisterGnssMeasurementsCallback(rangeRates)
       }
     }
 
@@ -96,37 +95,30 @@ class GnssSource(
   )
 
   private class RangeRates : GnssMeasurementsEvent.Callback() {
-    private val readings = HashMap<SatelliteId, Pair<Float, Long>>()
-    private var driftSeen = false
-    private var epochsWithoutDrift = 0
+    private class Reading(
+      val metersPerSecond: Float,
+      val atMs: Long
+    )
 
-    val unavailable: Boolean get() = !driftSeen && epochsWithoutDrift >= NO_DRIFT_EPOCHS_UNTIL_UNAVAILABLE
+    private val readings = HashMap<SatelliteId, Reading>()
 
     override fun onGnssMeasurementsReceived(event: GnssMeasurementsEvent) {
       val clock = event.clock
-      if (!clock.hasDriftNanosPerSecond()) {
-        epochsWithoutDrift = if (clock.hasFullBiasNanos()) epochsWithoutDrift + 1 else 0
-        return
-      }
-      driftSeen = true
-      epochsWithoutDrift = 0
+      if (!clock.hasDriftNanosPerSecond()) return
       val driftMps = clock.driftNanosPerSecond * 1e-9 * SPEED_OF_LIGHT_MPS
       val now = SystemClock.elapsedRealtime()
       event.measurements.forEach {
         readings[SatelliteId(constellationOf(it.constellationType), it.svid)] =
-          (it.pseudorangeRateMetersPerSecond - driftMps).toFloat() to now
+          Reading((it.pseudorangeRateMetersPerSecond - driftMps).toFloat(), now)
       }
     }
 
-    fun metersPerSecond(
-      id: SatelliteId,
-      now: Long
-    ): Float? = readings[id]?.takeIf { (_, at) -> now - at <= RANGE_RATE_MAX_AGE_MS }?.first
+    fun metersPerSecond(id: SatelliteId): Float? =
+      readings[id]?.takeIf { SystemClock.elapsedRealtime() - it.atMs <= RANGE_RATE_MAX_AGE_MS }?.metersPerSecond
   }
 
-  private fun GnssStatus.toSignals(rangeRates: RangeRates?): List<GnssSignal> {
-    val now = SystemClock.elapsedRealtime()
-    return (0..<satelliteCount)
+  private fun GnssStatus.toSignals(rangeRates: RangeRates): List<GnssSignal> =
+    (0..<satelliteCount)
       .filter { getCn0DbHz(it) > 0f || usedInFix(it) }
       .groupBy { SatelliteId(constellationOf(getConstellationType(it)), getSvid(it)) }
       .map { (id, indices) ->
@@ -138,14 +130,12 @@ class GnssSource(
           cn0DbHz = getCn0DbHz(bands.first()),
           elevationDeg = geometry?.let(::getElevationDegrees),
           azimuthDeg = geometry?.let(::getAzimuthDegrees),
-          isRangeRateSupported = rangeRates?.unavailable == false,
-          rangeRateMps = rangeRates?.metersPerSecond(id, now),
+          rangeRateMps = rangeRates.metersPerSecond(id),
           hasEphemeris = bands.any(::hasEphemerisData),
           hasAlmanac = bands.any(::hasAlmanacData),
           bands = bands.map { band(id, it) }
         )
       }
-  }
 
   private fun GnssStatus.band(
     id: SatelliteId,

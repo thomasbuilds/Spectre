@@ -32,7 +32,6 @@ data class GnssSignal(
   val cn0DbHz: Float,
   val elevationDeg: Float?,
   val azimuthDeg: Float?,
-  val isRangeRateSupported: Boolean,
   val rangeRateMps: Float?,
   val hasEphemeris: Boolean,
   val hasAlmanac: Boolean,
