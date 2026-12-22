@@ -80,11 +80,13 @@ class MainActivity : ComponentActivity() {
         if (!onboarded) {
           PermissionsScreen(onContinue = { onboarding.launch(ONBOARDING_PERMISSIONS.toTypedArray()) })
         } else {
-          val navigateUp = {
+          fun navigateUp() {
+            val parent = screen.parent ?: return
             if (screen == Screen.RECON) reconViewModel.clear()
-            screen = screen.parent ?: screen
+            screens.removeState(screen)
+            screen = parent
           }
-          BackHandler(enabled = screen.parent != null, onBack = navigateUp)
+          BackHandler(enabled = screen.parent != null, onBack = ::navigateUp)
           screens.SaveableStateProvider(screen) {
             when (screen) {
               Screen.DASHBOARD -> {
@@ -96,15 +98,15 @@ class MainActivity : ComponentActivity() {
               }
 
               Screen.SETTINGS -> {
-                SettingsScreen(settingsViewModel, onBack = navigateUp, onOpenHelp = { screen = Screen.HELP })
+                SettingsScreen(settingsViewModel, onBack = ::navigateUp, onOpenHelp = { screen = Screen.HELP })
               }
 
               Screen.HELP -> {
-                HelpScreen(onBack = navigateUp)
+                HelpScreen(onBack = ::navigateUp)
               }
 
               Screen.RECON -> {
-                ReconScreen(reconViewModel, onBack = navigateUp)
+                ReconScreen(reconViewModel, onBack = ::navigateUp)
               }
             }
           }
