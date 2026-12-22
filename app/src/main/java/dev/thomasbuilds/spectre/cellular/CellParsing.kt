@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre.cellular
 
+import android.os.Build
 import android.telephony.CellIdentityNr
 import android.telephony.CellIdentityWcdma
 import android.telephony.CellInfo
@@ -20,12 +21,16 @@ private const val WCDMA_NEIGHBOR_FLOOR_DBM = -115
 private const val WCDMA_RSCP_ASU_OFFSET_DB = 120
 private const val UNKNOWN_BANDWIDTH_RESOURCE_BLOCKS = 75
 private const val CSQ_CEILING_DBM = -51
-private const val LTE_TA_STEP_M = 78.07
 private const val GSM_TA_STEP_M = 553.46
-private val LTE_TA_RANGE = 1..1282
 private val GSM_TA_RANGE = 1..219
 private val CSQ_MEASURED_DBM = -111..-53
 private val PLAUSIBLE_RSSI_OVER_RSRP_DB = 0..40
+
+// Without a value, Samsung modems report 0 and MediaTek modems 1282.
+private val LTE_TA_RANGE = 1..1281
+
+// Qualcomm modems count the round trip in microseconds, the others in the 0.52 µs steps of TS 36.213.
+private val LTE_TA_STEP_M = if (Build.SOC_MANUFACTURER in setOf("QTI", "Qualcomm")) 149.9 else 78.07
 
 /** What a subscription knows about its cells besides their list. */
 internal class CellContext(

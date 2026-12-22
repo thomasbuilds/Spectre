@@ -105,7 +105,10 @@ private val GLOSSARY =
         GlossaryTerm("CQI", "Channel Quality Indicator, the phone's own rating of the link from 0 to 15."),
         GlossaryTerm("RXQUAL", "Received quality of a 2G channel, from 0 (best) to 7 (worst), each a range of bit error rates."),
         GlossaryTerm("BSIC", "Base Station Identity Code: tells apart 2G cells that share a frequency."),
-        GlossaryTerm("TA", "Timing Advance: round-trip timing to the tower, which gives a rough distance.")
+        GlossaryTerm(
+          "TA",
+          "Timing Advance: round-trip timing to the tower, which gives a rough distance. One step is 78 m on 4G, 150 m on phones with a Qualcomm modem, and 550 m on 2G."
+        )
       ),
     "Wi-Fi" to
       listOf(

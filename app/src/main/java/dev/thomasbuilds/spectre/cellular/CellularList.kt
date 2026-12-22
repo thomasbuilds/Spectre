@@ -9,7 +9,6 @@ import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
-import dev.thomasbuilds.spectre.ui.list.formatDistance
 import dev.thomasbuilds.spectre.ui.list.signalList
 import java.util.Locale
 
@@ -51,8 +50,8 @@ private fun CellHeader(cell: CellSignal) {
 
 private val CellReading.distance: String?
   get() {
-    val text = formatDistance(distanceMeters ?: return null)
-    return if (type == CellNetworkType.GSM && timingAdvance == GSM_MAX_TIMING_ADVANCE) "≥ $text" else text
+    val kilometers = "%.1f km".format(Locale.ROOT, (distanceMeters ?: return null) / 1000)
+    return if (type == CellNetworkType.GSM && timingAdvance == GSM_MAX_TIMING_ADVANCE) "≥ $kilometers" else "~$kilometers"
   }
 
 private fun CellSignal.details(): List<Detail> =
