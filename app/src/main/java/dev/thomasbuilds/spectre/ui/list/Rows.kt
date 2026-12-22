@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -129,20 +130,18 @@ internal fun SignalRowHeader(
   Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Tag(tag, tone = TagTone.BADGE)
     Spacer(Modifier.width(12.dp))
-    Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.bodyMedium)
-      Text(
-        // A line may break between two values, but not between a value and its unit.
-        subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+      Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.bodyMedium)
+        Text(
+          // A line may break between two values, but not between a value and its unit.
+          subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') },
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+      }
+      content()
     }
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      content = content
-    )
   }
 }
 
