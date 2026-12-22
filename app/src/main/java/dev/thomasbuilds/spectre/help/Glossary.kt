@@ -86,7 +86,7 @@ private val GLOSSARY =
         ),
         GlossaryTerm(
           "ARFCN family",
-          "EARFCN (4G), NR-ARFCN (5G), UARFCN (3G), and ARFCN (2G) are channel numbers that map to the exact frequency a cell transmits on."
+          "EARFCN (4G), NR-ARFCN (5G), UARFCN (3G), and ARFCN (2G) are channel numbers that map to the center frequency of a cell's channel. On 5G almost every phone reports the synchronization signal instead, which can be tens of MHz from the center."
         ),
         GlossaryTerm("Bands", "The frequency band in use, such as n78 on 5G or B3 on 4G."),
         GlossaryTerm("RSRP", "Reference Signal Received Power: the main 4G/5G signal strength, measured per subcarrier."),
