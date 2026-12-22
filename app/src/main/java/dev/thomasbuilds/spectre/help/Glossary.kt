@@ -113,10 +113,17 @@ private val GLOSSARY =
           "SSID",
           "The network name. Shown as Hidden when the network does not broadcast it, and on Android 13+ as hex digits when it isn't valid UTF-8 text."
         ),
-        GlossaryTerm("BSSID", "The access point radio's MAC address. One physical router often runs several."),
+        GlossaryTerm(
+          "BSSID",
+          "The access point radio's MAC address. One physical router often runs several, and each is listed and counted as one AP."
+        ),
         GlossaryTerm(
           "Vendor",
           "The organization that registered the BSSID's address block, usually the access point's maker, from the OUI at its start. Not shown for locally administered BSSIDs, which some routers give their extra networks."
+        ),
+        GlossaryTerm(
+          "Signal",
+          "The strength of the last beacon received from the access point, in dBm, or of your current connection when marked live. Phones differ: two models in the same spot can read 10 dB apart."
         ),
         GlossaryTerm(
           "Distance",
