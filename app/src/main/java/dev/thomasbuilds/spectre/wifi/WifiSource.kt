@@ -78,12 +78,14 @@ class WifiSource(
     }
 
   private class AccessPoint(
-    val signal: WifiSignal,
+    val result: ScanResult,
     val smoothedRssi: Double,
     val samples: Int,
-    val lastSeenScan: Int,
-    val timestampMicros: Long
-  )
+    val firstSeenMs: Long,
+    val lastSeenScan: Int
+  ) {
+    val capabilities = parseCapabilities(result.capabilities.orEmpty())
+  }
 
   private inner class History {
     val ranger = rtt?.let(::WifiRttRanger)
@@ -109,28 +111,45 @@ class WifiSource(
       val bssid = result.BSSID ?: return
       val rssi = result.level.takeIf { it < 0 && it != Int.MIN_VALUE } ?: return
       val previous = accessPoints[bssid]
-      if (previous != null && result.timestamp > 0L && result.timestamp <= previous.timestampMicros) return
+      if (previous != null && result.timestamp > 0L && result.timestamp <= previous.result.timestamp) return
       accessPoints.remove(bssid)
       accessPoints[bssid] =
         AccessPoint(
-          signal = result.toSignal(previous?.signal?.firstSeenMs ?: seenAtMs),
+          result = result,
           smoothedRssi = smoothRssi(previous?.smoothedRssi, rssi),
           samples = (previous?.samples ?: 0) + 1,
-          lastSeenScan = currentScan,
-          timestampMicros = result.timestamp
+          firstSeenMs = previous?.firstSeenMs ?: seenAtMs,
+          lastSeenScan = currentScan
         )
       while (accessPoints.size > MAX_TRACKED_ACCESS_POINTS) accessPoints.remove(accessPoints.keys.first())
     }
 
     private fun AccessPoint.toSignal(connected: Map<String, Int?>): WifiSignal {
-      val liveRssi = connected[signal.bssid]
-      return signal.copy(
-        rssi = liveRssi ?: signal.rssi,
+      val liveRssi = connected[result.BSSID]
+      val band = WifiBand.of(result.frequency)
+      return WifiSignal(
+        bssid = result.BSSID,
+        ssid = @Suppress("DEPRECATION") result.SSID?.takeIf { it.isNotBlank() },
+        vendor = oui.vendor(result.BSSID),
+        rssi = liveRssi ?: result.level,
         isRssiLive = liveRssi != null,
+        band = band,
+        frequencyMhz = result.frequency,
+        channel = ScanResult.convertFrequencyMhzToChannelIfSupported(result.frequency).takeIf { it != ScanResult.UNSPECIFIED },
+        widthMhz = result.widthMhz,
+        centerFrequency0Mhz = result.centerFreq0.takeIf { it > 0 && it != result.frequency },
+        centerFrequency1Mhz = result.centerFreq1.takeIf { it > 0 },
+        security = capabilities.security,
+        ciphers = capabilities.ciphers,
+        hasWps = capabilities.hasWps,
+        managementFrameProtection = capabilities.managementFrameProtection,
+        isFtmResponder = result.isFtmResponder,
+        isPasspoint = result.isPasspointNetwork,
         distanceMeters =
-          ranger?.distanceMeters(signal.bssid)
-            ?: if (samples < MIN_SAMPLES_FOR_DISTANCE) null else wifiDistanceMeters(smoothedRssi, signal.frequencyMhz, signal.band),
-        isConnected = signal.bssid in connected,
+          ranger?.distanceMeters(result.BSSID)
+            ?: if (samples < MIN_SAMPLES_FOR_DISTANCE) null else wifiDistanceMeters(smoothedRssi, result.frequency, band),
+        isConnected = result.BSSID in connected,
+        firstSeenMs = firstSeenMs,
         isStale = currentScan - lastSeenScan >= STALE_AFTER_MISSED_SCANS
       )
     }
@@ -188,40 +207,6 @@ class WifiSource(
       }
       awaitClose { wifi.unregisterScanResultsCallback(callback) }
     }
-
-  private fun ScanResult.toSignal(firstSeenMs: Long): WifiSignal {
-    val parsed = parseCapabilities(capabilities.orEmpty())
-    return WifiSignal(
-      bssid = BSSID,
-      ssid = @Suppress("DEPRECATION") SSID?.takeIf { it.isNotBlank() },
-      vendor = oui.vendor(BSSID),
-      rssi = level,
-      isRssiLive = false,
-      band = WifiBand.of(frequency),
-      frequencyMhz = frequency,
-      channel = ScanResult.convertFrequencyMhzToChannelIfSupported(frequency).takeIf { it != ScanResult.UNSPECIFIED },
-      widthMhz =
-        when (channelWidth) {
-          ScanResult.CHANNEL_WIDTH_40MHZ -> 40
-          ScanResult.CHANNEL_WIDTH_80MHZ -> 80
-          ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160
-          ScanResult.CHANNEL_WIDTH_320MHZ -> 320
-          else -> 20
-        },
-      centerFrequency0Mhz = centerFreq0.takeIf { it > 0 && it != frequency },
-      centerFrequency1Mhz = centerFreq1.takeIf { it > 0 },
-      security = parsed.security,
-      ciphers = parsed.ciphers,
-      hasWps = parsed.hasWps,
-      managementFrameProtection = parsed.managementFrameProtection,
-      isFtmResponder = isFtmResponder,
-      isPasspoint = isPasspointNetwork,
-      distanceMeters = null,
-      isConnected = false,
-      firstSeenMs = firstSeenMs,
-      isStale = false
-    )
-  }
 }
 
 @Suppress("DEPRECATION")
@@ -248,6 +233,16 @@ private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?>
   val connected = links.ifEmpty { listOfNotNull(info.bssid?.takeIf { it != REDACTED_BSSID }?.let { it to info.rssi.live() }) }
   return connected.toMap(TreeMap(String.CASE_INSENSITIVE_ORDER))
 }
+
+private val ScanResult.widthMhz: Int
+  get() =
+    when (channelWidth) {
+      ScanResult.CHANNEL_WIDTH_40MHZ -> 40
+      ScanResult.CHANNEL_WIDTH_80MHZ -> 80
+      ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160
+      ScanResult.CHANNEL_WIDTH_320MHZ -> 320
+      else -> 20
+    }
 
 private val WifiBand.pathLossExponent: Double
   get() =
