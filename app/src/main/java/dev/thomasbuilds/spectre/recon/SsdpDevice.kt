@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -18,6 +19,7 @@ import java.net.SocketTimeoutException
 private const val TAG = "Ssdp"
 private const val MULTICAST_HOST = "239.255.255.250"
 private const val SSDP_PORT = 1900
+private const val SEARCH_SPACING_MS = 200L
 private const val RECEIVE_SLICE_MS = 250
 private const val LISTEN_WINDOW_MS = 4_000L
 private const val MAX_DATAGRAM_BYTES = 2048
@@ -35,8 +37,10 @@ internal fun ssdpDevices(): Flow<SsdpDevice> =
   flow {
     DatagramSocket().use { socket ->
       socket.soTimeout = RECEIVE_SLICE_MS
-      val group = InetAddress.getByName(MULTICAST_HOST)
-      repeat(2) { socket.send(DatagramPacket(M_SEARCH, M_SEARCH.size, group, SSDP_PORT)) }
+      val search = DatagramPacket(M_SEARCH, M_SEARCH.size, InetAddress.getByName(MULTICAST_HOST), SSDP_PORT)
+      socket.send(search)
+      delay(SEARCH_SPACING_MS)
+      socket.send(search)
       val seen = HashMap<InetAddress, SsdpDevice>()
       val deadline = SystemClock.elapsedRealtime() + LISTEN_WINDOW_MS
       val packet = DatagramPacket(ByteArray(MAX_DATAGRAM_BYTES), MAX_DATAGRAM_BYTES)
