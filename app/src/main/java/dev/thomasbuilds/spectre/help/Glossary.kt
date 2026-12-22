@@ -63,7 +63,7 @@ private val GLOSSARY =
       listOf(
         GlossaryTerm(
           "Serving / Secondary serving / Neighbor",
-          "The serving cell is the one your phone is camped on. A secondary serving cell carries extra data alongside it, as with carrier aggregation or 5G NSA. Neighbor cells are others the modem can also see."
+          "The serving cell is the one your phone is camped on. A secondary serving cell carries extra data alongside it, as with carrier aggregation or 5G NSA. Neighbor cells are others the modem can also see. Many phones don't say which cells carrier aggregation adds. Those show as Neighbor."
         ),
         GlossaryTerm(
           "5G NSA",

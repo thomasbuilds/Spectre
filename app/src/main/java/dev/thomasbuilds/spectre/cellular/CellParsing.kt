@@ -47,9 +47,13 @@ internal class CellContext(
 }
 
 internal fun List<CellInfo>.toCellSignals(context: CellContext): List<CellSignal> {
+  val lteAnchor = lteAnchor()
   val lteBandwidthsKhz = lteBandwidthsKhz()
-  return mapNotNull { it.toCellSignal(context, lteBandwidthsKhz) }
+  return mapNotNull { it.toCellSignal(context, lteAnchor, lteBandwidthsKhz) }
 }
+
+private fun List<CellInfo>.lteAnchor(): CellIdentityLte? =
+  filterIsInstance<CellInfoLte>().firstOrNull { it.role() == CellRole.SERVING }?.cellIdentity
 
 internal fun CellInfo.identityKey(subId: Int): String? =
   when (this) {
@@ -62,9 +66,11 @@ internal fun CellInfo.identityKey(subId: Int): String? =
 
 private fun CellInfo.toCellSignal(
   context: CellContext,
+  lteAnchor: CellIdentityLte?,
   lteBandwidthsKhz: Map<Int, Int>
 ): CellSignal? {
   val key = identityKey(context.subId) ?: return null
+  val role = role()
   // Tensor sometimes lists the serving cell without its strength, which SignalStrength still has.
   val reading =
     when (this) {
@@ -74,9 +80,11 @@ private fun CellInfo.toCellSignal(
       is CellInfoGsm -> gsmReading()
       else -> null
     } ?: return null
+  // Next to an LTE anchor a 5G cell only adds a carrier, even when the modem calls it primary.
+  val isNsaCarrier = this is CellInfoNr && lteAnchor != null && role != CellRole.NEIGHBOR
   return CellSignal(
     key = key,
-    role = role(),
+    role = if (isNsaCarrier) CellRole.SECONDARY_SERVING else role,
     isConnected = isRegistered && context.isActiveDataSubscription,
     operator = cellIdentity.operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() },
     simSlot = context.simSlot,
@@ -87,7 +95,12 @@ private fun CellInfo.toCellSignal(
 internal fun CellInfo.role(): CellRole =
   when {
     isRegistered || cellConnectionStatus == CellInfo.CONNECTION_PRIMARY_SERVING -> CellRole.SERVING
+
+    // Except on 5G, Galaxy phones with a Samsung modem flag plain neighbors as secondary serving. Pixels with one only flag the real ones.
+    this !is CellInfoNr && Build.SOC_MANUFACTURER == "Samsung" -> CellRole.NEIGHBOR
+
     cellConnectionStatus == CellInfo.CONNECTION_SECONDARY_SERVING -> CellRole.SECONDARY_SERVING
+
     else -> CellRole.NEIGHBOR
   }
 
