@@ -68,16 +68,18 @@ class GnssSource(
         }
       val locationListener = LocationListener { }
       val request = LocationRequest.Builder(GPS_INTERVAL_MS).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
-      locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
-      locationManager.registerGnssStatusCallback(executor, statusCallback)
-      rangeRates?.let { locationManager.registerGnssMeasurementsCallback(executor, it) }
-      launch {
-        while (true) {
-          delay(PUBLISH_INTERVAL_MS)
-          publish()
+      try {
+        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
+        locationManager.registerGnssStatusCallback(executor, statusCallback)
+        rangeRates?.let { locationManager.registerGnssMeasurementsCallback(executor, it) }
+        launch {
+          while (true) {
+            delay(PUBLISH_INTERVAL_MS)
+            publish()
+          }
         }
-      }
-      awaitClose {
+        awaitClose()
+      } finally {
         locationManager.removeUpdates(locationListener)
         locationManager.unregisterGnssStatusCallback(statusCallback)
         rangeRates?.let(locationManager::unregisterGnssMeasurementsCallback)
