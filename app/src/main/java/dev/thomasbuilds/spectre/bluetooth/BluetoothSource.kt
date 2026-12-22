@@ -23,6 +23,7 @@ import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
+import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -137,12 +138,7 @@ class BluetoothSource(
       }
 
       start()
-      launch {
-        while (true) {
-          publish()
-          delay(PUBLISH_INTERVAL_MS)
-        }
-      }
+      launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
       launch {
         while (true) {
           newDevices.receive()
@@ -151,8 +147,7 @@ class BluetoothSource(
         }
       }
       launch {
-        while (true) {
-          delay(WATCHDOG_MS)
+        ticker(WATCHDOG_MS).collect {
           val now = SystemClock.elapsedRealtime()
           val age = now - startedAtMs
           val silence = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
