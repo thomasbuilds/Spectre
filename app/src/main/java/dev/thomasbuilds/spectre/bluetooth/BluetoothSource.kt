@@ -31,8 +31,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 import kotlin.math.pow
 
@@ -64,15 +65,17 @@ class BluetoothSource(
   private val power = checkNotNull(context.getSystemService(PowerManager::class.java))
   private val companies = CompanyIdLookup(context)
   private val lane = Dispatchers.IO.limitedParallelism(1)
-  private val devices = LinkedHashMap<String, Device>()
   private val hasConnectPermission: Boolean get() = context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
 
   fun states(): Flow<SourceState<BluetoothSignal>> =
-    context
-      .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
-      .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter)) }
-      .onCompletion { devices.clear() }
-      .flowOn(lane)
+    flow {
+      val history = History()
+      emitAll(
+        context
+          .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
+          .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history) }
+      )
+    }.flowOn(lane)
 
   private fun radioStatus(): SourceStatus =
     when {
@@ -94,8 +97,54 @@ class BluetoothSource(
     var built: BluetoothSignal? = null
   }
 
+  private inner class History {
+    private val devices = LinkedHashMap<String, Device>()
+
+    /** Returns whether the device is new in this session. */
+    fun record(
+      result: ScanResult,
+      sessionStartedAtMs: Long
+    ): Boolean {
+      if (result.rssi !in PLAUSIBLE_RSSI_DBM) return false
+      val address = result.device.address
+      val previous = devices.remove(address)
+      devices[address] = result.toDevice(previous)
+      while (devices.size > MAX_TRACKED_DEVICES) devices.remove(devices.keys.first())
+      return previous == null || previous.lastSeenMs < sessionStartedAtMs
+    }
+
+    fun signals(
+      bonded: Set<String>,
+      freshSinceMs: Long
+    ): List<BluetoothSignal> =
+      devices.map { (address, device) -> device.signal(isBonded = address in bonded, isStale = device.lastSeenMs < freshSinceMs) }
+
+    private fun Device.signal(
+      isBonded: Boolean,
+      isStale: Boolean
+    ): BluetoothSignal =
+      built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: toSignal(isBonded, isStale).also { built = it }
+
+    private fun ScanResult.toDevice(previous: Device?): Device {
+      val now = SystemClock.elapsedRealtime()
+      return Device(
+        result = this,
+        name = advertisedName ?: if (previous != null) previous.name else device.cachedName(),
+        smoothedRssi = smoothRssi(previous?.smoothedRssi, rssi),
+        samples = (previous?.samples ?: 0) + 1,
+        firstSeenMs = previous?.firstSeenMs ?: now,
+        lastSeenMs = now,
+        seenConnectable = previous?.seenConnectable == true || isConnectable,
+        seenNonConnectable = previous?.seenNonConnectable == true || !isConnectable
+      )
+    }
+  }
+
   @SuppressLint("MissingPermission")
-  private fun session(adapter: BluetoothAdapter): Flow<SourceState<BluetoothSignal>> =
+  private fun session(
+    adapter: BluetoothAdapter,
+    history: History
+  ): Flow<SourceState<BluetoothSignal>> =
     channelFlow {
       val scanner = checkNotNull(adapter.bluetoothLeScanner)
       val settings = scanSettings(adapter)
@@ -113,7 +162,7 @@ class BluetoothSource(
           ) {
             executor.execute {
               lastResultAtMs = SystemClock.elapsedRealtime()
-              if (ingest(result, sessionStartedAtMs)) newDevices.trySend(Unit)
+              if (history.record(result, sessionStartedAtMs)) newDevices.trySend(Unit)
             }
           }
 
@@ -133,8 +182,7 @@ class BluetoothSource(
 
       fun publish() {
         val freshSinceMs = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, sessionStartedAtMs)
-        val bonded = adapter.bondedAddresses()
-        trySend(SourceState(signals = devices.values.map { it.signal(bonded, freshSinceMs) }))
+        trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSinceMs)))
       }
 
       start()
@@ -174,50 +222,12 @@ class BluetoothSource(
         }
       }.build()
 
-  private fun ingest(
-    result: ScanResult,
-    sessionStartedAtMs: Long
-  ): Boolean {
-    if (result.rssi !in PLAUSIBLE_RSSI_DBM) return false
-    val now = SystemClock.elapsedRealtime()
-    val previous = devices.remove(result.device.address)
-    val advertisedName =
-      result.scanRecord
-        ?.deviceName
-        ?.filterNot(Char::isISOControl)
-        ?.takeIf { it.isNotBlank() }
-    devices[result.device.address] =
-      Device(
-        result = result,
-        name = advertisedName ?: if (previous != null) previous.name else result.device.cachedName(),
-        smoothedRssi = smoothRssi(previous?.smoothedRssi, result.rssi),
-        samples = (previous?.samples ?: 0) + 1,
-        firstSeenMs = previous?.firstSeenMs ?: now,
-        lastSeenMs = now,
-        seenConnectable = previous?.seenConnectable == true || result.isConnectable,
-        seenNonConnectable = previous?.seenNonConnectable == true || !result.isConnectable
-      )
-    while (devices.size > MAX_TRACKED_DEVICES) devices.remove(devices.keys.first())
-    return previous == null || previous.lastSeenMs < sessionStartedAtMs
-  }
-
   @SuppressLint("MissingPermission")
   private fun BluetoothDevice.cachedName(): String? = if (hasConnectPermission) name?.takeIf { it.isNotBlank() } else null
 
   @SuppressLint("MissingPermission")
   private fun BluetoothAdapter.bondedAddresses(): Set<String> =
     if (hasConnectPermission) bondedDevices.orEmpty().mapTo(HashSet()) { it.address } else emptySet()
-
-  private fun Device.signal(
-    bonded: Set<String>,
-    freshSinceMs: Long
-  ): BluetoothSignal {
-    val isBonded = result.device.address in bonded
-    val isStale = lastSeenMs < freshSinceMs
-    val signal = built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: toSignal(isBonded, isStale)
-    built = signal
-    return signal
-  }
 
   private fun Device.toSignal(
     isBonded: Boolean,
@@ -260,6 +270,9 @@ class BluetoothSource(
     )
   }
 }
+
+private val ScanResult.advertisedName: String?
+  get() = scanRecord?.deviceName?.filterNot(Char::isISOControl)?.takeIf { it.isNotBlank() }
 
 private fun BluetoothDevice.bleAddressType(): BleAddressType? =
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
