@@ -34,7 +34,7 @@ import java.util.concurrent.Executor
 private const val TAG = "CellularSource"
 private const val WARMUP_MS = 8_000L
 private const val HEARTBEAT_MS = 5_000L
-private const val EXPIRE_AFTER_MS = 60_000L
+private const val EXPIRE_AFTER_MS = 20_000L
 
 class CellularSource(
   private val context: Context
@@ -117,6 +117,7 @@ class CellularSource(
             .mapNotNull { it.toCellSignal(context) }
         // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
         cells.values.removeIf { it.subId == monitor.subId && now - it.seenAtMs > EXPIRE_AFTER_MS }
+        // Modems leave cells they still receive out of some lists, so the others stay until they expire.
         signals.forEach { cells[it.key] = SeenCell(monitor.subId, it, now) }
         if (signals.any { it.role == CellRole.SERVING }) {
           val listed = infos.filter { it.role() != CellRole.NEIGHBOR }.mapNotNullTo(HashSet()) { it.identityKey(monitor.subId) }
