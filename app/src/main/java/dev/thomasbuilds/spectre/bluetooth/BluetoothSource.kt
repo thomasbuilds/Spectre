@@ -40,7 +40,7 @@ import kotlin.math.pow
 private const val TAG = "BluetoothSource"
 private const val WARMUP_MS = 6_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
-private const val NEW_DEVICE_PUBLISH_SPACING_MS = 250L
+private const val ARRIVAL_PUBLISH_SPACING_MS = 250L
 private const val WATCHDOG_MS = 3_000L
 private const val MIN_SCAN_AGE_BEFORE_RENEWAL_MS = 6_000L
 private const val STALL_MS = 6_000L
@@ -100,17 +100,17 @@ class BluetoothSource(
   private inner class History {
     private val devices = LinkedHashMap<String, Device>()
 
-    /** Returns whether the device is new in this session. */
+    /** Returns whether the device is new or was stale. */
     fun record(
       result: ScanResult,
-      sessionStartedAtMs: Long
+      freshSinceMs: Long
     ): Boolean {
       if (result.rssi !in PLAUSIBLE_RSSI_DBM) return false
       val address = result.device.address
       val previous = devices.remove(address)
       devices[address] = result.toDevice(previous)
       while (devices.size > MAX_TRACKED_DEVICES) devices.remove(devices.keys.first())
-      return previous == null || previous.lastSeenMs < sessionStartedAtMs
+      return previous == null || previous.lastSeenMs < freshSinceMs
     }
 
     fun signals(
@@ -150,10 +150,13 @@ class BluetoothSource(
       val settings = scanSettings(adapter)
       val executor = callbackExecutor()
       val sessionStartedAtMs = SystemClock.elapsedRealtime()
-      val newDevices = Channel<Unit>(Channel.CONFLATED)
+      val arrivals = Channel<Unit>(Channel.CONFLATED)
       var startedAtMs = 0L
       var lastResultAtMs: Long? = null
       var failed = false
+
+      fun freshSinceMs(): Long = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, sessionStartedAtMs)
+
       val callback =
         object : ScanCallback() {
           override fun onScanResult(
@@ -162,7 +165,7 @@ class BluetoothSource(
           ) {
             executor.execute {
               lastResultAtMs = SystemClock.elapsedRealtime()
-              if (history.record(result, sessionStartedAtMs)) newDevices.trySend(Unit)
+              if (history.record(result, freshSinceMs())) arrivals.trySend(Unit)
             }
           }
 
@@ -181,17 +184,16 @@ class BluetoothSource(
       }
 
       fun publish() {
-        val freshSinceMs = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, sessionStartedAtMs)
-        trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSinceMs)))
+        trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSinceMs())))
       }
 
       start()
       launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
       launch {
         while (true) {
-          newDevices.receive()
+          arrivals.receive()
           publish()
-          delay(NEW_DEVICE_PUBLISH_SPACING_MS)
+          delay(ARRIVAL_PUBLISH_SPACING_MS)
         }
       }
       launch {
