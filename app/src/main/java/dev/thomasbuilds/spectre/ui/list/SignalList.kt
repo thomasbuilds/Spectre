@@ -1,8 +1,6 @@
 package dev.thomasbuilds.spectre.ui.list
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.ui.kit.InfoButton
 
-private const val DIMMED_ALPHA = 0.5f
 private val TOP_CORNERS = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
 private val BOTTOM_CORNERS = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
 
@@ -118,34 +113,5 @@ internal fun <T> LazyListScope.signalList(
   }
   item(key = "list-footer", contentType = "listFooter") {
     Box(Modifier.fillMaxWidth().height(16.dp).background(MaterialTheme.colorScheme.surface, BOTTOM_CORNERS))
-  }
-}
-
-@Composable
-private fun ExpandableRow(
-  expanded: Boolean,
-  onToggle: () -> Unit,
-  header: @Composable () -> Unit,
-  modifier: Modifier = Modifier,
-  dimmed: Boolean = false,
-  details: @Composable ColumnScope.() -> Unit
-) {
-  val expansion = if (expanded) "Expanded" else "Collapsed"
-  Column(
-    modifier
-      .fillMaxWidth()
-      .alpha(if (dimmed) DIMMED_ALPHA else 1f)
-      .clickable(
-        interactionSource = null,
-        indication = null,
-        onClickLabel = if (expanded) "Collapse" else "Expand",
-        onClick = onToggle
-      ).semantics { stateDescription = if (dimmed) "$expansion, no longer detected" else expansion }
-      .padding(vertical = 6.dp)
-  ) {
-    header()
-    AnimatedVisibility(visible = expanded) {
-      Column(content = details)
-    }
   }
 }
