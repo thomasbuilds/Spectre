@@ -22,6 +22,7 @@ private const val WCDMA_NEIGHBOR_FLOOR_DBM = -115
 private const val WCDMA_RSCP_ASU_OFFSET_DB = 120
 private const val UNKNOWN_BANDWIDTH_RESOURCE_BLOCKS = 75
 private const val CSQ_CEILING_DBM = -51
+private const val CSQ_FLOOR_DBM = -113
 private const val GSM_TA_STEP_M = 553.46
 private val GSM_TA_RANGE = 1..219
 private val CSQ_MEASURED_DBM = -111..-53
@@ -35,6 +36,10 @@ private val LTE_TA_STEP_M = if (Build.SOC_MANUFACTURER in setOf("QTI", "Qualcomm
 
 // Without a value, some Samsung phones report 0 and MediaTek modems the highest LTE cell ID.
 private val UNKNOWN_NCIS = setOf(CellInfo.UNAVAILABLE_LONG, 0L, 268_435_455L)
+
+// Google's Tensor chips had a Samsung modem up to the G5.
+private val hasSamsungModem =
+  Build.SOC_MANUFACTURER == "Samsung" || Build.SOC_MODEL in setOf("Tensor", "GS201", "Tensor G3", "Tensor G4", "Tensor G5")
 
 /** What a subscription knows about its cells besides their list. */
 internal class CellContext(
@@ -113,16 +118,18 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?): 
   val identity = cellIdentity
   val reported = cellSignalStrength
   val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
+  val rsrq = strength.rsrq.known()
+  if (!isRegistered && isOtherRadioListedAsLte(rsrq, identity.earfcn)) return null
   val arfcn = identity.earfcn.known()
   val bandwidthKhz = identity.bandwidth.known()?.takeIf { it > 0 }
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
   return CellReading(
     type = CellNetworkType.LTE,
-    exposureDbm = lteCarrierRssiDbm(strength.rsrp, strength.rsrq.known(), strength.rssi.known(), bandwidthKhz),
+    exposureDbm = lteCarrierRssiDbm(strength.rsrp, rsrq, strength.rssi.known(), bandwidthKhz),
     metrics =
       metricsOf(
         CellMetric.RSRP to strength.rsrp,
-        CellMetric.RSRQ to strength.rsrq.known(),
+        CellMetric.RSRQ to rsrq,
         CellMetric.SNR to strength.rssnr.known(),
         CellMetric.CQI to strength.cqi.known()
       ),
@@ -149,7 +156,8 @@ private fun CellInfoWcdma.wcdmaReading(): CellReading? {
   // getRscp() and getRssi() are hidden, but only an RSCP has this ASU level.
   val isRscp = strength.asuLevel == dbm + WCDMA_RSCP_ASU_OFFSET_DB
   // Some modems pad the list with unmeasured neighbors at -116 dBm and an Ec/No of -24 dB.
-  if (!isRegistered && (dbm <= WCDMA_NEIGHBOR_FLOOR_DBM || (ecNo != null && ecNo <= WCDMA_EC_NO_FLOOR_DB))) return null
+  val isPadding = if (isRscp) dbm <= WCDMA_NEIGHBOR_FLOOR_DBM else !dbm.isMeasuredRssi()
+  if (!isRegistered && (isPadding || (ecNo != null && ecNo <= WCDMA_EC_NO_FLOOR_DB))) return null
   val arfcn = identity.uarfcn.known()
   return CellReading(
     type = CellNetworkType.WCDMA,
@@ -174,6 +182,7 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
   val identity = cellIdentity
   val strength = cellSignalStrength
   val rssi = strength.dbm.known() ?: return null
+  if (!isRegistered && !rssi.isMeasuredRssi()) return null
   val arfcn = identity.arfcn.known()
   val timingAdvance = strength.timingAdvance.takeIf { isRegistered && it in GSM_TA_RANGE }
   return CellReading(
@@ -196,6 +205,12 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
 private val CellIdentityNr.isPlaceholder: Boolean get() = nrarfcn == 0 && nci == 0L && pci == 0 && tac == 0
 private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid == 0 && psc == 0 && lac == 0
 
+// Samsung modems list 2G and 3G neighbors as LTE: RSRQ is missing or at the Ec/No floor, or the channel isn't an LTE one.
+private fun isOtherRadioListedAsLte(
+  rsrq: Int?,
+  earfcn: Int
+): Boolean = hasSamsungModem && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
+
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
 
 private fun metricsOf(vararg metrics: Pair<CellMetric, Int?>): Map<CellMetric, Int> =
@@ -205,6 +220,9 @@ private fun Int.known(): Int? = takeIf { it != CellInfo.UNAVAILABLE }
 
 // Modems fill unmeasured cells with the top of the reporting range, which is more than a receiver can take.
 private fun Int.isMeasuredRsrp(): Boolean = this < RSRP_CEILING_DBM
+
+// -113 dBm stands for anything weaker. Samsung modems fill unmeasured neighbors with the other end of the range.
+private fun Int.isMeasuredRssi(): Boolean = this != CSQ_FLOOR_DBM && !(this == CSQ_CEILING_DBM && hasSamsungModem)
 
 private fun lteCarrierRssiDbm(
   rsrp: Int,
