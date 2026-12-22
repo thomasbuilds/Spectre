@@ -95,8 +95,6 @@ class CellularSource(
       }
 
       fun publish() {
-        val now = SystemClock.elapsedRealtime()
-        cells.values.removeIf { now - it.seenAtMs > EXPIRE_AFTER_MS }
         trySend(SourceState(signals = cells.values.map { it.signal }, label = label()))
       }
 
@@ -117,6 +115,8 @@ class CellularSource(
           infos
             .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
             .mapNotNull { it.toCellSignal(context) }
+        // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
+        cells.values.removeIf { it.subId == monitor.subId && now - it.seenAtMs > EXPIRE_AFTER_MS }
         signals.forEach { cells[it.key] = SeenCell(monitor.subId, it, now) }
         if (signals.any { it.role == CellRole.SERVING }) {
           val listed = infos.filter { it.role() != CellRole.NEIGHBOR }.mapNotNullTo(HashSet()) { it.identityKey(monitor.subId) }
@@ -146,10 +146,7 @@ class CellularSource(
       }
       launch {
         sync()
-        ticker(HEARTBEAT_MS).collect {
-          monitors.values.forEach { it.requestRefresh() }
-          publish()
-        }
+        ticker(HEARTBEAT_MS).collect { monitors.values.forEach { it.requestRefresh() } }
       }
       awaitClose { monitors.values.forEach { it.unregister() } }
     }
@@ -183,6 +180,7 @@ class CellularSource(
           detail: Throwable?
         ) {
           Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
+          onCells(this@SubscriptionMonitor, emptyList())
         }
       }
 
@@ -193,6 +191,7 @@ class CellularSource(
         telephony.requestCellInfoUpdate(executor, refreshCallback)
       } catch (e: IllegalArgumentException) {
         Log.w(TAG, "Subscription $subId is gone", e)
+        onCells(this, emptyList())
       }
     }
 
