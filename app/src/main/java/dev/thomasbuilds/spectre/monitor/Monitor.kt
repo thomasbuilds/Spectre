@@ -1,7 +1,6 @@
 package dev.thomasbuilds.spectre.monitor
 
 import android.content.Context
-import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -10,8 +9,6 @@ import dev.thomasbuilds.spectre.cellular.CellularSource
 import dev.thomasbuilds.spectre.core.OuiLookup
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.core.SourceState
-import dev.thomasbuilds.spectre.core.broadcasts
-import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.gnss.GnssSource
 import dev.thomasbuilds.spectre.wifi.WifiSource
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -38,9 +34,6 @@ class Monitor(
   private val cellular = CellularSource(app).states().shared()
   private val wifi = WifiSource(app, oui).states().shared()
   private val bluetooth = BluetoothSource(app, oui).states().shared()
-
-  val locationEnabled: StateFlow<Boolean> =
-    app.locationEnabled().stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), app.isLocationEnabled)
 
   // The notification only needs this, and GPS would keep running if it collected the full state.
   val exposure: StateFlow<Exposure> =
@@ -93,5 +86,3 @@ private val NetworkCapabilities.dataTransport: DataTransport?
       hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> DataTransport.CELLULAR
       else -> null
     }
-
-private fun Context.locationEnabled(): Flow<Boolean> = broadcasts(LocationManager.MODE_CHANGED_ACTION).map { isLocationEnabled }

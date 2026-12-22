@@ -10,6 +10,6 @@ internal fun smoothRssi(
   sample: Int
 ): Double = previous?.let { it + RSSI_SMOOTHING * (sample - it) } ?: sample.toDouble()
 
-internal fun dbmToMw(dbm: Number): Double = 10.0.pow(dbm.toDouble() / 10)
+internal fun dbmToMw(dbm: Int): Double = 10.0.pow(dbm / 10.0)
 
-internal fun mwToDbm(mw: Double): Double? = if (mw > 0.0) 10 * log10(mw) else null
+internal fun mwToDbm(mw: Double): Double = 10 * log10(mw)

@@ -120,7 +120,7 @@ fun DashboardScreen(
         TopBar(onOpenSettings)
       }
       item(key = "gauge", contentType = "gauge") {
-        ExposureGauge(state.exposure.totalDbm, Modifier.padding(vertical = 24.dp))
+        ExposureGauge(state.exposure.total, Modifier.padding(top = 24.dp, bottom = 8.dp))
       }
       item(key = "cards", contentType = "cards") {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {

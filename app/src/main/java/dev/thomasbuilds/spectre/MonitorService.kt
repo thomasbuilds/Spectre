@@ -13,24 +13,27 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.isLocationEnabled
+import dev.thomasbuilds.spectre.monitor.ExposureReading
+import dev.thomasbuilds.spectre.monitor.headline
+import dev.thomasbuilds.spectre.monitor.reason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 private const val TAG = "MonitorService"
 private const val NOTIFICATION_ID = 1
@@ -39,15 +42,17 @@ private const val VISIBLE_CHANNEL = "spectre_visible"
 private const val ACTION_STOP = "dev.thomasbuilds.spectre.action.SHUTDOWN"
 private const val REFRESH_INTERVAL_MS = 5_000L
 
+private val canSwipeAway = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
 private data class NotificationContent(
-  val title: String,
+  val exposure: ExposureReading,
   val appVisible: Boolean
 )
 
 class MonitorService : Service() {
   private val scope = MainScope()
   private var updates: Job? = null
-  private var current = NotificationContent("RF exposure: measuring…", appVisible = true)
+  private var current = NotificationContent(ExposureReading.WarmingUp, appVisible = true)
   private val notifications by lazy { checkNotNull(getSystemService(NotificationManager::class.java)) }
   private val openApp by lazy {
     PendingIntent.getActivity(
@@ -108,41 +113,30 @@ class MonitorService : Service() {
     super.onDestroy()
   }
 
-  private fun contents() =
-    with((application as SpectreApp).monitor) {
-      combine(
-        exposure.map { it.totalDbm?.roundToInt() }.distinctUntilChanged().throttleLatest(REFRESH_INTERVAL_MS),
-        exposure.map { it.totalDbm != null }.distinctUntilChanged(),
-        locationEnabled,
-        ProcessLifecycleOwner
-          .get()
-          .lifecycle.currentStateFlow
-          .map { it.isAtLeast(Lifecycle.State.STARTED) }
-      ) { totalDbm, measured, locationOn, appVisible ->
-        val title =
-          when {
-            !locationOn -> "RF exposure: unavailable"
-            totalDbm == null || !measured -> "RF exposure: measuring…"
-            else -> "RF exposure: $totalDbm dBm"
-          }
-        NotificationContent(title, appVisible)
-      }.distinctUntilChanged()
-    }
+  private fun contents(): Flow<NotificationContent> =
+    combine(
+      (application as SpectreApp)
+        .monitor.exposure
+        .map { it.total }
+        .distinctUntilChanged()
+        .throttleTotals(),
+      ProcessLifecycleOwner
+        .get()
+        .lifecycle.currentStateFlow
+        .map { it.isAtLeast(Lifecycle.State.STARTED) },
+      ::NotificationContent
+    ).distinctUntilChanged()
 
   private fun notification(content: NotificationContent): Notification =
     NotificationCompat
       .Builder(this, if (content.appVisible) QUIET_CHANNEL else VISIBLE_CHANNEL)
       .setSmallIcon(R.drawable.ic_notification)
-      .setContentTitle(content.title)
+      .setContentTitle(content.exposure.headline)
+      .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { canSwipeAway }).joinToString(" · "))
       .setContentIntent(openApp)
       .setDeleteIntent(stop)
-      .apply {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          setContentText("Swipe to close app")
-        } else {
-          addAction(0, "Stop measuring", stop)
-        }
-      }.setShowWhen(false)
+      .apply { if (!canSwipeAway) addAction(0, "Stop measuring", stop) }
+      .setShowWhen(false)
       .setSilent(true)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .build()
@@ -171,8 +165,15 @@ private fun foregroundServiceType(): Int =
     ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
   }
 
-private fun <T> Flow<T>.throttleLatest(periodMs: Long): Flow<T> =
-  conflate().transform {
+// The total changes all the time, but a radio that was switched has to show at once.
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun Flow<ExposureReading>.throttleTotals(): Flow<ExposureReading> {
+  var nextTotalMs = 0L
+  return transformLatest {
+    if (it is ExposureReading.Measured) {
+      delay(nextTotalMs - SystemClock.uptimeMillis())
+      nextTotalMs = SystemClock.uptimeMillis() + REFRESH_INTERVAL_MS
+    }
     emit(it)
-    delay(periodMs)
   }
+}

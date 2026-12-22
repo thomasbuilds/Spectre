@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.monitor.ScanState
-import kotlin.math.roundToInt
 
 private const val NO_READING = "—"
 
@@ -111,7 +110,7 @@ internal fun SourceCard(
   }
 }
 
-private fun dbmReading(dbm: Double?): String = dbm?.let { "${it.roundToInt()} dBm" } ?: NO_READING
+private fun dbmReading(dbm: Int?): String = dbm?.let { "$it dBm" } ?: NO_READING
 
 private fun Source.label(): SourceLabel =
   when (this) {
@@ -129,5 +128,6 @@ private val SourceStatus.message: String?
       SourceStatus.NO_SIM -> "No SIM card"
       SourceStatus.UNSUPPORTED -> "Not supported"
       SourceStatus.FAILED -> "Scan failed, retrying"
-      SourceStatus.OK, SourceStatus.LOCATION_OFF -> null
+      SourceStatus.LOCATION_OFF -> "Location is off"
+      SourceStatus.OK -> null
     }

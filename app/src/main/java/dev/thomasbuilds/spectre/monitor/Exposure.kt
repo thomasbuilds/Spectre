@@ -1,20 +1,36 @@
 package dev.thomasbuilds.spectre.monitor
 
+import android.icu.text.ListFormatter
 import dev.thomasbuilds.spectre.bluetooth.BluetoothSignal
 import dev.thomasbuilds.spectre.cellular.CellSignal
+import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.dbmToMw
 import dev.thomasbuilds.spectre.core.mwToDbm
 import dev.thomasbuilds.spectre.wifi.WifiSignal
+import java.util.Locale
+import kotlin.math.roundToInt
 
-internal const val EXPOSURE_FLOOR_DBM = -120.0
+sealed interface ExposureReading {
+  data object WarmingUp : ExposureReading
+
+  data class Blocked(
+    val by: Map<SourceStatus, List<Source>>
+  ) : ExposureReading
+
+  data object NoSignals : ExposureReading
+
+  data class Measured(
+    val dbm: Int
+  ) : ExposureReading
+}
 
 data class Exposure(
-  val totalDbm: Double? = null,
-  val cellularDbm: Double? = null,
-  val wifiDbm: Double? = null,
-  val bluetoothDbm: Double? = null
+  val total: ExposureReading = ExposureReading.WarmingUp,
+  val cellularDbm: Int? = null,
+  val wifiDbm: Int? = null,
+  val bluetoothDbm: Int? = null
 )
 
 internal fun exposureOf(
@@ -25,12 +41,18 @@ internal fun exposureOf(
   val cellularMw = cellularPowerMw(cellular.signals)
   val wifiMw = wifiPowerMw(wifi.signals)
   val bluetoothMw = bluetoothPowerMw(bluetooth.signals)
-  val measured = listOf(cellular, wifi, bluetooth).all { it.status == SourceStatus.OK && it.ready }
+  val states = mapOf(Source.CELLULAR to cellular, Source.WIFI to wifi, Source.BLUETOOTH to bluetooth)
+  val blocked = states.filterValues { it.status != SourceStatus.OK }
   return Exposure(
-    totalDbm = if (measured) (mwToDbm(cellularMw + wifiMw + bluetoothMw) ?: EXPOSURE_FLOOR_DBM).coerceAtLeast(EXPOSURE_FLOOR_DBM) else null,
-    cellularDbm = mwToDbm(cellularMw),
-    wifiDbm = mwToDbm(wifiMw),
-    bluetoothDbm = mwToDbm(bluetoothMw)
+    total =
+      when {
+        blocked.isNotEmpty() -> ExposureReading.Blocked(blocked.entries.groupBy({ it.value.status }, { it.key }))
+        states.values.any { !it.ready } -> ExposureReading.WarmingUp
+        else -> roundedDbm(cellularMw + wifiMw + bluetoothMw)?.let(ExposureReading::Measured) ?: ExposureReading.NoSignals
+      },
+    cellularDbm = roundedDbm(cellularMw),
+    wifiDbm = roundedDbm(wifiMw),
+    bluetoothDbm = roundedDbm(bluetoothMw)
   )
 }
 
@@ -40,6 +62,7 @@ private fun cellularPowerMw(cells: List<CellSignal>): Double =
     .values
     .sumOf { channel -> dbmToMw(channel.maxOf { it.exposureDbm }) }
 
+// Access points on one channel take turns, so only the strongest counts.
 private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double =
   accessPoints
     .filterNot { it.isStale }
@@ -48,3 +71,31 @@ private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double =
     .sumOf { channel -> dbmToMw(channel.maxOf { it.rssi }) }
 
 private fun bluetoothPowerMw(devices: List<BluetoothSignal>): Double = devices.filterNot { it.isStale }.sumOf { dbmToMw(it.rssi) }
+
+private fun roundedDbm(mw: Double): Int? = if (mw > 0.0) mwToDbm(mw).roundToInt() else null
+
+internal val ExposureReading.headline: String
+  get() =
+    when (this) {
+      ExposureReading.WarmingUp -> "RF exposure: measuring…"
+      is ExposureReading.Blocked -> "RF exposure: unavailable"
+      ExposureReading.NoSignals -> "RF exposure: no signals"
+      is ExposureReading.Measured -> "RF exposure: $dbm dBm"
+    }
+
+internal val ExposureReading.reason: String?
+  get() = (this as? ExposureReading.Blocked)?.by?.mapNotNull { (status, sources) -> status.reason(sources) }?.joinToString(" · ")
+
+private fun SourceStatus.reason(sources: List<Source>): String? {
+  val names = ListFormatter.getInstance(Locale.US).format(sources.map { it.title })
+  val are = if (sources.size == 1) "is" else "are"
+  return when (this) {
+    SourceStatus.LOCATION_OFF -> "Location is off"
+    SourceStatus.NO_PERMISSION -> "No permission for $names"
+    SourceStatus.UNSUPPORTED -> "$names $are not supported"
+    SourceStatus.RADIO_OFF -> "$names $are off"
+    SourceStatus.NO_SIM -> "No SIM card"
+    SourceStatus.FAILED -> "$names $are not responding"
+    SourceStatus.OK -> null
+  }
+}
