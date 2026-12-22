@@ -70,7 +70,9 @@ private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double =
     .values
     .sumOf { channel -> dbmToMw(channel.maxOf { it.rssi }) }
 
-private fun bluetoothPowerMw(devices: List<BluetoothSignal>): Double = devices.filterNot { it.isStale }.sumOf { dbmToMw(it.rssi) }
+// Advertisements are so brief that two devices rarely send at once.
+private fun bluetoothPowerMw(devices: List<BluetoothSignal>): Double =
+  devices.filterNot { it.isStale }.maxOfOrNull { dbmToMw(it.rssi) } ?: 0.0
 
 private fun roundedDbm(mw: Double): Int? = if (mw > 0.0) mwToDbm(mw).roundToInt() else null
 
