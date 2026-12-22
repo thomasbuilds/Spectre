@@ -15,7 +15,7 @@ import java.util.Locale
 private const val GSM_MAX_TIMING_ADVANCE = 63
 
 internal fun cellularRows(signals: List<CellSignal>): ListRows<CellSignal> =
-  ListRows(signals.sortedWith(compareByDescending<CellSignal> { it.reading.exposureDbm }.thenBy { it.key }), signals.size)
+  ListRows(signals.sortedWith(compareByDescending<CellSignal> { it.reading.power.cellDbm }.thenBy { it.key }), signals.size)
 
 internal fun LazyListScope.cellularList(
   rows: ListRows<CellSignal>,
@@ -42,7 +42,7 @@ private fun CellHeader(cell: CellSignal) {
   SignalRowHeader(
     tag = cell.reading.type.generation,
     title = cell.operator ?: "Unknown carrier",
-    subtitle = listOfNotNull("${cell.reading.exposureDbm} dBm", cell.reading.distance)
+    subtitle = listOfNotNull("${cell.reading.power.cellDbm} dBm", cell.reading.distance)
   ) {
     if (cell.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
   }
@@ -110,5 +110,5 @@ private val HELP =
 
 You'll normally see only your own carrier's cells. Your phone measures the frequencies your SIM's network points it to, plus any roaming partners, so those of other carriers rarely appear.
 
-The signal strength shown is an estimate. For 4G, 5G, and 3G, a phone's main reading is a smaller reference measurement rather than a cell's total power. Spectre converts it into the full strength you see, using the phone's other readings where possible and an assumed offset otherwise. The estimate can read high on lightly loaded 4G and 5G cells. Expand a cell to see the raw measurement (RSRP, SS-RSRP, or RSCP). 2G reports total power, but Android caps it at -51 dBm, so -51 means that or stronger."""
+The signal strength shown is an estimate. For 4G, 5G, and 3G, a phone's main reading is a smaller reference measurement rather than a cell's total power. Spectre converts it into the cell's total power. The cellular card counts everything received on each channel, so it can read higher than the strongest cell. Both describe cells while they transmit, so averaged over time quiet cells deliver less. Expand a cell to see the raw measurement (RSRP, SS-RSRP, or RSCP). 2G reports total power, but Android caps it at -51 dBm, so -51 means that or stronger."""
   )

@@ -19,7 +19,7 @@ enum class CellMetric { RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSR
 /** The part of a cell that every radio technology reports in its own way. */
 data class CellReading(
   val type: CellNetworkType,
-  val exposureDbm: Int,
+  val power: CellPower,
   val metrics: Map<CellMetric, Int>,
   val mcc: String?,
   val mnc: String?,

@@ -11,36 +11,53 @@ private const val RESOURCE_BLOCKS_90_MHZ = 245
 private const val NR_FDD_BAND_IN_TDD_RANGE = 7
 private val NR_TDD_RANGE_MHZ = 2300.0..5000.0
 
-internal fun ltePowerDbm(
+/** What a cell alone delivers, and everything received on its channel. */
+data class CellPower(
+  val cellDbm: Int,
+  val channelDbm: Int
+)
+
+internal fun ltePower(
   rsrp: Int,
   rsrq: Int?,
   bandwidthKhz: Int?
-): Int = ofdmPowerDbm(rsrp, rsrq, lteResourceBlocks(bandwidthKhz))
+): CellPower = ofdmPower(rsrp, rsrq, lteResourceBlocks(bandwidthKhz))
 
-internal fun nrPowerDbm(
+internal fun nrPower(
   ssRsrp: Int,
   ssRsrq: Int?,
   downlinkMhz: Double?,
   bands: List<Int>
-): Int = ofdmPowerDbm(ssRsrp, ssRsrq, nrResourceBlocks(downlinkMhz, bands))
+): CellPower = ofdmPower(ssRsrp, ssRsrq, nrResourceBlocks(downlinkMhz, bands))
 
-internal fun wcdmaPowerDbm(
+internal fun wcdmaPower(
   rscp: Int,
   ecNo: Int?
-): Int = powerDbm(rscp.toDouble(), ecNo, FULL_LOAD_EC_NO_DB)
+): CellPower = cellPower(rscp.toDouble(), ecNo, FULL_LOAD_EC_NO_DB)
 
-private fun ofdmPowerDbm(
+internal fun rssiPower(rssi: Int): CellPower = CellPower(cellDbm = rssi, channelDbm = rssi)
+
+private fun ofdmPower(
   rsrp: Int,
   rsrq: Int?,
   resourceBlocks: Int
-): Int = powerDbm(rsrp + 10 * log10(resourceBlocks.toDouble()), rsrq, FULL_LOAD_RSRQ_DB)
+): CellPower = cellPower(rsrp + 10 * log10(resourceBlocks.toDouble()), rsrq, FULL_LOAD_RSRQ_DB)
 
-/** RSRQ and Ec/No are the reference signal's share of everything received on the channel, other cells included. */
-private fun powerDbm(
+/**
+ * RSRQ and Ec/No are the reference signal's share of everything received on the channel, other cells included.
+ * One cell alone delivers at most what it does at full load.
+ */
+private fun cellPower(
   referenceDbm: Double,
   shareDb: Int?,
   fullLoadShareDb: Double
-): Int = (referenceDbm - (shareDb?.toDouble() ?: fullLoadShareDb)).roundToInt()
+): CellPower {
+  val share = shareDb?.toDouble() ?: fullLoadShareDb
+  return CellPower(
+    cellDbm = (referenceDbm - maxOf(share, fullLoadShareDb)).roundToInt(),
+    channelDbm = (referenceDbm - share).roundToInt()
+  )
+}
 
 private fun lteResourceBlocks(bandwidthKhz: Int?): Int =
   when (bandwidthKhz) {

@@ -100,7 +100,7 @@ private fun CellInfoNr.nrReading(): CellReading? {
   val bands = identity.bands.toList()
   return CellReading(
     type = CellNetworkType.NR,
-    exposureDbm = nrPowerDbm(strength.ssRsrp, ssRsrq, downlinkMhz, bands),
+    power = nrPower(strength.ssRsrp, ssRsrq, downlinkMhz, bands),
     metrics =
       metricsOf(
         CellMetric.SS_RSRP to strength.ssRsrp,
@@ -133,7 +133,7 @@ private fun CellInfoLte.lteReading(
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
   return CellReading(
     type = CellNetworkType.LTE,
-    exposureDbm = ltePowerDbm(strength.rsrp, rsrq, bandwidthKhz ?: channelBandwidthsKhz[arfcn]),
+    power = ltePower(strength.rsrp, rsrq, bandwidthKhz ?: channelBandwidthsKhz[arfcn]),
     metrics =
       metricsOf(
         CellMetric.RSRP to strength.rsrp,
@@ -169,7 +169,7 @@ private fun CellInfoWcdma.wcdmaReading(): CellReading? {
   val arfcn = identity.uarfcn.knownChannel()
   return CellReading(
     type = CellNetworkType.WCDMA,
-    exposureDbm = if (isRscp) wcdmaPowerDbm(dbm, ecNo) else dbm,
+    power = if (isRscp) wcdmaPower(dbm, ecNo) else rssiPower(dbm),
     metrics = metricsOf((if (isRscp && ecNo != null) CellMetric.RSCP else CellMetric.RSCP_OR_RSSI) to dbm, CellMetric.EC_NO to ecNo),
     mcc = identity.mccString,
     mnc = identity.mncString,
@@ -190,7 +190,7 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
   val timingAdvance = strength.timingAdvance.takeIf { isRegistered && it in GSM_TA_RANGE }
   return CellReading(
     type = CellNetworkType.GSM,
-    exposureDbm = rssi,
+    power = rssiPower(rssi),
     metrics = metricsOf(CellMetric.RX_QUAL to strength.bitErrorRate.takeIf { it in 0..7 }),
     mcc = identity.mccString,
     mnc = identity.mncString,

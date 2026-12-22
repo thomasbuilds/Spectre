@@ -57,11 +57,12 @@ internal fun exposureOf(
   )
 }
 
+// A channel's power already includes every cell on it, and its strongest cell measures it best.
 private fun cellularPowerMw(cells: List<CellSignal>): Double =
   cells
-    .groupBy({ it.channel ?: it.key }, { it.reading.exposureDbm })
+    .groupBy({ it.channel ?: it.key }, { it.reading.power })
     .values
-    .sumOf { dbmToMw(it.max()) }
+    .sumOf { powers -> dbmToMw(powers.maxBy { it.cellDbm }.channelDbm) }
 
 private val CellSignal.channel: Pair<CellNetworkType, Int>? get() = reading.arfcn?.let { reading.type to it }
 
