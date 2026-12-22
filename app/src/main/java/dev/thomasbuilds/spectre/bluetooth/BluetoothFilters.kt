@@ -28,6 +28,6 @@ data class BluetoothFilters(
     when (sort) {
       BluetoothSort.SIGNAL -> signals.sortedByDescending { it.rssi }
       BluetoothSort.ADDRESS -> signals.sortedBy { it.address }
-      BluetoothSort.DETECTION -> signals.sortedWith { a, b -> a.firstSeenMs.compareTo(b.firstSeenMs) }
+      BluetoothSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
     }
 }
