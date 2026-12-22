@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.io.IOException
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 private const val WARMUP_MS = 6_000L
@@ -52,11 +51,6 @@ private const val RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS = 9 * 60_000L
 private const val STALE_AFTER_MS = 30_000L
 private const val MAX_TRACKED_DEVICES = 10_000
 private const val MIN_SAMPLES_FOR_DISTANCE = 3
-private const val DEFAULT_RSSI_AT_ONE_METER_DBM = -59
-private const val TX_POWER_LOSS_AT_ONE_METER_DB = 41
-private const val PATH_LOSS_EXPONENT = 2.5
-private const val MIN_DISTANCE_M = 0.1
-private const val MAX_DISTANCE_M = 200.0
 private val PLAUSIBLE_RSSI_DBM = -127..-1
 private val SCAN_PERMISSIONS = Source.BLUETOOTH.permissions - Manifest.permission.BLUETOOTH_CONNECT
 
@@ -242,27 +236,18 @@ class BluetoothSource(
     val record = result.scanRecord
     val appleData = record?.getManufacturerSpecificData(APPLE_COMPANY_ID)
     val ibeaconPower = appleData?.let(::ibeaconMeasuredPower)
-    val txPower = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE }
     val addressType = result.device.bleAddressType()
     return BluetoothSignal(
       device = result.device,
       name = name,
       rssi = averagePower.dbm.roundToInt(),
-      distanceMeters =
-        if (samples < MIN_SAMPLES_FOR_DISTANCE) {
-          null
-        } else {
-          bleDistanceMeters(
-            averagePower.dbm,
-            ibeaconPower ?: txPower?.minus(TX_POWER_LOSS_AT_ONE_METER_DB) ?: DEFAULT_RSSI_AT_ONE_METER_DBM
-          )
-        },
+      distanceMeters = if (samples < MIN_SAMPLES_FOR_DISTANCE) null else estimatedDistanceMeters(averagePower.dbm, ibeaconPower),
       vendor = if (addressType == null || addressType == BleAddressType.PUBLIC) oui.vendor(result.device.address) else null,
       addressType = addressType,
       isConnectable = result.isConnectable,
       alternatesConnectable = seenConnectable && seenNonConnectable,
       isBonded = isBonded,
-      txPowerDbm = txPower,
+      txPowerDbm = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE },
       ibeaconPowerDbm = ibeaconPower,
       primaryPhy = result.primaryPhy.toBlePhy(),
       secondaryPhy = result.secondaryPhy.toBlePhy(),
@@ -296,8 +281,3 @@ private fun BluetoothDevice.bleAddressType(): BleAddressType? =
   }
 
 private fun Int.toBlePhy(): BlePhy? = if (this == ScanResult.PHY_UNUSED) null else BlePhy(this)
-
-private fun bleDistanceMeters(
-  rssi: Double,
-  rssiAtOneMeterDbm: Int
-): Double = 10.0.pow((rssiAtOneMeterDbm - rssi) / (10 * PATH_LOSS_EXPONENT)).coerceIn(MIN_DISTANCE_M, MAX_DISTANCE_M)

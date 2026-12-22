@@ -150,10 +150,17 @@ private val GLOSSARY =
         ),
         GlossaryTerm("RSSI", "Received signal strength in dBm, averaged over the packets of the last few seconds."),
         GlossaryTerm(
-          "Adv TX power",
-          "The transmit power the device claims it is broadcasting at. Without an iBeacon value, Spectre uses it to estimate distance."
+          "Distance",
+          "Estimated from signal strength alone, so it comes in coarse steps such as ~5 m and ~10 m. Walls, bodies, and the way either device is held shift the signal by 10 to 20 dB. Expect it to be off by a factor of 2 to 3, and sometimes far more. Reads Pending until three packets have arrived."
         ),
-        GlossaryTerm("iBeacon RSSI@1m", "The signal strength a beacon says it produces at 1 metre, used to estimate distance."),
+        GlossaryTerm(
+          "Adv TX power",
+          "The transmit power the device claims. Makers fill it in differently, so Spectre shows it but does not use it for distance."
+        ),
+        GlossaryTerm(
+          "iBeacon RSSI@1m",
+          "The signal strength a beacon says it produces at 1 meter. Spectre bases the distance on it, and on -59 dBm for devices that do not send one."
+        ),
         GlossaryTerm(
           "Address type",
           "Public (a permanent registered address), Random (static, or a rotating private address), or Anonymous (sent without an address). Shown on Android 15+."
