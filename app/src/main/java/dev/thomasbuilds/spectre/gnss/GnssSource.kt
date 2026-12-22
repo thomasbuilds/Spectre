@@ -2,11 +2,13 @@ package dev.thomasbuilds.spectre.gnss
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.location.GnssMeasurementRequest
 import android.location.GnssMeasurementsEvent
 import android.location.GnssStatus
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
+import android.os.Build
 import android.os.SystemClock
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
@@ -26,7 +28,7 @@ private const val WARMUP_MS = 45_000L
 private const val GPS_INTERVAL_MS = 2_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
 private const val EXPIRE_AFTER_MS = 20_000L
-private const val RANGE_RATE_MAX_AGE_MS = 5_000L
+private const val RANGE_RATE_MAX_AGE_MS = 9_000L
 private const val NO_DRIFT_EPOCHS_UNTIL_UNAVAILABLE = 8
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
 
@@ -66,12 +68,13 @@ class GnssSource(
             publish()
           }
         }
+      // The fixes are ignored, but without a request for them the chip may never mark a satellite as used in one.
       val locationListener = LocationListener { }
       val request = LocationRequest.Builder(GPS_INTERVAL_MS).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
       try {
         locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
         locationManager.registerGnssStatusCallback(executor, statusCallback)
-        rangeRates?.let { locationManager.registerGnssMeasurementsCallback(executor, it) }
+        rangeRates?.let { locationManager.registerGnssMeasurementsCallback(measurementRequest(), executor, it) }
         launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
         awaitClose()
       } finally {
@@ -80,6 +83,12 @@ class GnssSource(
         rangeRates?.let(locationManager::unregisterGnssMeasurementsCallback)
       }
     }
+
+  private fun measurementRequest(): GnssMeasurementRequest =
+    GnssMeasurementRequest
+      .Builder()
+      .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setIntervalMillis(GPS_INTERVAL_MS.toInt()) }
+      .build()
 
   private data class SatelliteId(
     val constellation: Constellation,
