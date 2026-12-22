@@ -81,7 +81,8 @@ private fun BluetoothSignal.details(): List<Detail> =
       add(Detail("iBeacon minor", "${ibeacon.minor}"))
       if (ibeacon.rssiAtOneMeterDbm != null) add(Detail("iBeacon RSSI@1m", "${ibeacon.rssiAtOneMeterDbm} dBm"))
     }
-    add(Detail("Connectable", if (alternatesConnectable) "$isConnectable (alternates)" else "$isConnectable"))
+    val connectable = if (isConnectable) "Yes" else "No"
+    add(Detail("Connectable", if (alternatesConnectable) "$connectable (alternates)" else connectable))
     if (addressType != null) add(Detail("Address type", addressType.label))
     if (primaryPhy != null) add(Detail("Primary PHY", primaryPhy.label))
     if (secondaryPhy != null) add(Detail("Secondary PHY", secondaryPhy.label))
