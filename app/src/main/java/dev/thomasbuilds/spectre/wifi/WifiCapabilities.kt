@@ -15,8 +15,8 @@ internal class WifiCapabilities(
 )
 
 internal fun parseCapabilities(capabilities: String): WifiCapabilities {
-  // Android 16 renamed CCMP to CCMP-128.
-  val groups = capabilities.replace("CCMP-128", "CCMP").split('[', ']').filter(String::isNotEmpty)
+  // Android 16 renamed CCMP to CCMP-128. RSNO is only a flag: the override it stands for has its own RSN group.
+  val groups = capabilities.replace("CCMP-128", "CCMP").split('[', ']').filter { it.isNotEmpty() && it != "RSNO" }
   val groupCiphers = groups.flatMap { it.split(PART_SEPARATOR).last().split('+') }
   val mfpRequired = "MFPR" in capabilities
   val mfpCapable = "MFPC" in capabilities
