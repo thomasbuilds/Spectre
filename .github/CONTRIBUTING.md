@@ -16,6 +16,15 @@ Lint warnings fail `:app:lintDebug` and `CI=true` makes Kotlin warnings fail the
 
 Keep builds reproducible since F-Droid rebuilds each release and must get the same APK apart from the signature. Don't add build timestamps or VCS details and keep `versionCode` and `versionName` as literal values because F-Droid reads them that way.
 
+## Where code goes
+
+Every feature has its own package, such as `wifi`, `recon`, or `settings`. Code that isn't about one feature goes in `core`, or in `ui` if it draws something.
+
+- Imports run one way. The dashboard uses `monitor`, `settings`, and the radios, `monitor` uses the radios, and all of them can use `ui` and `core`. A radio never uses another radio, and the other screens don't use each other.
+- A radio's files are named by role. `Source` talks to Android, `Signal` is one entry as data, `List` draws the entries, and `Filters` and `FilterSheet` narrow them down.
+- What counts toward the exposure total is decided only in `monitor/Exposure.kt`. After changing it or a conversion, also check the list's help text, the glossary, and "Android limitations" in the README.
+- To add a radio, create its package, add it to the `Source` enum, and follow the compile errors. The compiler won't remind you of `Monitor`, the glossary, the onboarding text, or the manifest.
+
 ## Commit messages
 
 Write the summary line in the imperative, starting with an uppercase letter, and make it ~50 characters.
