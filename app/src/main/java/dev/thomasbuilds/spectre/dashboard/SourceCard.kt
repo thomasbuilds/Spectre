@@ -128,5 +128,6 @@ private val SourceStatus.message: String?
       SourceStatus.RADIO_OFF -> "Tap to turn on"
       SourceStatus.NO_SIM -> "No SIM card"
       SourceStatus.UNSUPPORTED -> "Not supported"
+      SourceStatus.FAILED -> "Scan failed, retrying"
       SourceStatus.OK, SourceStatus.LOCATION_OFF -> null
     }

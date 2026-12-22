@@ -19,8 +19,6 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
-import dev.thomasbuilds.spectre.core.hasPermissions
-import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
@@ -48,20 +46,15 @@ class CellularSource(
 
   fun states(): Flow<SourceState<CellSignal>> =
     context
-      .statusFlow(Intent.ACTION_AIRPLANE_MODE_CHANGED) { status() }
-      .whileOk(WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
+      .statusFlow(Source.CELLULAR.permissions, Intent.ACTION_AIRPLANE_MODE_CHANGED) { radioStatus() }
+      .whileOk(Source.CELLULAR, WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
       .flowOn(lane)
 
   @SuppressLint("MissingPermission")
   private fun activeSubscriptions(): List<SubscriptionInfo> = subscriptions?.activeSubscriptionInfoList.orEmpty()
 
-  private fun status(): SourceStatus =
-    when {
-      !context.isLocationEnabled -> SourceStatus.LOCATION_OFF
-      !context.hasPermissions(Source.CELLULAR.permissions) -> SourceStatus.NO_PERMISSION
-      telephony == null || subscriptions == null || !hasTelephony -> SourceStatus.UNSUPPORTED
-      else -> subscriptionStatus(telephony)
-    }
+  private fun radioStatus(): SourceStatus =
+    if (telephony == null || subscriptions == null || !hasTelephony) SourceStatus.UNSUPPORTED else subscriptionStatus(telephony)
 
   @SuppressLint("MissingPermission")
   private fun subscriptionStatus(telephony: TelephonyManager): SourceStatus =

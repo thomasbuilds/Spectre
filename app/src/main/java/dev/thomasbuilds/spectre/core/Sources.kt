@@ -4,24 +4,32 @@ import android.Manifest
 import android.content.Context
 import android.location.LocationManager
 import android.util.Log
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.runningReduce
 
 private const val STATUS_POLL_MS = 5_000L
-private const val SESSION_RETRY_MS = 5_000L
+
+// Android refuses a sixth Bluetooth scan start within 30 seconds, so retries can't come any faster.
+private const val SESSION_RETRY_MS = 6_000L
 private const val TAG = "Source"
 private val LOCATION_PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
-enum class SourceStatus { OK, LOCATION_OFF, NO_PERMISSION, UNSUPPORTED, RADIO_OFF, NO_SIM }
+enum class SourceStatus { OK, LOCATION_OFF, NO_PERMISSION, UNSUPPORTED, RADIO_OFF, NO_SIM, FAILED }
 
 interface Signal {
   val key: String
@@ -47,44 +55,72 @@ enum class Source(
 }
 
 internal fun Context.statusFlow(
+  permissions: List<String>,
   vararg actions: String,
-  status: () -> SourceStatus
+  radioStatus: () -> SourceStatus
 ): Flow<SourceStatus> =
   merge(ticker(STATUS_POLL_MS), broadcasts(LocationManager.MODE_CHANGED_ACTION, *actions))
-    .map { status() }
-    .distinctUntilChanged()
+    .map {
+      when {
+        !isLocationEnabled -> SourceStatus.LOCATION_OFF
+        !hasPermissions(permissions) -> SourceStatus.NO_PERMISSION
+        else -> radioStatus.orOk()
+      }
+    }.distinctUntilChanged()
 
+/** A status that can't be read counts as OK, because the session fails as well if the radio really doesn't work. */
+private fun (() -> SourceStatus).orOk(): SourceStatus =
+  try {
+    this()
+  } catch (e: RuntimeException) {
+    Log.w(TAG, "Status check failed", e)
+    SourceStatus.OK
+  }
+
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Signal> Flow<SourceStatus>.whileOk(
+  source: Source,
   warmupMs: Long,
   session: () -> Flow<SourceState<T>>
 ): Flow<SourceState<T>> =
-  channelFlow {
-    collectLatest { status ->
-      if (status == SourceStatus.OK) {
-        session()
-          .conflate()
-          .retryWhen { cause, _ -> cause is Exception && retryAfter(cause) }
-          .warmUp(warmupMs)
-          .collect { send(it) }
-      } else {
-        send(SourceState(status = status, ready = status != SourceStatus.LOCATION_OFF))
-      }
+  flatMapLatest { status ->
+    if (status == SourceStatus.OK) {
+      session().readyAfter(warmupMs).restarting(source)
+    } else {
+      flowOf(SourceState(status = status, ready = true))
     }
-  }
+  }.conflate()
 
-private suspend fun retryAfter(cause: Exception): Boolean {
-  Log.w(TAG, "Source session failed, restarting", cause)
-  delay(SESSION_RETRY_MS)
-  return true
+/** A source is ready from its first data on, or once the warm-up is over. After that, an empty result means that nothing is there. */
+private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmupMs: Long): Flow<SourceState<T>> {
+  val warmedUp =
+    flow {
+      emit(false)
+      delay(warmupMs)
+      emit(true)
+    }
+  return onStart { emit(SourceState()) }
+    .combine(warmedUp) { state, isWarm -> state.copy(ready = state.ready || isWarm || state.signals.any { !it.isStale }) }
+    .runningReduce { previous, latest -> latest.copy(ready = previous.ready || latest.ready) }
 }
 
-private fun <T : Signal> Flow<SourceState<T>>.warmUp(warmupMs: Long): Flow<SourceState<T>> =
-  merge<SourceState<T>?>(
-    this,
-    flow {
-      delay(warmupMs)
-      emit(null)
-    }
-  ).scan(SourceState()) { state, frame ->
-    frame?.copy(ready = state.ready || frame.signals.any { !it.isStale }) ?: state.copy(ready = true)
+/**
+ * Restarts a session that fails. Its last state stays until the new session is ready, so a brief error goes unnoticed,
+ * and the source reads FAILED from the second failure in a row.
+ */
+private fun <T : Signal> Flow<SourceState<T>>.restarting(source: Source): Flow<SourceState<T>> =
+  flow {
+    var failures = 0
+    emitAll(
+      this@restarting
+        .onEach { if (it.ready) failures = 0 }
+        .filter { it.ready || failures == 0 }
+        .retryWhen { cause, _ ->
+          if (cause !is Exception) return@retryWhen false
+          Log.w(TAG, "${source.title} session failed, restarting", cause)
+          if (++failures > 1) emit(SourceState(status = SourceStatus.FAILED, ready = true))
+          delay(SESSION_RETRY_MS)
+          true
+        }
+    )
   }

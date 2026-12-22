@@ -21,8 +21,6 @@ import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.hasPermission
-import dev.thomasbuilds.spectre.core.hasPermissions
-import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.whileOk
@@ -70,15 +68,13 @@ class BluetoothSource(
 
   fun states(): Flow<SourceState<BluetoothSignal>> =
     context
-      .statusFlow(BluetoothAdapter.ACTION_STATE_CHANGED) { status() }
-      .whileOk(WARMUP_MS) { session(checkNotNull(adapter)) }
+      .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
+      .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter)) }
       .onCompletion { devices.clear() }
       .flowOn(lane)
 
-  private fun status(): SourceStatus =
+  private fun radioStatus(): SourceStatus =
     when {
-      !context.isLocationEnabled -> SourceStatus.LOCATION_OFF
-      !context.hasPermissions(SCAN_PERMISSIONS) -> SourceStatus.NO_PERMISSION
       adapter == null -> SourceStatus.UNSUPPORTED
       !adapter.isEnabled -> SourceStatus.RADIO_OFF
       else -> SourceStatus.OK

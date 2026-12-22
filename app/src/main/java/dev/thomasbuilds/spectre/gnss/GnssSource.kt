@@ -12,8 +12,6 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
-import dev.thomasbuilds.spectre.core.hasPermissions
-import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
@@ -41,17 +39,12 @@ class GnssSource(
 
   fun states(): Flow<SourceState<GnssSignal>> =
     context
-      .statusFlow { status() }
-      .whileOk(WARMUP_MS) { session() }
+      .statusFlow(Source.GNSS.permissions) { radioStatus() }
+      .whileOk(Source.GNSS, WARMUP_MS) { session() }
       .flowOn(lane)
 
-  private fun status(): SourceStatus =
-    when {
-      !context.isLocationEnabled -> SourceStatus.LOCATION_OFF
-      !context.hasPermissions(Source.GNSS.permissions) -> SourceStatus.NO_PERMISSION
-      !locationManager.hasProvider(LocationManager.GPS_PROVIDER) -> SourceStatus.UNSUPPORTED
-      else -> SourceStatus.OK
-    }
+  private fun radioStatus(): SourceStatus =
+    if (locationManager.hasProvider(LocationManager.GPS_PROVIDER)) SourceStatus.OK else SourceStatus.UNSUPPORTED
 
   @SuppressLint("MissingPermission")
   private fun session(): Flow<SourceState<GnssSignal>> =

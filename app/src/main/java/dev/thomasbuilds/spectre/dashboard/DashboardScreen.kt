@@ -106,7 +106,7 @@ fun DashboardScreen(
       SourceStatus.RADIO_OFF if source == Source.BLUETOOTH -> enableBluetooth()
       SourceStatus.RADIO_OFF -> context.openWirelessSettings()
       SourceStatus.LOCATION_OFF -> showLocationDialog = true
-      SourceStatus.NO_SIM, SourceStatus.UNSUPPORTED -> Unit
+      SourceStatus.NO_SIM, SourceStatus.UNSUPPORTED, SourceStatus.FAILED -> Unit
     }
   }
 
@@ -139,13 +139,12 @@ fun DashboardScreen(
           }
         }
       }
-      val locationOff = state.cellular.status == SourceStatus.LOCATION_OFF
-      if (locationOff) {
+      if (state.isLocationOff) {
         item(key = "location", contentType = "location") {
           LocationButton(onClick = { showLocationDialog = true })
         }
       }
-      when (val list = openList.takeUnless { locationOff }) {
+      when (val list = openList.takeUnless { state.isLocationOff }) {
         is OpenList.Cellular -> {
           cellularList(
             list.rows,

@@ -15,8 +15,6 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
-import dev.thomasbuilds.spectre.core.hasPermissions
-import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.whileOk
@@ -63,15 +61,17 @@ class WifiSource(
       val history = History()
       emitAll(
         context
-          .statusFlow(WifiManager.WIFI_STATE_CHANGED_ACTION, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { status() }
-          .whileOk(WARMUP_MS) { session(checkNotNull(wifi), history) }
+          .statusFlow(
+            Source.WIFI.permissions,
+            WifiManager.WIFI_STATE_CHANGED_ACTION,
+            WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED
+          ) { radioStatus() }
+          .whileOk(Source.WIFI, WARMUP_MS) { session(checkNotNull(wifi), history) }
       )
     }.flowOn(lane)
 
-  private fun status(): SourceStatus =
+  private fun radioStatus(): SourceStatus =
     when {
-      !context.isLocationEnabled -> SourceStatus.LOCATION_OFF
-      !context.hasPermissions(Source.WIFI.permissions) -> SourceStatus.NO_PERMISSION
       wifi == null -> SourceStatus.UNSUPPORTED
       !wifi.canScan(context) -> SourceStatus.RADIO_OFF
       else -> SourceStatus.OK
