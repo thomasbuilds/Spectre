@@ -32,7 +32,8 @@ data class SourceState<out T : Signal>(
   val status: SourceStatus = SourceStatus.OK,
   val ready: Boolean = false,
   val signals: List<T> = emptyList(),
-  val label: String? = null
+  val label: String? = null,
+  val isThrottled: Boolean = false
 )
 
 enum class Source(

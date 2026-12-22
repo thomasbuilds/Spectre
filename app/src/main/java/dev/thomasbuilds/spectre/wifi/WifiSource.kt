@@ -19,7 +19,6 @@ import dev.thomasbuilds.spectre.core.hasPermissions
 import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
-import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,11 +26,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.TreeMap
 import kotlin.math.log10
@@ -70,12 +67,6 @@ class WifiSource(
           .whileOk(WARMUP_MS) { session(checkNotNull(wifi), history) }
       )
     }.flowOn(lane)
-
-  fun throttled(): Flow<Boolean> =
-    ticker(PUBLISH_INTERVAL_MS)
-      .map { wifi?.isScanThrottleEnabled != false }
-      .distinctUntilChanged()
-      .flowOn(lane)
 
   private fun status(): SourceStatus =
     when {
@@ -157,7 +148,8 @@ class WifiSource(
       history.restart()
 
       fun publish() {
-        trySend(SourceState(signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))))
+        val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
+        trySend(SourceState(signals = signals, isThrottled = wifi.isScanThrottleEnabled))
       }
 
       fun ingest() {

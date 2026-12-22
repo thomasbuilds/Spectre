@@ -160,7 +160,7 @@ fun DashboardScreen(
           wifiList(
             list.rows,
             wifiFilters,
-            state.wifiThrottled,
+            state.wifi.isThrottled,
             expandedKey,
             onToggle = viewModel::toggleRow,
             onOpenFilters = { sheetOpen = true },

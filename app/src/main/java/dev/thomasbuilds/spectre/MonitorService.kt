@@ -111,8 +111,8 @@ class MonitorService : Service() {
   private fun contents() =
     with((application as SpectreApp).monitor) {
       combine(
-        state.map { it.exposure.totalDbm?.roundToInt() }.distinctUntilChanged().throttleLatest(REFRESH_INTERVAL_MS),
-        state.map { it.exposure.totalDbm != null }.distinctUntilChanged(),
+        exposure.map { it.totalDbm?.roundToInt() }.distinctUntilChanged().throttleLatest(REFRESH_INTERVAL_MS),
+        exposure.map { it.totalDbm != null }.distinctUntilChanged(),
         locationEnabled,
         ProcessLifecycleOwner
           .get()

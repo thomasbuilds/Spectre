@@ -12,7 +12,6 @@ data class ScanState(
   val wifi: SourceState<WifiSignal> = SourceState(),
   val bluetooth: SourceState<BluetoothSignal> = SourceState(),
   val gnss: SourceState<GnssSignal> = SourceState(),
-  val wifiThrottled: Boolean = false,
   val exposure: Exposure = Exposure()
 ) {
   operator fun get(source: Source): SourceState<*> =
