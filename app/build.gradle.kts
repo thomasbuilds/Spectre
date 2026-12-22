@@ -15,10 +15,7 @@ android {
     targetSdk = 37
     versionCode = 103999
     versionName = "0.1.3"
-    proguardFiles(
-      getDefaultProguardFile("proguard-android-optimize.txt"),
-      "proguard-rules.pro"
-    )
+    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
   }
 
   buildTypes {
@@ -42,7 +39,7 @@ android {
     checkAllWarnings = true
     warningsAsErrors = true
     checkReleaseBuilds = false
-    disable += setOf("SyntheticAccessor", "LogConditional", "MemberExtensionConflict")
+    disable += setOf("SyntheticAccessor", "MemberExtensionConflict")
     disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
   }
 
@@ -64,6 +61,7 @@ base {
   archivesName = "spectre"
 }
 
+// baseline.prof is not always deterministic, which would break the reproducible build F-Droid needs
 tasks.named { it.contains("ArtProfile") }.configureEach { enabled = false }
 
 kotlin {
