@@ -36,13 +36,20 @@ private const val GATT_AUTH_FAIL = 0x89
 // Read first, because a refused pairing ends the inspection.
 private val RARELY_PROTECTED_SERVICES = setOf(uuid16(0x1800), uuid16(0x180A)) // Generic Access, Device Information
 
+// Android's GattService keeps these from apps. Asking for one anyway blocks every read after it.
 private val HID_SERVICE = uuid16(0x1812)
-private val HID_RESTRICTED_CHARACTERISTICS = (0x2A4A..0x2A4D).mapTo(HashSet(), ::uuid16)
-private val ALWAYS_RESTRICTED_SERVICES = setOf(uuid16(0xFFFD), UUID.fromString("ab5e0001-5a21-4f05-bc7d-af01f617b664"))
-private val RESTRICTED_SERVICES_SINCE_TIRAMISU =
-  listOf(0x1843, 0x1844, 0x1845, 0x1846, 0x184E, 0x184F, 0x1850, 0x1854).mapTo(HashSet(), ::uuid16) +
-    UUID.fromString("109b862f-50e3-45cc-8ea1-ac62de4846d1") +
-    UUID.fromString("7905f431-b5ce-4e99-a40f-4b1e122d00d0")
+private val RESTRICTED_HID_CHARACTERISTICS = 0x2A4A..0x2A4D
+private val RESTRICTED_SERVICES =
+  buildSet {
+    add(uuid16(0xFFFD)) // FIDO
+    add(UUID.fromString("ab5e0001-5a21-4f05-bc7d-af01f617b664")) // Android TV remote
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      listOf(0x1843, 0x1844, 0x1845, 0x1846, 0x184E, 0x184F, 0x1850, 0x1854).mapTo(this, ::uuid16) // LE Audio
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+      add(UUID.fromString("109b862f-50e3-45cc-8ea1-ac62de4846d1")) // Android head tracker
+    }
+  }
 
 private sealed interface ConnectResult {
   class Connected(
@@ -158,7 +165,8 @@ class GattInspector(
       val readable =
         services
           .sortedByDescending { it.uuid in RARELY_PROTECTED_SERVICES }
-          .flatMap { service -> service.characteristics.filter { it.isReadable && !it.isRestricted(service) } }
+          .flatMap { it.characteristics }
+          .filter { it.isReadable && !it.isRestricted }
       val readings = HashMap<BluetoothGattCharacteristic, GattReading>()
       for ((index, characteristic) in readable.withIndex()) {
         onProgress(index, readable.size)
@@ -212,7 +220,7 @@ class GattInspector(
             uuid = characteristic.uuid,
             name = uuids.name(characteristic.uuid),
             properties = GattProperty.entries.filterTo(LinkedHashSet()) { characteristic.properties and it.mask != 0 },
-            reading = if (characteristic.isRestricted(this)) GattReading.Restricted else readings[characteristic]
+            reading = if (characteristic.isRestricted) GattReading.Restricted else readings[characteristic]
           )
         }
     )
@@ -267,10 +275,8 @@ private val GattEvent.isLinkLoss: Boolean get() = this is GattEvent.Connection &
 
 private val BluetoothGattCharacteristic.isReadable: Boolean get() = properties and BluetoothGattCharacteristic.PROPERTY_READ != 0
 
-private fun BluetoothGattCharacteristic.isRestricted(service: BluetoothGattService): Boolean =
-  service.uuid in ALWAYS_RESTRICTED_SERVICES ||
-    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && service.uuid in RESTRICTED_SERVICES_SINCE_TIRAMISU) ||
-    (service.uuid == HID_SERVICE && uuid in HID_RESTRICTED_CHARACTERISTICS)
+private val BluetoothGattCharacteristic.isRestricted: Boolean
+  get() = service.uuid in RESTRICTED_SERVICES || (service.uuid == HID_SERVICE && uuid.shortCode in RESTRICTED_HID_CHARACTERISTICS)
 
 private fun GattEvent.Read.toReading(): GattReading =
   when (status) {
