@@ -112,7 +112,7 @@ private fun dbmReading(dbm: Int?): String = dbm?.let { "$it dBm" } ?: NO_READING
 
 private fun Source.label(): SourceLabel =
   when (this) {
-    Source.CELLULAR -> SourceLabel(R.drawable.ic_signal_cellular_alt, "tower")
+    Source.CELLULAR -> SourceLabel(R.drawable.ic_signal_cellular_alt, "cell")
     Source.WIFI -> SourceLabel(R.drawable.ic_wifi, "AP")
     Source.BLUETOOTH -> SourceLabel(R.drawable.ic_bluetooth, "device")
     Source.GNSS -> SourceLabel(R.drawable.ic_satellite_alt, "satellite")
