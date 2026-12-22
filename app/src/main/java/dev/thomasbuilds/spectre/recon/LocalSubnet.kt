@@ -27,23 +27,32 @@ data class LocalSubnet(
   val gateway: InetAddress?,
   val interfaceName: String?
 ) {
-  val scannedPrefixLength: Int get() = prefixLength.coerceAtLeast(WIDEST_SCANNED_PREFIX)
-
-  val scannedNetwork: InetAddress
-    get() {
-      val mask = -1 shl (32 - scannedPrefixLength)
-      return InetAddress.getByAddress(ByteBuffer.allocate(4).putInt(ByteBuffer.wrap(address.address).int and mask).array())
-    }
-
   val isScannable: Boolean get() = prefixLength <= NARROWEST_SCANNABLE_PREFIX
+  val isScannedInFull: Boolean get() = scannedPrefixLength == prefixLength
+  val range: String get() = cidr(prefixLength)
+  val scannedRange: String get() = cidr(scannedPrefixLength)
+
+  private val scannedPrefixLength: Int get() = prefixLength.coerceAtLeast(WIDEST_SCANNED_PREFIX)
 
   fun hostAddresses(): List<InetAddress> {
     if (!isScannable) return emptyList()
+    return block(scannedPrefixLength).drop(1).dropLast(1).map { it.toAddress() }
+  }
+
+  /** Android hands out a new [network] on every reconnect, so only the addresses tell. */
+  fun isSameNetworkAs(other: LocalSubnet): Boolean =
+    address == other.address && prefixLength == other.prefixLength && gateway == other.gateway
+
+  private fun cidr(prefixLength: Int): String = "${block(prefixLength).first.toAddress().hostAddress}/$prefixLength"
+
+  private fun block(prefixLength: Int): IntRange {
     val ip = ByteBuffer.wrap(address.address).int
-    val mask = -1 shl (32 - scannedPrefixLength)
-    return ((ip and mask) + 1 until (ip or mask.inv())).map { InetAddress.getByAddress(ByteBuffer.allocate(4).putInt(it).array()) }
+    val mask = (-1L shl (32 - prefixLength)).toInt()
+    return (ip and mask)..(ip or mask.inv())
   }
 }
+
+private fun Int.toAddress(): InetAddress = InetAddress.getByAddress(ByteBuffer.allocate(4).putInt(this).array())
 
 internal val InetAddress.sortKey: UInt get() = ByteBuffer.wrap(address).int.toUInt()
 

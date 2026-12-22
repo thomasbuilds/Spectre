@@ -28,10 +28,14 @@ enum class ReconPhase { IDLE, SCANNING, FINISHED }
 
 data class ReconState(
   val phase: ReconPhase = ReconPhase.IDLE,
+  val target: LocalSubnet? = null,
   val hosts: Map<InetAddress, HostInfo> = emptyMap(),
   val services: Set<MdnsService> = emptySet(),
   val pinnedToLan: Boolean = true
-)
+) {
+  /** Leaves out what was found on another network than [subnet]. */
+  fun on(subnet: LocalSubnet?): ReconState = if (target == null || subnet == null || target.isSameNetworkAs(subnet)) this else ReconState()
+}
 
 class ReconViewModel(
   application: Application
@@ -52,7 +56,7 @@ class ReconViewModel(
   fun scan() =
     replaceScan {
       val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
-      state.value = ReconState(ReconPhase.SCANNING, pinnedToLan = connectivity.bindProcessToNetwork(target.network))
+      state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = connectivity.bindProcessToNetwork(target.network))
       try {
         discoverWhileOn(target)
       } finally {
@@ -62,6 +66,8 @@ class ReconViewModel(
     }
 
   fun stop() = replaceScan {}
+
+  fun clear() = replaceScan { state.value = ReconState() }
 
   /** Ends the current scan first, off the main thread because it has about a thousand connections open. */
   private fun replaceScan(next: suspend () -> Unit) {

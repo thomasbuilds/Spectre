@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
           PermissionsScreen(onContinue = { onboarding.launch(ONBOARDING_PERMISSIONS.toTypedArray()) })
         } else {
           val navigateUp = {
-            if (screen == Screen.RECON) reconViewModel.stop()
+            if (screen == Screen.RECON) reconViewModel.clear()
             screen = screen.parent ?: screen
           }
           BackHandler(enabled = screen.parent != null, onBack = navigateUp)

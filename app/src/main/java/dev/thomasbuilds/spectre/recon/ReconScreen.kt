@@ -52,9 +52,11 @@ fun ReconScreen(
   onBack: () -> Unit
 ) {
   val subnet by viewModel.subnet.collectAsStateWithLifecycle()
-  val state by viewModel.state.collectAsStateWithLifecycle()
+  val lastScan by viewModel.state.collectAsStateWithLifecycle()
+  val state = lastScan.on(subnet)
+  val target = state.target
   val requestPermission = rememberPermissionRequest(onGranted = viewModel::scan)
-  var expandedHost by rememberSaveable { mutableStateOf<String?>(null) }
+  var expandedHost by rememberSaveable(target) { mutableStateOf<String?>(null) }
   val hosts = remember(state.hosts) { state.hosts.values.sortedBy { it.address.sortKey } }
   val serviceGroups =
     remember(state.services) {
@@ -63,6 +65,7 @@ fun ReconScreen(
         .entries
         .sortedBy { it.key }
     }
+  val foundNothing = hosts.isEmpty() && serviceGroups.isEmpty()
   val scanning = state.phase == ReconPhase.SCANNING
   SubScreen("Local network scan", onBack, help = HELP) {
     item(key = "subnet", contentType = "subnet") { SubnetCard(subnet) }
@@ -92,8 +95,8 @@ fun ReconScreen(
         onStop = viewModel::stop
       )
     }
-    if (hosts.isNotEmpty()) {
-      item(key = "hosts", contentType = "label") { SectionLabel("Hosts (${hosts.size})") }
+    if (target != null && !foundNothing) {
+      item(key = "hosts", contentType = "label") { SectionLabel("Hosts on ${target.range} (${hosts.size})") }
       items(hosts, key = { it.address.hostAddress.orEmpty() }, contentType = { "host" }) { host ->
         val address = host.address.hostAddress.orEmpty()
         HostRow(host, address, expanded = expandedHost == address) { expandedHost = if (expandedHost == address) null else address }
@@ -104,7 +107,7 @@ fun ReconScreen(
       item(key = "services", contentType = "label") { SectionLabel("mDNS services (${state.services.size})") }
       items(serviceGroups, key = { it.key }, contentType = { "services" }) { (type, services) -> MdnsGroup(type, services) }
     }
-    if (!scanning && hosts.isEmpty() && serviceGroups.isEmpty()) {
+    if (!scanning && foundNothing) {
       item(key = "empty", contentType = "message") {
         Text(
           if (state.phase == ReconPhase.FINISHED) "No devices found" else INTRO,
@@ -305,6 +308,6 @@ private fun ReconCard(
 private fun LocalSubnet.scanNote(): String? =
   when {
     !isScannable -> "/$prefixLength subnets are not scanned"
-    scannedPrefixLength > prefixLength -> "Scanning ${scannedNetwork.hostAddress}/$scannedPrefixLength of /$prefixLength"
-    else -> null
+    isScannedInFull -> null
+    else -> "Scanning $scannedRange of /$prefixLength"
   }
