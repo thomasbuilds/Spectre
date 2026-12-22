@@ -20,7 +20,6 @@ import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.hasPermission
-import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
@@ -37,6 +36,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 private const val WARMUP_MS = 6_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
@@ -57,7 +57,7 @@ private const val TX_POWER_LOSS_AT_ONE_METER_DB = 41
 private const val PATH_LOSS_EXPONENT = 2.5
 private const val MIN_DISTANCE_M = 0.1
 private const val MAX_DISTANCE_M = 200.0
-private val PLAUSIBLE_RSSI_DBM = -127..20
+private val PLAUSIBLE_RSSI_DBM = -127..-1
 private val SCAN_PERMISSIONS = Source.BLUETOOTH.permissions - Manifest.permission.BLUETOOTH_CONNECT
 
 class BluetoothSource(
@@ -90,7 +90,7 @@ class BluetoothSource(
   private class Device(
     val result: ScanResult,
     val name: String?,
-    val smoothedRssi: Double,
+    val averagePower: AveragePower,
     val samples: Int,
     val firstSeenMs: Long,
     val lastSeenMs: Long,
@@ -133,7 +133,7 @@ class BluetoothSource(
       return Device(
         result = this,
         name = advertisedName ?: if (previous != null) previous.name else device.cachedName(),
-        smoothedRssi = smoothRssi(previous?.smoothedRssi, rssi),
+        averagePower = previous?.let { it.averagePower.plus(rssi, now - it.lastSeenMs) } ?: AveragePower(rssi),
         samples = (previous?.samples ?: 0) + 1,
         firstSeenMs = previous?.firstSeenMs ?: now,
         lastSeenMs = now,
@@ -247,12 +247,15 @@ class BluetoothSource(
     return BluetoothSignal(
       device = result.device,
       name = name,
-      rssi = result.rssi,
+      rssi = averagePower.dbm.roundToInt(),
       distanceMeters =
         if (samples < MIN_SAMPLES_FOR_DISTANCE) {
           null
         } else {
-          bleDistanceMeters(smoothedRssi, ibeaconPower ?: txPower?.minus(TX_POWER_LOSS_AT_ONE_METER_DB) ?: DEFAULT_RSSI_AT_ONE_METER_DBM)
+          bleDistanceMeters(
+            averagePower.dbm,
+            ibeaconPower ?: txPower?.minus(TX_POWER_LOSS_AT_ONE_METER_DB) ?: DEFAULT_RSSI_AT_ONE_METER_DBM
+          )
         },
       vendor = if (addressType == null || addressType == BleAddressType.PUBLIC) oui.vendor(result.device.address) else null,
       addressType = addressType,

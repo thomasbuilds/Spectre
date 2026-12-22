@@ -148,7 +148,7 @@ private val GLOSSARY =
           "Vendor",
           "The organization that registered the address block, usually the device or module maker, from the OUI of a public address. Not shown for random addresses on Android 15+; before that the address type is unknown, so a random address occasionally shows a coincidental maker."
         ),
-        GlossaryTerm("RSSI", "Received signal strength, in dBm."),
+        GlossaryTerm("RSSI", "Received signal strength in dBm, averaged over the packets of the last few seconds."),
         GlossaryTerm(
           "Adv TX power",
           "The transmit power the device claims it is broadcasting at. Without an iBeacon value, Spectre uses it to estimate distance."
