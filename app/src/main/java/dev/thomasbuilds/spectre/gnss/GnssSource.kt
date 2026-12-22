@@ -124,21 +124,23 @@ class GnssSource(
 
   private fun GnssStatus.toSignals(rangeRates: RangeRates): List<GnssSignal> =
     (0..<satelliteCount)
+      // The chip also lists satellites it is only searching for, with a C/N0 of 0.
       .filter { getCn0DbHz(it) > 0f || usedInFix(it) }
       .groupBy { SatelliteId(constellationOf(getConstellationType(it)), getSvid(it)) }
       .map { (id, indices) ->
-        val bands = indices.sortedByDescending(::getCn0DbHz)
-        val geometry = bands.firstOrNull { getElevationDegrees(it) != 0f || getAzimuthDegrees(it) != 0f }
+        val strongestFirst = indices.sortedByDescending(::getCn0DbHz)
+        // Exactly (0°, 0°) means the satellite's position is not known yet.
+        val locatedIndex = strongestFirst.firstOrNull { getElevationDegrees(it) != 0f || getAzimuthDegrees(it) != 0f }
         GnssSignal(
           constellation = id.constellation,
           svid = id.svid,
-          cn0DbHz = getCn0DbHz(bands.first()),
-          elevationDeg = geometry?.let(::getElevationDegrees),
-          azimuthDeg = geometry?.let(::getAzimuthDegrees),
+          cn0DbHz = getCn0DbHz(strongestFirst.first()),
+          elevationDeg = locatedIndex?.let(::getElevationDegrees),
+          azimuthDeg = locatedIndex?.let(::getAzimuthDegrees),
           rangeRateMps = rangeRates.metersPerSecond(id),
-          hasEphemeris = bands.any(::hasEphemerisData),
-          hasAlmanac = bands.any(::hasAlmanacData),
-          bands = bands.map { band(id, it) }
+          hasEphemeris = indices.any(::hasEphemerisData),
+          hasAlmanac = indices.any(::hasAlmanacData),
+          bands = strongestFirst.map { band(id, it) }
         )
       }
 
