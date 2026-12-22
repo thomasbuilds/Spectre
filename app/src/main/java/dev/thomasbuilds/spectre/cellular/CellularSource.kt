@@ -175,23 +175,27 @@ class CellularSource(
       private set
     var dataEnabled: Boolean? = null
       private set
+    private val refreshCallback =
+      object : TelephonyManager.CellInfoCallback() {
+        override fun onCellInfo(cellInfo: List<CellInfo>) = onCells(this@SubscriptionMonitor, cellInfo)
+
+        override fun onError(
+          errorCode: Int,
+          detail: Throwable?
+        ) {
+          Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
+        }
+      }
 
     fun register() = telephony.registerTelephonyCallback(executor, this)
 
-    fun requestRefresh() =
-      telephony.requestCellInfoUpdate(
-        executor,
-        object : TelephonyManager.CellInfoCallback() {
-          override fun onCellInfo(cellInfo: List<CellInfo>) = onCells(this@SubscriptionMonitor, cellInfo)
-
-          override fun onError(
-            errorCode: Int,
-            detail: Throwable?
-          ) {
-            Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
-          }
-        }
-      )
+    fun requestRefresh() {
+      try {
+        telephony.requestCellInfoUpdate(executor, refreshCallback)
+      } catch (e: IllegalArgumentException) {
+        Log.w(TAG, "Subscription $subId is gone", e)
+      }
+    }
 
     fun unregister() = telephony.unregisterTelephonyCallback(this)
 
