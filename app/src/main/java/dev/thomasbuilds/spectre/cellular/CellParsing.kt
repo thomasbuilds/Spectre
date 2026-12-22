@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.cellular
 
 import android.os.Build
+import android.telephony.CellIdentity
 import android.telephony.CellIdentityLte
 import android.telephony.CellIdentityNr
 import android.telephony.CellIdentityWcdma
@@ -85,8 +86,9 @@ private fun CellInfo.toCellSignal(
   return CellSignal(
     key = key,
     role = if (isNsaCarrier) CellRole.SECONDARY_SERVING else role,
-    isConnected = isRegistered && context.isActiveDataSubscription,
-    operator = cellIdentity.operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() },
+    // Some modems list an NSA carrier without a name, or as not registered.
+    isConnected = (isRegistered || isNsaCarrier) && context.isActiveDataSubscription,
+    operator = cellIdentity.operatorName ?: lteAnchor?.operatorName.takeIf { isNsaCarrier },
     simSlot = context.simSlot,
     reading = reading
   )
@@ -229,6 +231,7 @@ private fun isOtherRadioListedAsLte(
 ): Boolean = hasSamsungModem && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
+private val CellIdentity.operatorName: String? get() = operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() }
 private val CellIdentityLte.bandwidthKhz: Int? get() = bandwidth.known()?.takeIf { it > 0 }
 
 private fun List<CellInfo>.lteBandwidthsKhz(): Map<Int, Int> =
