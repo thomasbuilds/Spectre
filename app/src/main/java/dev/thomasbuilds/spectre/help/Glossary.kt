@@ -185,9 +185,15 @@ private val GLOSSARY =
           "SV / SVID",
           "Space Vehicle ID, the satellite's number within its constellation. A GLONASS satellite whose slot number is unknown shows FCN instead, its frequency channel from -7 to +6."
         ),
-        GlossaryTerm("C/N0 (dB-Hz)", "Carrier-to-noise density, the satellite's signal quality. Around 40 and above is strong."),
+        GlossaryTerm(
+          "C/N0 (dB-Hz)",
+          "Carrier-to-noise density: how far a satellite's signal stands above the noise. Around 40 and above is strong. Each row shows the satellite's strongest band. Readings differ by several dB between phones."
+        ),
         GlossaryTerm("Elevation", "Angle above the horizon, from 0 at the horizon to 90 directly overhead."),
-        GlossaryTerm("Azimuth", "Compass bearing to the satellite, where 0 is north."),
+        GlossaryTerm(
+          "Azimuth",
+          "Direction to the satellite, clockwise from true north, so 90 is east. A compass points to magnetic north and can differ by several degrees."
+        ),
         GlossaryTerm(
           "Range rate",
           "How fast the distance to the satellite is changing, corrected for the phone's own clock and usually good to 1 or 2 meters per second. Most satellites approach as they rise and recede as they set; geostationary ones stay near 0. It includes your own movement. Not measured means the phone gives no usable rate, which is normal for SBAS and for weak signals."
@@ -200,10 +206,10 @@ private val GLOSSARY =
           "Almanac data",
           "Whether the phone reports holding coarse, long-lived orbit data for the satellite, used to know roughly where to look for it. Some phones never report it."
         ),
-        GlossaryTerm("In fix", "Marks a band the receiver is actively using to compute your position."),
+        GlossaryTerm("In fix", "Marks a band the phone used in its latest position fix."),
         GlossaryTerm(
           "Bands (L1, L5, E1...)",
-          "The carrier frequencies a satellite transmits on. Tracking two at once, dual-frequency, sharpens accuracy."
+          "The carrier frequencies the phone receives from the satellite. Using two at once, dual-frequency, sharpens accuracy."
         )
       ),
     "Local network scan" to
