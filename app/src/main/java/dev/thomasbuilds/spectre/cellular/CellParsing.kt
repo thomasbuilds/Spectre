@@ -138,8 +138,9 @@ private fun CellInfoLte.lteReading(
       metricsOf(
         CellMetric.RSRP to strength.rsrp,
         CellMetric.RSRQ to rsrq,
-        CellMetric.SNR to strength.rssnr.known(),
-        CellMetric.CQI to strength.cqi.known()
+        // Neighbors have neither, though some modems report 0. Tensor lists the serving cell's SNR ten times too low.
+        CellMetric.SNR to (connectionStrength?.rssnr?.known() ?: reported.rssnr.known()).takeIf { isRegistered },
+        CellMetric.CQI to strength.cqi.known().takeIf { isRegistered }
       ),
     mcc = identity.mccString,
     mnc = identity.mncString,
