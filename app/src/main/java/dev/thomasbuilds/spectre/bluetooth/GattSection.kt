@@ -51,9 +51,11 @@ internal fun GattSection(
         Text(inspection.buttonLabel)
       }
       Spacer(Modifier.width(8.dp))
-      if (inspection is GattInspection.Failed) SmallText(inspection.reason, color = MaterialTheme.colorScheme.error)
+      if (inspection is GattInspection.Failed) {
+        SmallText(inspection.reason, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.error)
+      }
       if (inspection is GattInspection.Done) {
-        SmallText(inspection.summary)
+        SmallText(inspection.summary, Modifier.weight(1f, fill = false))
         IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }, modifier = Modifier.size(32.dp)) {
           Icon(Icons.Rounded.ContentCopy, "Copy GATT output", Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
         }

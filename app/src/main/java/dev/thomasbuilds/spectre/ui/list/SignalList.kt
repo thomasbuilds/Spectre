@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,9 +51,10 @@ internal fun <T : Signal> LazyListScope.signalList(
         .padding(start = 16.dp, top = 16.dp, end = 16.dp)
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        if (onHelp != null) InfoButton(title = helpTitle, onClick = onHelp, buttonSize = 20.dp, iconSize = 14.dp)
-        Spacer(Modifier.weight(1f))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+          Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+          if (onHelp != null) InfoButton(title = helpTitle, onClick = onHelp, buttonSize = 20.dp, iconSize = 14.dp)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
       }
       if (subtitle != null) {
