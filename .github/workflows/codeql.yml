@@ -56,6 +56,11 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           tools: linked
 
+      # Remove once a CodeQL release supports Kotlin 2.5, 2.27.7 stops at 2.4.2x
+      - name: Use the newest Kotlin CodeQL can read
+        if: matrix.build-mode == 'manual'
+        run: sed -i 's/^kotlin = .*/kotlin = "2.4.21"/' gradle/libs.versions.toml
+
       - name: Build for CodeQL
         if: matrix.build-mode == 'manual'
         run: ./gradlew --no-daemon --no-build-cache :app:compileDebugKotlin
