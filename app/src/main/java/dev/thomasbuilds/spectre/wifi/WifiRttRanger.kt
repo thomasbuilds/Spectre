@@ -45,7 +45,7 @@ internal class WifiRttRanger(
     if (targets.isEmpty()) return false
     readings.values.removeAll { now - it.atMs >= MAX_AGE_MS }
     targets.forEach { attemptedAtMs[it.BSSID] = now }
-    val ranged = measure(RangingRequest.Builder().addAccessPoints(targets).build(), executor)
+    val ranged = measure(targets, executor)
     val measuredAt = SystemClock.elapsedRealtime()
     val measured = ranged.filter { it.status == RangingResult.STATUS_SUCCESS }
     measured.forEach { readings[it.macAddress.toString()] = Reading((it.distanceMm / 1000.0).coerceAtLeast(0.0), measuredAt) }
@@ -54,7 +54,7 @@ internal class WifiRttRanger(
 
   @SuppressLint("MissingPermission")
   private suspend fun measure(
-    request: RangingRequest,
+    targets: List<ScanResult>,
     executor: Executor
   ): List<RangingResult> =
     suspendCancellableCoroutine { continuation ->
@@ -68,7 +68,7 @@ internal class WifiRttRanger(
           }
         }
       try {
-        rtt.startRanging(request, executor, callback)
+        rtt.startRanging(RangingRequest.Builder().addAccessPoints(targets).build(), executor, callback)
       } catch (e: RuntimeException) {
         Log.w(TAG, "Ranging could not start", e)
         continuation.resume(emptyList())
