@@ -17,7 +17,7 @@ import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
-import dev.thomasbuilds.spectre.ui.list.formatDistance
+import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
 import dev.thomasbuilds.spectre.ui.list.signalList
 
 internal fun bluetoothRows(
@@ -63,7 +63,7 @@ private fun BluetoothHeader(signal: BluetoothSignal) =
   SignalRowHeader(
     tag = signal.address.takeLast(5),
     title = signal.name ?: "Unknown",
-    subtitle = listOf("${signal.rssi} dBm", "·  ${signal.distanceMeters?.let(::formatDistance) ?: "Pending"}")
+    subtitle = listOf("${signal.rssi} dBm", signal.distanceMeters?.let(::formatEstimatedDistance) ?: "Pending")
   ) {
     if (signal.everConnectable && !signal.isBonded) Tag("Connectable")
     if (signal.isBonded) Tag("Paired", tone = TagTone.OUTLINED)

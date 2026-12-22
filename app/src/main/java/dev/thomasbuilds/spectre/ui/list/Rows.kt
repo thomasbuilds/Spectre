@@ -126,9 +126,12 @@ internal fun SignalRowHeader(
     Spacer(Modifier.width(12.dp))
     Column(Modifier.weight(1f)) {
       Text(title, style = MaterialTheme.typography.bodyMedium)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        subtitle.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-      }
+      Text(
+        // A line may break between two values, but not between a value and its unit.
+        subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+      )
     }
     Row(
       horizontalArrangement = Arrangement.spacedBy(4.dp),

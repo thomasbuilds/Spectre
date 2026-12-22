@@ -43,7 +43,7 @@ private fun CellHeader(cell: CellSignal) {
   SignalRowHeader(
     tag = cell.type.generation,
     title = cell.operator ?: "Unknown carrier",
-    subtitle = listOfNotNull("${cell.exposureDbm} dBm", cell.distance?.let { "·  $it" })
+    subtitle = listOfNotNull("${cell.exposureDbm} dBm", cell.distance)
   ) {
     if (cell.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
   }
