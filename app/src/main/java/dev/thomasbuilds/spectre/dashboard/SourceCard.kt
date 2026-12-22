@@ -36,6 +36,9 @@ import kotlin.math.roundToInt
 
 private const val NO_READING = "—"
 
+// A click can't do anything about these.
+private val DEAD_ENDS = setOf(SourceStatus.NO_SIM, SourceStatus.UNSUPPORTED, SourceStatus.FAILED)
+
 private data class SourceSummary(
   val status: SourceStatus,
   val ready: Boolean,
@@ -101,8 +104,14 @@ private fun SourceCard(
   Card(
     onClick = onClick,
     modifier = modifier.semantics { selected = isOpen },
+    enabled = summary.status !in DEAD_ENDS,
     shape = RoundedCornerShape(14.dp),
-    colors = CardDefaults.cardColors(containerColor = colors.surface),
+    colors =
+      CardDefaults.cardColors(
+        containerColor = colors.surface,
+        disabledContainerColor = colors.surface,
+        disabledContentColor = colors.onSurfaceVariant
+      ),
     border = BorderStroke(1.dp, if (isOpen) colors.primary else colors.outlineVariant)
   ) {
     Column(Modifier.padding(14.dp).fillMaxSize()) {
