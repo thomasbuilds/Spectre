@@ -20,10 +20,10 @@ import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.statusFlow
+import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -146,10 +146,9 @@ class CellularSource(
       }
       launch {
         sync()
-        while (true) {
+        ticker(HEARTBEAT_MS).collect {
           monitors.values.forEach { it.requestRefresh() }
           publish()
-          delay(HEARTBEAT_MS)
         }
       }
       awaitClose { monitors.values.forEach { it.unregister() } }
