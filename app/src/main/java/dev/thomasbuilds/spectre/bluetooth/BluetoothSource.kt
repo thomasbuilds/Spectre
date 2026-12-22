@@ -252,7 +252,7 @@ class BluetoothSource(
       ibeaconPowerDbm = ibeaconPower,
       primaryPhy = result.primaryPhy.toBlePhy(),
       secondaryPhy = result.secondaryPhy.toBlePhy(),
-      serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid.toString()) },
+      serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid) },
       serviceDataCount = record?.serviceData?.size ?: 0,
       manufacturers = buildList { record?.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies.name(id))) } },
       appleTypes = appleData?.let(::appleTypes).orEmpty(),

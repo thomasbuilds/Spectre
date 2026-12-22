@@ -3,6 +3,7 @@ package dev.thomasbuilds.spectre.bluetooth.gatt
 import java.math.BigDecimal
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.UUID
 
 private const val UNKNOWN = "Unknown"
 private const val UINT16_UNKNOWN = 0xFFFF
@@ -10,23 +11,23 @@ private val PREFIXED_HEX = HexFormat { number { prefix = "0x" } }
 private val SPACED_HEX = HexFormat { bytes { byteSeparator = " " } }
 
 internal fun decodeGattValue(
-  uuid: String,
+  uuid: UUID,
   bytes: ByteArray
 ): String {
   if (bytes.isEmpty()) return "(empty)"
   val value = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-  return when (shortUuidCode(uuid)) {
-    "2a01" if bytes.size >= 2 -> appearance(value.uint16(0))
-    "2a04" if bytes.size >= 8 -> connectionParameters(value)
-    "2a04", "2a05", "2a23", "2a2a", "2a50" -> bytes.toSpacedHex()
-    "2a07" -> "${bytes[0]} dBm"
-    "2a19" -> "${bytes[0].toInt() and 0xFF}%"
-    "2a38" -> BODY_SENSOR_LOCATIONS.getOrNull(bytes[0].toInt() and 0xFF) ?: bytes[0].toHexString(PREFIXED_HEX)
-    "2a6d" if bytes.size >= 4 -> "${fixed(value.getInt(0).toLong() and 0xFFFFFFFFL, 1)} Pa"
-    "2a6e" if bytes.size >= 2 -> value.getShort(0).let { if (it == Short.MIN_VALUE) UNKNOWN else "${fixed(it.toLong(), 2)} °C" }
-    "2a6f" if bytes.size >= 2 -> value.uint16(0).let { if (it == UINT16_UNKNOWN) UNKNOWN else "${fixed(it.toLong(), 2)} %RH" }
-    "2aa6" -> if (bytes[0].toInt() == 0) "Not supported" else "Supported"
-    "2af9" if bytes.size >= 2 -> value.uint16(0).toString()
+  return when (uuid.shortCode) {
+    0x2A01 if bytes.size >= 2 -> appearance(value.uint16(0))
+    0x2A04 if bytes.size >= 8 -> connectionParameters(value)
+    0x2A04, 0x2A05, 0x2A23, 0x2A2A, 0x2A50 -> bytes.toSpacedHex()
+    0x2A07 -> "${bytes[0]} dBm"
+    0x2A19 -> "${bytes[0].toInt() and 0xFF}%"
+    0x2A38 -> BODY_SENSOR_LOCATIONS.getOrNull(bytes[0].toInt() and 0xFF) ?: bytes[0].toHexString(PREFIXED_HEX)
+    0x2A6D if bytes.size >= 4 -> "${fixed(value.getInt(0).toLong() and 0xFFFFFFFFL, 1)} Pa"
+    0x2A6E if bytes.size >= 2 -> value.getShort(0).let { if (it == Short.MIN_VALUE) UNKNOWN else "${fixed(it.toLong(), 2)} °C" }
+    0x2A6F if bytes.size >= 2 -> value.uint16(0).let { if (it == UINT16_UNKNOWN) UNKNOWN else "${fixed(it.toLong(), 2)} %RH" }
+    0x2AA6 -> if (bytes[0].toInt() == 0) "Not supported" else "Supported"
+    0x2AF9 if bytes.size >= 2 -> value.uint16(0).toString()
     else -> bytes.textOrNull() ?: bytes.toSpacedHex()
   }
 }

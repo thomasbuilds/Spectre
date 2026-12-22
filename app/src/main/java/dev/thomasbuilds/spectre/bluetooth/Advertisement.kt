@@ -73,7 +73,7 @@ internal fun advertisementHex(
       }
     }
     record.serviceData?.forEach { (uuid, bytes) ->
-      if (bytes.isNotEmpty()) add("Service ${shortUuid(uuid.toString())}: ${bytes.toSpacedHex()}")
+      if (bytes.isNotEmpty()) add("Service ${shortUuid(uuid.uuid)}: ${bytes.toSpacedHex()}")
     }
   }.joinToString("\n").ifEmpty { null }
 

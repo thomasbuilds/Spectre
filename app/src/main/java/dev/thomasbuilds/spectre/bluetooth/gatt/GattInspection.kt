@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.bluetooth.gatt
 
 import android.bluetooth.BluetoothGattCharacteristic
 import androidx.compose.runtime.Immutable
+import java.util.UUID
 
 enum class GattProperty(
   val mask: Int,
@@ -32,14 +33,14 @@ sealed interface GattReading {
 
 @Immutable
 data class GattCharacteristic(
-  val uuid: String,
+  val uuid: UUID,
   val name: String?,
   val properties: Set<GattProperty>,
   val reading: GattReading?
 )
 
 data class GattService(
-  val uuid: String,
+  val uuid: UUID,
   val name: String?,
   val characteristics: List<GattCharacteristic>
 )

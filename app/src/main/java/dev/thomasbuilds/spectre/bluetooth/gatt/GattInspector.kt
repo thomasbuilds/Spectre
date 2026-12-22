@@ -152,7 +152,7 @@ class GattInspector(
         when (event) {
           is GattEvent.Read -> readings[characteristic] = event.toReading()
           is GattEvent.Connection -> return done(readings, "Connection lost (status ${event.status})")
-          null if !started -> return done(readings, "Android refused to read ${shortUuid(characteristic.uuid.toString())}")
+          null if !started -> return done(readings, "Android refused to read ${shortUuid(characteristic.uuid)}")
           else -> return done(readings, "No answer from the device")
         }
       }
@@ -179,13 +179,13 @@ class GattInspector(
 
   private fun BluetoothGattService.toService(readings: Map<BluetoothGattCharacteristic, GattReading>): GattService =
     GattService(
-      uuid = uuid.toString(),
-      name = uuids.name(uuid.toString()),
+      uuid = uuid,
+      name = uuids.name(uuid),
       characteristics =
         characteristics.map { characteristic ->
           GattCharacteristic(
-            uuid = characteristic.uuid.toString(),
-            name = uuids.name(characteristic.uuid.toString()),
+            uuid = characteristic.uuid,
+            name = uuids.name(characteristic.uuid),
             properties = GattProperty.entries.filterTo(LinkedHashSet()) { characteristic.properties and it.mask != 0 },
             reading = if (characteristic.isRestricted(this)) GattReading.Restricted else readings[characteristic]
           )
@@ -249,7 +249,7 @@ private fun BluetoothGattCharacteristic.isRestricted(service: BluetoothGattServi
 
 private fun GattEvent.Read.toReading(): GattReading =
   if (status == BluetoothGatt.GATT_SUCCESS) {
-    GattReading.Value(decodeGattValue(characteristic.uuid.toString(), value), value.toSpacedHex())
+    GattReading.Value(decodeGattValue(characteristic.uuid, value), value.toSpacedHex())
   } else {
     GattReading.Failed(status)
   }

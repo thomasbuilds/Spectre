@@ -84,8 +84,9 @@ private fun GattServices(services: List<GattService>) {
           .padding(horizontal = 10.dp, vertical = 6.dp)
       ) {
         val label = service.name ?: shortUuid(service.uuid)
+        val uuid = service.uuid.toString()
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        if (label != service.uuid) SmallText(service.uuid, fontFamily = FontFamily.Monospace)
+        if (label != uuid) SmallText(uuid, fontFamily = FontFamily.Monospace)
         service.characteristics.forEach { GattCharacteristicRow(it) }
       }
     }
@@ -165,9 +166,9 @@ private fun GattInspection.Done.export(signal: BluetoothSignal): String =
       appendLine()
     }
     services.forEach { service ->
-      appendLine(service.name?.let { "$it / ${service.uuid}" } ?: service.uuid)
+      appendLine(listOfNotNull(service.name, service.uuid).joinToString(" / "))
       service.characteristics.forEach { characteristic ->
-        appendLine("  ${characteristic.name?.let { "$it / ${characteristic.uuid}" } ?: characteristic.uuid}")
+        appendLine("  ${listOfNotNull(characteristic.name, characteristic.uuid).joinToString(" / ")}")
         if (characteristic.properties.isNotEmpty()) appendLine("    properties: ${characteristic.propertyLabels}")
         characteristic.reading?.let { appendLine("    value: ${it.description}") }
       }
