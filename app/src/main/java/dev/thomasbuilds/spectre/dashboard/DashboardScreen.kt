@@ -115,7 +115,7 @@ fun DashboardScreen(
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
       item(key = "top-bar", contentType = "topBar") {
-        TopBar(onOpenSettings)
+        TopBar(onOpenRecon, onOpenSettings)
       }
       item(key = "gauge", contentType = "gauge") {
         ExposureGauge(state.exposure.total, Modifier.padding(top = 24.dp, bottom = 8.dp))
@@ -250,7 +250,10 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun TopBar(onOpenSettings: () -> Unit) {
+private fun TopBar(
+  onOpenRecon: () -> Unit,
+  onOpenSettings: () -> Unit
+) {
   Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
     Icon(
       ImageVector.vectorResource(R.drawable.ic_logo),
@@ -263,6 +266,9 @@ private fun TopBar(onOpenSettings: () -> Unit) {
       style = MaterialTheme.typography.headlineSmall,
       fontWeight = FontWeight.SemiBold
     )
+    IconButton(onClick = onOpenRecon) {
+      Icon(painterResource(R.drawable.ic_lan), contentDescription = "Local network scan")
+    }
     IconButton(onClick = onOpenSettings) {
       Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
     }
