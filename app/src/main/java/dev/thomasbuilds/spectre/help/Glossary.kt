@@ -90,7 +90,10 @@ private val GLOSSARY =
         ),
         GlossaryTerm("Bands", "The frequency band in use, such as n78 on 5G or B3 on 4G."),
         GlossaryTerm("RSRP", "Reference Signal Received Power: the main 4G/5G signal strength, measured per subcarrier."),
-        GlossaryTerm("RSRQ / SS-RSRQ", "Reference Signal Received Quality (SS-RSRQ on 5G): signal quality relative to interference."),
+        GlossaryTerm(
+          "RSRQ / SS-RSRQ",
+          "Reference Signal Received Quality (SS-RSRQ on 5G): the reference signal's share of all power received on the channel, in dB. Spectre uses it to turn RSRP into the channel's full power."
+        ),
         GlossaryTerm("SINR / SS-SINR", "Signal-to-Interference-plus-Noise Ratio. Higher means a cleaner signal."),
         GlossaryTerm("SS-RSRP / CSI-RSRP", "5G forms of RSRP, measured on the synchronization signal or the CSI reference signal."),
         GlossaryTerm(
