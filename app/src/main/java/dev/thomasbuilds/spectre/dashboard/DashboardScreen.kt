@@ -22,9 +22,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -266,7 +264,7 @@ private fun TopBar(onOpenSettings: () -> Unit) {
       fontWeight = FontWeight.SemiBold
     )
     IconButton(onClick = onOpenSettings) {
-      Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+      Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
     }
   }
 }
@@ -274,7 +272,7 @@ private fun TopBar(onOpenSettings: () -> Unit) {
 @Composable
 private fun LocationButton(onClick: () -> Unit) {
   Button(onClick = onClick, modifier = Modifier.padding(top = 16.dp).fillMaxWidth()) {
-    Icon(Icons.Rounded.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+    Icon(painterResource(R.drawable.ic_location_on), contentDescription = null, modifier = Modifier.size(18.dp))
     Spacer(Modifier.width(8.dp))
     Text("Enable Location")
   }

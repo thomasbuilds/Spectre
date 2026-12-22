@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre.ui.list
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FilterAlt
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -36,11 +34,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.SectionHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,7 +62,7 @@ internal fun OptionsSheet(
 @Composable
 internal fun FilterSection(
   title: String,
-  icon: ImageVector,
+  @DrawableRes icon: Int,
   content: @Composable () -> Unit
 ) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
   SectionHeader(title, icon = icon)
@@ -120,7 +118,7 @@ internal fun TextFilterSection(
 ) {
   val colors = MaterialTheme.colorScheme
   val typography = MaterialTheme.typography
-  FilterSection(title, Icons.Rounded.FilterAlt) {
+  FilterSection(title, R.drawable.ic_filter_alt) {
     SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
     val state = rememberTextFieldState(filter.text)
     val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
@@ -144,7 +142,7 @@ internal fun ShowStaleSwitch(
   onCheckedChange: (Boolean) -> Unit,
   description: String
 ) {
-  FilterSection("No longer detected", Icons.Rounded.History) {
+  FilterSection("No longer detected", R.drawable.ic_history) {
     SwitchRow(text = description, checked = checked, onCheckedChange = onCheckedChange)
   }
 }

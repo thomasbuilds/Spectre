@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre.settings
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -39,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,7 +69,7 @@ fun SettingsScreen(
     }
   SubScreen(title = "Settings", onBack = onBack) {
     item(key = "appearance", contentType = "section") {
-      SettingsSection("Appearance", Icons.Rounded.Brightness6) {
+      SettingsSection("Appearance", R.drawable.ic_brightness_6) {
         Column(Modifier.selectableGroup()) {
           ThemeMode.entries.forEach { mode ->
             ThemeRow(mode.label, selected = settings?.themeMode == mode, onSelect = { viewModel.setThemeMode(mode) })
@@ -82,7 +78,7 @@ fun SettingsScreen(
       }
     }
     item(key = "help", contentType = "section") {
-      SettingsSection("Help", Icons.AutoMirrored.Rounded.HelpOutline) {
+      SettingsSection("Help", R.drawable.ic_help) {
         SettingsRow(Modifier.clickable(onClick = onOpenHelp), verticalPadding = 12.dp) {
           Column {
             Text("Help & glossary", style = MaterialTheme.typography.bodyLarge)
@@ -102,10 +98,10 @@ fun SettingsScreen(
       }
     }
     item(key = "sponsor", contentType = "section") {
-      SettingsSection("Sponsor", Icons.Rounded.FavoriteBorder) { SponsorTiles() }
+      SettingsSection("Sponsor", R.drawable.ic_favorite) { SponsorTiles() }
     }
     item(key = "about", contentType = "section") {
-      SettingsSection("About", Icons.Outlined.Info) {
+      SettingsSection("About", R.drawable.ic_info) {
         GitHubRow()
         InfoRow("Version", version)
         InfoRow("Package", context.packageName)
@@ -141,7 +137,7 @@ private fun SettingsRow(
 @Composable
 private fun SettingsSection(
   title: String,
-  icon: ImageVector,
+  @DrawableRes icon: Int,
   content: @Composable ColumnScope.() -> Unit
 ) {
   Column(Modifier.padding(vertical = 8.dp)) {
@@ -199,7 +195,7 @@ private fun GitHubRow() {
       Text("GitHub repo", style = MaterialTheme.typography.bodyLarge)
     }
     Icon(
-      Icons.AutoMirrored.Rounded.OpenInNew,
+      painterResource(R.drawable.ic_open_in_new),
       contentDescription = "Opens in browser",
       modifier = Modifier.size(18.dp),
       tint = MaterialTheme.colorScheme.onSurfaceVariant

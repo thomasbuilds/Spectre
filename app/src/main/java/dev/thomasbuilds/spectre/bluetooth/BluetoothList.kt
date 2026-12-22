@@ -3,13 +3,13 @@ package dev.thomasbuilds.spectre.bluetooth
 import android.bluetooth.BluetoothDevice
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.bluetooth.gatt.DeviceInspection
 import dev.thomasbuilds.spectre.ui.list.Detail
 import dev.thomasbuilds.spectre.ui.list.DetailTable
@@ -53,7 +53,7 @@ internal fun LazyListScope.bluetoothList(
   filteredEmptyText = "No devices match the current filter",
   actions = {
     IconButton(onClick = onOpenFilters, modifier = Modifier.size(32.dp)) {
-      Icon(Icons.Rounded.Tune, contentDescription = "Bluetooth view options", modifier = Modifier.size(20.dp))
+      Icon(painterResource(R.drawable.ic_tune), contentDescription = "Bluetooth view options", modifier = Modifier.size(20.dp))
     }
   }
 )

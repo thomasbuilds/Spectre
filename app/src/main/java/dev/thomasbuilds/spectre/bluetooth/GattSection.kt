@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,8 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattCharacteristic
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspection
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattReading
@@ -57,7 +57,12 @@ internal fun GattSection(
       if (inspection is GattInspection.Done) {
         SmallText(inspection.summary, Modifier.weight(1f, fill = false))
         IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }, modifier = Modifier.size(32.dp)) {
-          Icon(Icons.Rounded.ContentCopy, "Copy GATT output", Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+          Icon(
+            painterResource(R.drawable.ic_content_copy),
+            "Copy GATT output",
+            Modifier.size(16.dp),
+            MaterialTheme.colorScheme.onSurfaceVariant
+          )
         }
       }
     }

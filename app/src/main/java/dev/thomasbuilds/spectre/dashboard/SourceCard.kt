@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre.dashboard
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.SatelliteAlt
-import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -24,12 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.monitor.ScanState
@@ -44,7 +41,7 @@ internal data class SourceSummary(
 )
 
 private class SourceLabel(
-  val icon: ImageVector,
+  @DrawableRes val icon: Int,
   val unit: String
 )
 
@@ -79,7 +76,7 @@ internal fun SourceCard(
   ) {
     Column(Modifier.padding(14.dp).fillMaxSize()) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(label.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(painterResource(label.icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Text(source.title, style = MaterialTheme.typography.titleMedium)
       }
@@ -114,10 +111,10 @@ private fun dbmReading(dbm: Int?): String = dbm?.let { "$it dBm" } ?: NO_READING
 
 private fun Source.label(): SourceLabel =
   when (this) {
-    Source.CELLULAR -> SourceLabel(Icons.Rounded.SignalCellularAlt, "tower")
-    Source.WIFI -> SourceLabel(Icons.Rounded.Wifi, "AP")
-    Source.BLUETOOTH -> SourceLabel(Icons.Rounded.Bluetooth, "device")
-    Source.GNSS -> SourceLabel(Icons.Rounded.SatelliteAlt, "satellite")
+    Source.CELLULAR -> SourceLabel(R.drawable.ic_signal_cellular_alt, "tower")
+    Source.WIFI -> SourceLabel(R.drawable.ic_wifi, "AP")
+    Source.BLUETOOTH -> SourceLabel(R.drawable.ic_bluetooth, "device")
+    Source.GNSS -> SourceLabel(R.drawable.ic_satellite_alt, "satellite")
   }
 
 private val SourceStatus.message: String?

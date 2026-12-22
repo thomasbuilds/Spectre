@@ -1,10 +1,8 @@
 package dev.thomasbuilds.spectre.bluetooth
 
 import android.os.Build
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.runtime.Composable
+import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.list.FilterSection
 import dev.thomasbuilds.spectre.ui.list.MultiChoice
 import dev.thomasbuilds.spectre.ui.list.OptionsSheet
@@ -21,11 +19,11 @@ internal fun BluetoothFilterSheet(
   onShowStaleChange: (Boolean) -> Unit,
   onDismiss: () -> Unit
 ) = OptionsSheet(onDismiss = onDismiss) {
-  FilterSection("Sort by", Icons.Rounded.SwapVert) {
+  FilterSection("Sort by", R.drawable.ic_swap_vert) {
     SingleChoice(BluetoothSort.entries, filters.sort, label = { it.label }, onSelect = { onFiltersChange(filters.copy(sort = it)) })
   }
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-    FilterSection("Address type", Icons.Rounded.Fingerprint) {
+    FilterSection("Address type", R.drawable.ic_fingerprint) {
       MultiChoice(
         BleAddressType.entries,
         filters.addressTypes,
