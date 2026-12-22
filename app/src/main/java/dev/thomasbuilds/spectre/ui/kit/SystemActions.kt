@@ -31,6 +31,7 @@ internal fun Context.copyToClipboard(
   }
 }
 
+@IgnorableReturnValue
 internal fun Context.startFirstAvailable(vararg intents: Intent): Boolean =
   intents.any { intent ->
     try {

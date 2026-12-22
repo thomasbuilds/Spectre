@@ -66,7 +66,10 @@ tasks.named { it.contains("ArtProfile") }.configureEach { enabled = false }
 
 kotlin {
   jvmToolchain(25)
-  compilerOptions { allWarningsAsErrors = providers.environmentVariable("CI").isPresent }
+  compilerOptions {
+    allWarningsAsErrors = providers.environmentVariable("CI").isPresent
+    freeCompilerArgs.add("-Xreturn-value-checker=full")
+  }
 }
 
 dependencies {

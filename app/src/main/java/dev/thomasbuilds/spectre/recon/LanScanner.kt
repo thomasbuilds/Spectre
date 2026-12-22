@@ -205,6 +205,7 @@ private suspend fun reverseLookup(address: InetAddress): String? =
     }
   }
 
+@IgnorableReturnValue
 private suspend fun <T> AsynchronousSocketChannel.await(start: (CompletionHandler<T, Any?>) -> Unit): T =
   suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { close() }
