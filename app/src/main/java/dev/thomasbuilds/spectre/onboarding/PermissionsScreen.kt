@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.core.Source
+import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
 
 private class PermissionGroup(
   val title: String,
@@ -70,7 +70,7 @@ internal val ONBOARDING_PERMISSIONS: List<String> =
 
 @Composable
 fun PermissionsScreen(onContinue: () -> Unit) {
-  Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+  ScreenSurface("Permissions") {
     Column(
       Modifier
         .fillMaxSize()

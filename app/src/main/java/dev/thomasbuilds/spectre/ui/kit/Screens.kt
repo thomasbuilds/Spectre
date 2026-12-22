@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -43,6 +44,17 @@ data class HelpText(
   val text: String
 ) : Serializable
 
+/** The surface of a whole screen. TalkBack announces its [title]. */
+@Composable
+internal fun ScreenSurface(
+  title: String,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit
+) {
+  val background = MaterialTheme.colorScheme.background
+  Surface(modifier.fillMaxSize().semantics { paneTitle = title }, color = background, content = content)
+}
+
 @Composable
 internal fun SubScreen(
   title: String,
@@ -53,7 +65,7 @@ internal fun SubScreen(
   content: LazyListScope.() -> Unit
 ) {
   var showHelp by rememberSaveable { mutableStateOf(false) }
-  Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+  ScreenSurface(title, modifier) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
       Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),

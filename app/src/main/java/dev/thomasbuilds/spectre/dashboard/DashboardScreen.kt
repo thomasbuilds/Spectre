@@ -26,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +53,7 @@ import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.gnss.gnssList
 import dev.thomasbuilds.spectre.ui.kit.HelpText
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
+import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 import dev.thomasbuilds.spectre.wifi.WifiFilterSheet
@@ -108,7 +108,7 @@ fun DashboardScreen(
     }
   }
 
-  Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+  ScreenSurface("Spectre") {
     LazyColumn(
       Modifier.fillMaxSize().safeDrawingPadding(),
       contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
