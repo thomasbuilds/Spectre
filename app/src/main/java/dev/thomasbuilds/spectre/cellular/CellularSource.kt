@@ -117,13 +117,13 @@ class CellularSource(
             .toCellSignals(context)
         // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
         cells.values.removeIf { it.subId == monitor.subId && now - it.seenAtMs > EXPIRE_AFTER_MS }
-        // Modems leave cells they still receive out of some lists, so the others stay until they expire.
-        signals.forEach { cells[it.key] = SeenCell(monitor.subId, it, now) }
         if (signals.any { it.role == CellRole.SERVING }) {
           // Modems sometimes list a serving cell without its strength. It keeps its last reading.
           val listed = infos.servingKeys(monitor.subId)
           cells.values.removeIf { it.subId == monitor.subId && it.signal.role != CellRole.NEIGHBOR && it.signal.key !in listed }
         }
+        // Modems leave cells they still receive out of some lists, so the others stay until they expire.
+        signals.forEach { cells[it.key] = SeenCell(monitor.subId, it, now) }
         publish()
       }
 

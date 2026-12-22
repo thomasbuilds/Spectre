@@ -106,7 +106,7 @@ private fun formatMhz(mhz: Double): String = "%.1f MHz".format(Locale.ROOT, mhz)
 private val HELP =
   HelpText(
     "Cellular monitoring",
-    """5G NSA networks anchor your phone to a 4G cell and add a 5G carrier on top for speed. If your phone lists the 5G carrier as a separate cell, it gets its own row. Otherwise the strength shown for your connection is the anchor's, not the 5G signal actually carrying your data.
+    """5G NSA networks anchor your phone to a 4G cell and add a 5G carrier on top for speed. If your phone lists the 5G carrier as a separate cell, it gets its own row. Otherwise Spectre adds it from the connection's signal strength, without its identity or channel.
 
 You'll normally see only your own carrier's cells. Your phone measures the frequencies your SIM's network points it to, plus any roaming partners, so those of other carriers rarely appear.
 

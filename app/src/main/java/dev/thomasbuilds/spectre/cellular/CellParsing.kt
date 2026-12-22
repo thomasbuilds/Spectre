@@ -45,12 +45,26 @@ internal class CellContext(
 ) {
   val lteStrength: CellSignalStrengthLte? =
     signalStrength?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.firstOrNull { it.rsrp.isMeasuredRsrp() }
+  val nrStrength: CellSignalStrengthNr? =
+    signalStrength?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull { it.ssRsrp.isMeasuredRsrp() }
 }
 
 internal fun List<CellInfo>.toCellSignals(context: CellContext): List<CellSignal> {
   val lteAnchor = lteAnchor()
   val lteBandwidthsKhz = lteBandwidthsKhz()
-  return mapNotNull { it.toCellSignal(context, lteAnchor, lteBandwidthsKhz) }
+  val signals = mapNotNull { it.toCellSignal(context, lteAnchor, lteBandwidthsKhz) }
+  if (lteAnchor == null || context.nrStrength == null || signals.any { it.reading.type == CellNetworkType.NR }) return signals
+  // Many modems list an NSA connection's 5G carrier without its strength, or not at all.
+  val carrier = filterIsInstance<CellInfoNr>().singleOrNull { !it.identity.isPlaceholder }
+  return signals +
+    CellSignal(
+      key = carrier?.identityKey(context.subId, lteAnchor) ?: "${context.subId}:NR-NSA",
+      role = CellRole.SECONDARY_SERVING,
+      isConnected = context.isActiveDataSubscription,
+      operator = lteAnchor.operatorName,
+      simSlot = context.simSlot,
+      reading = nrReading(context.nrStrength, carrier?.identity, lteAnchor)
+    )
 }
 
 internal fun List<CellInfo>.servingKeys(subId: Int): Set<String> {
@@ -80,11 +94,12 @@ private fun CellInfo.toCellSignal(
 ): CellSignal? {
   val key = identityKey(context.subId, lteAnchor) ?: return null
   val role = role()
-  // Tensor sometimes lists the serving cell without its strength, which SignalStrength still has.
+  val isServing = role == CellRole.SERVING
+  // Tensor and some Qualcomm modems list a serving cell without its strength, which SignalStrength still has.
   val reading =
     when (this) {
-      is CellInfoNr -> nrReading(lteAnchor)
-      is CellInfoLte -> lteReading(context.lteStrength.takeIf { isRegistered }, lteBandwidthsKhz)
+      is CellInfoNr -> nrReading(context.nrStrength.takeIf { isServing }, lteAnchor)
+      is CellInfoLte -> lteReading(context.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
       is CellInfoWcdma -> wcdmaReading()
       is CellInfoGsm -> gsmReading()
       else -> null
@@ -114,13 +129,25 @@ private fun CellInfo.role(): CellRole =
     else -> CellRole.NEIGHBOR
   }
 
-private fun CellInfoNr.nrReading(lteAnchor: CellIdentityLte?): CellReading? {
-  val strength = cellSignalStrength as CellSignalStrengthNr
-  if (identity.isPlaceholder || !strength.ssRsrp.isMeasuredRsrp()) return null
+private fun CellInfoNr.nrReading(
+  connectionStrength: CellSignalStrengthNr?,
+  lteAnchor: CellIdentityLte?
+): CellReading? {
+  if (identity.isPlaceholder) return null
+  val reported = cellSignalStrength as CellSignalStrengthNr
+  val strength = reported.takeIf { it.ssRsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
+  return nrReading(strength, identity, lteAnchor)
+}
+
+private fun nrReading(
+  strength: CellSignalStrengthNr,
+  identity: CellIdentityNr?,
+  lteAnchor: CellIdentityLte?
+): CellReading {
   val ssRsrq = strength.ssRsrq.validShare()
-  val arfcn = identity.nrarfcn.knownChannel()
+  val arfcn = identity?.nrarfcn?.knownChannel()
   val downlinkMhz = arfcn?.let(::nrArfcnToMhz)
-  val bands = identity.bands.toList()
+  val bands = identity?.bands?.toList().orEmpty()
   return CellReading(
     type = CellNetworkType.NR,
     power = nrPower(strength.ssRsrp, ssRsrq, downlinkMhz, bands),
@@ -131,12 +158,12 @@ private fun CellInfoNr.nrReading(lteAnchor: CellIdentityLte?): CellReading? {
         CellMetric.SS_SINR to strength.ssSinr.known(),
         CellMetric.CSI_RSRP to strength.csiRsrp.takeIf { it.isMeasuredRsrp() }
       ),
-    mcc = identity.mccString,
-    mnc = identity.mncString,
+    mcc = identity?.mccString,
+    mnc = identity?.mncString,
     // An NSA carrier comes without a cell ID or an area code. The ones that modems give are the LTE anchor's.
-    cellId = identity.nci.takeIf { lteAnchor == null && it !in UNKNOWN_NCIS },
-    physicalId = identity.physicalId(lteAnchor),
-    areaCode = identity.tac.known()?.takeIf { lteAnchor == null },
+    cellId = identity?.nci?.takeIf { lteAnchor == null && it !in UNKNOWN_NCIS },
+    physicalId = identity?.physicalId(lteAnchor),
+    areaCode = identity?.tac?.known()?.takeIf { lteAnchor == null },
     arfcn = arfcn,
     downlinkMhz = downlinkMhz,
     bands = bands
