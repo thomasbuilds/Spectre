@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.cellular
 
 import android.os.Build
+import android.telephony.CellIdentityLte
 import android.telephony.CellIdentityNr
 import android.telephony.CellIdentityWcdma
 import android.telephony.CellInfo
@@ -45,6 +46,11 @@ internal class CellContext(
     signalStrength?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.firstOrNull { it.rsrp.isMeasuredRsrp() }
 }
 
+internal fun List<CellInfo>.toCellSignals(context: CellContext): List<CellSignal> {
+  val lteBandwidthsKhz = lteBandwidthsKhz()
+  return mapNotNull { it.toCellSignal(context, lteBandwidthsKhz) }
+}
+
 internal fun CellInfo.identityKey(subId: Int): String? =
   when (this) {
     is CellInfoNr -> identity.run { "NR-${pci.known()}@${nrarfcn.known()}" }
@@ -54,13 +60,16 @@ internal fun CellInfo.identityKey(subId: Int): String? =
     else -> null
   }?.let { "$subId:$it" }
 
-internal fun CellInfo.toCellSignal(context: CellContext): CellSignal? {
+private fun CellInfo.toCellSignal(
+  context: CellContext,
+  lteBandwidthsKhz: Map<Int, Int>
+): CellSignal? {
   val key = identityKey(context.subId) ?: return null
   // Tensor sometimes lists the serving cell without its strength, which SignalStrength still has.
   val reading =
     when (this) {
       is CellInfoNr -> nrReading()
-      is CellInfoLte -> lteReading(context.lteStrength.takeIf { isRegistered })
+      is CellInfoLte -> lteReading(context.lteStrength.takeIf { isRegistered }, lteBandwidthsKhz)
       is CellInfoWcdma -> wcdmaReading()
       is CellInfoGsm -> gsmReading()
       else -> null
@@ -110,18 +119,21 @@ private fun CellInfoNr.nrReading(): CellReading? {
   )
 }
 
-private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?): CellReading? {
+private fun CellInfoLte.lteReading(
+  connectionStrength: CellSignalStrengthLte?,
+  channelBandwidthsKhz: Map<Int, Int>
+): CellReading? {
   val identity = cellIdentity
   val reported = cellSignalStrength
   val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
   val rsrq = strength.rsrq.validShare()
   if (!isRegistered && isOtherRadioListedAsLte(rsrq, identity.earfcn)) return null
   val arfcn = identity.earfcn.knownChannel()
-  val bandwidthKhz = identity.bandwidth.known()?.takeIf { it > 0 }
+  val bandwidthKhz = identity.bandwidthKhz
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
   return CellReading(
     type = CellNetworkType.LTE,
-    exposureDbm = ltePowerDbm(strength.rsrp, rsrq, bandwidthKhz),
+    exposureDbm = ltePowerDbm(strength.rsrp, rsrq, bandwidthKhz ?: channelBandwidthsKhz[arfcn]),
     metrics =
       metricsOf(
         CellMetric.RSRP to strength.rsrp,
@@ -203,6 +215,10 @@ private fun isOtherRadioListedAsLte(
 ): Boolean = hasSamsungModem && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
+private val CellIdentityLte.bandwidthKhz: Int? get() = bandwidth.known()?.takeIf { it > 0 }
+
+private fun List<CellInfo>.lteBandwidthsKhz(): Map<Int, Int> =
+  filterIsInstance<CellInfoLte>().map { it.cellIdentity }.filter { it.bandwidthKhz != null }.associate { it.earfcn to it.bandwidth }
 
 private fun metricsOf(vararg metrics: Pair<CellMetric, Int?>): Map<CellMetric, Int> =
   metrics.mapNotNull { (metric, value) -> value?.let { metric to it } }.toMap()

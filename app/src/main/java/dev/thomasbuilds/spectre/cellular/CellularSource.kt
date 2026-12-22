@@ -114,7 +114,7 @@ class CellularSource(
         val signals =
           infos
             .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
-            .mapNotNull { it.toCellSignal(context) }
+            .toCellSignals(context)
         // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
         cells.values.removeIf { it.subId == monitor.subId && now - it.seenAtMs > EXPIRE_AFTER_MS }
         // Modems leave cells they still receive out of some lists, so the others stay until they expire.
