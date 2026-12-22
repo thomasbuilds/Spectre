@@ -17,6 +17,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.thomasbuilds.spectre.core.broadcasts
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.monitor.ExposureReading
@@ -65,6 +66,11 @@ class MonitorService : Service() {
     PendingIntent.getService(this, 1, Intent(this, MonitorService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
   }
 
+  private val isBackgroundNotificationShown: Boolean
+    get() =
+      notifications.areNotificationsEnabled() &&
+        notifications.getNotificationChannel(VISIBLE_CHANNEL).importance != NotificationManager.IMPORTANCE_NONE
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onCreate() {
@@ -93,8 +99,12 @@ class MonitorService : Service() {
       updates =
         scope.launch {
           contents().collect {
-            current = it
-            notifications.notify(NOTIFICATION_ID, notification(it))
+            if (it.appVisible || isBackgroundNotificationShown) {
+              current = it
+              notifications.notify(NOTIFICATION_ID, notification(it))
+            } else {
+              stopSelf()
+            }
           }
         }
     }
@@ -116,9 +126,10 @@ class MonitorService : Service() {
       ProcessLifecycleOwner
         .get()
         .lifecycle.currentStateFlow
-        .map { it.isAtLeast(Lifecycle.State.STARTED) },
-      ::NotificationContent
-    ).distinctUntilChanged()
+        .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        .distinctUntilChanged(),
+      broadcasts(NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED, NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED)
+    ) { exposure, appVisible, _ -> NotificationContent(exposure, appVisible) }
 
   private fun notification(content: NotificationContent): Notification =
     NotificationCompat

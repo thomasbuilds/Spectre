@@ -49,7 +49,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> =
       add(
         PermissionGroup(
           "Notifications",
-          "Show the ongoing monitor notification with your live RF exposure reading.",
+          "Keep monitoring in the background and show your live RF exposure in a notification. Without it, monitoring stops when you leave the app.",
           listOf(Manifest.permission.POST_NOTIFICATIONS)
         )
       )
