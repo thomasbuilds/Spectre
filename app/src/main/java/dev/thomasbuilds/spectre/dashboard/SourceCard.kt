@@ -4,9 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,7 +37,7 @@ import kotlin.math.roundToInt
 
 private const val NO_READING = "—"
 
-internal data class SourceSummary(
+private data class SourceSummary(
   val status: SourceStatus,
   val ready: Boolean,
   val count: Int,
@@ -46,7 +49,7 @@ private class SourceLabel(
   val unit: String
 )
 
-internal fun ScanState.summary(source: Source): SourceSummary {
+private fun ScanState.summary(source: Source): SourceSummary {
   val (count, reading) =
     when (source) {
       Source.CELLULAR -> cellular.signals.size to dbmReading(exposure.cellularDbm)
@@ -59,7 +62,30 @@ internal fun ScanState.summary(source: Source): SourceSummary {
 }
 
 @Composable
-internal fun SourceCard(
+internal fun SourceCards(
+  state: ScanState,
+  openSource: Source?,
+  onClick: (Source) -> Unit
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Source.entries.chunked(2).forEach { pair ->
+      Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        pair.forEach { source ->
+          SourceCard(
+            source = source,
+            summary = state.summary(source),
+            isOpen = openSource == source,
+            onClick = { onClick(source) },
+            modifier = Modifier.weight(1f).fillMaxHeight()
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SourceCard(
   source: Source,
   summary: SourceSummary,
   isOpen: Boolean,
