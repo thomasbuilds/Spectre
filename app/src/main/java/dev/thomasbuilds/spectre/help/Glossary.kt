@@ -158,6 +158,10 @@ private val GLOSSARY =
           "The transmit power the device claims. Makers fill it in differently, so Spectre shows it but does not use it for distance."
         ),
         GlossaryTerm(
+          "iBeacon",
+          "Apple's beacon format. The UUID names the deployment, such as a store chain, and the major and minor numbers tell its beacons apart."
+        ),
+        GlossaryTerm(
           "iBeacon RSSI@1m",
           "The signal strength a beacon says it produces at 1 meter. Spectre bases the distance on it, and on -59 dBm for devices that do not send one."
         ),
@@ -175,7 +179,6 @@ private val GLOSSARY =
           "Adv flags",
           "The advertising flags byte: the device's discoverable mode and whether it supports classic Bluetooth, shown in hex."
         ),
-        GlossaryTerm("iBeacon", "Apple's beacon format: a UUID plus major and minor numbers and a 1 metre power value."),
         GlossaryTerm(
           "GATT",
           "Generic Attribute Profile, the tree of services and characteristics on a device. Inspecting it connects and reads the readable values without writing anything. A protected value can make Android ask to pair. Declining is safe: the value then shows Needs pairing and the inspection stops. Values Android withholds from apps show Restricted by Android."

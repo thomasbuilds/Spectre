@@ -6,13 +6,15 @@ import androidx.core.util.forEach
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.bluetooth.gatt.toSpacedHex
 import dev.thomasbuilds.spectre.bluetooth.gatt.uuid16
+import java.nio.ByteBuffer
+import java.util.UUID
 
-internal const val APPLE_COMPANY_ID = 0x004C
+private const val APPLE_COMPANY_ID = 0x004C
 private const val MICROSOFT_COMPANY_ID = 0x0006
 private const val IBEACON_TYPE = 0x02
 private const val IBEACON_LENGTH = 0x15
 private const val IBEACON_SIZE = 23
-private const val IBEACON_MEASURED_POWER_INDEX = 22
+private val PLAUSIBLE_RSSI_AT_ONE_METER_DBM = -100..-20
 private val FAST_PAIR_UUID = ParcelUuid(uuid16(0xFE2C))
 private val EDDYSTONE_UUID = ParcelUuid(uuid16(0xFEAA))
 private val FIND_HUB_FRAME_TYPES = 0x40..0x41
@@ -26,22 +28,29 @@ internal fun Byte.toPrefixedHex(): String = toHexString(PREFIXED_HEX)
 
 internal fun Short.toPrefixedHex(): String = toHexString(PREFIXED_HEX)
 
-internal fun ibeaconMeasuredPower(appleData: ByteArray): Int? =
-  if (appleData.size >= IBEACON_SIZE && appleData[0].toInt() == IBEACON_TYPE && appleData[1].toInt() == IBEACON_LENGTH) {
-    appleData[IBEACON_MEASURED_POWER_INDEX].toInt()
-  } else {
-    null
-  }
+internal fun ibeacon(record: ScanRecord): IBeacon? {
+  val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return null
+  if (data.size < IBEACON_SIZE || data[0].toInt() != IBEACON_TYPE || data[1].toInt() != IBEACON_LENGTH) return null
+  val content = ByteBuffer.wrap(data, 2, IBEACON_LENGTH)
+  return IBeacon(
+    uuid = UUID(content.getLong(), content.getLong()),
+    major = content.getShort().toInt() and 0xFFFF,
+    minor = content.getShort().toInt() and 0xFFFF,
+    rssiAtOneMeterDbm = content.get().toInt().takeIf { it in PLAUSIBLE_RSSI_AT_ONE_METER_DBM }
+  )
+}
 
-internal fun appleTypes(appleData: ByteArray): List<String> =
-  buildList {
+internal fun appleTypes(record: ScanRecord): List<String> {
+  val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptyList()
+  return buildList {
     var index = 0
-    while (index + 1 < appleData.size) {
-      val type = appleData[index]
+    while (index + 1 < data.size) {
+      val type = data[index]
       add(APPLE_TYPES[type.toInt() and 0xFF] ?: "Continuity ${type.toPrefixedHex()}")
-      index += 2 + (appleData[index + 1].toInt() and 0xFF)
+      index += 2 + (data[index + 1].toInt() and 0xFF)
     }
   }
+}
 
 internal fun microsoftType(record: ScanRecord): String? =
   record.getManufacturerSpecificData(MICROSOFT_COMPANY_ID)?.firstOrNull()?.let { scenario ->

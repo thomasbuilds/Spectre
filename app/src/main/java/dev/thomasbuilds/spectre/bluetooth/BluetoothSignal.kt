@@ -3,6 +3,7 @@ package dev.thomasbuilds.spectre.bluetooth
 import android.bluetooth.BluetoothDevice
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
+import java.util.UUID
 
 enum class BleAddressType(
   val label: String
@@ -35,6 +36,13 @@ data class Manufacturer(
   fun matches(token: String): Boolean = (name ?: idHex).contains(token, ignoreCase = true) || idHex.equals(token, ignoreCase = true)
 }
 
+data class IBeacon(
+  val uuid: UUID,
+  val major: Int,
+  val minor: Int,
+  val rssiAtOneMeterDbm: Int?
+)
+
 @Immutable
 data class BluetoothSignal(
   val device: BluetoothDevice,
@@ -47,7 +55,7 @@ data class BluetoothSignal(
   val alternatesConnectable: Boolean,
   val isBonded: Boolean,
   val txPowerDbm: Int?,
-  val ibeaconPowerDbm: Int?,
+  val ibeacon: IBeacon?,
   val primaryPhy: BlePhy?,
   val secondaryPhy: BlePhy?,
   val serviceUuids: List<String>,

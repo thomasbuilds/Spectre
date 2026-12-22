@@ -75,7 +75,12 @@ private fun BluetoothSignal.details(): List<Detail> =
     add(Detail("MAC", address))
     if (vendor != null) add(Detail("Vendor", vendor))
     if (txPowerDbm != null) add(Detail("Adv TX power", "$txPowerDbm dBm"))
-    if (ibeaconPowerDbm != null) add(Detail("iBeacon RSSI@1m", "$ibeaconPowerDbm dBm"))
+    if (ibeacon != null) {
+      add(Detail("iBeacon UUID", "${ibeacon.uuid}"))
+      add(Detail("iBeacon major", "${ibeacon.major}"))
+      add(Detail("iBeacon minor", "${ibeacon.minor}"))
+      if (ibeacon.rssiAtOneMeterDbm != null) add(Detail("iBeacon RSSI@1m", "${ibeacon.rssiAtOneMeterDbm} dBm"))
+    }
     add(Detail("Connectable", if (alternatesConnectable) "$isConnectable (alternates)" else "$isConnectable"))
     if (addressType != null) add(Detail("Address type", addressType.label))
     if (primaryPhy != null) add(Detail("Primary PHY", primaryPhy.label))

@@ -85,6 +85,7 @@ class BluetoothSource(
     val result: ScanResult,
     val name: String?,
     val averagePower: AveragePower,
+    val ibeacon: IBeacon?,
     val samples: Int,
     val firstSeenMs: Long,
     val lastSeenMs: Long,
@@ -128,6 +129,7 @@ class BluetoothSource(
         result = this,
         name = advertisedName ?: if (previous != null) previous.name else device.cachedName(),
         averagePower = previous?.let { it.averagePower.plus(rssi, now - it.lastSeenMs) } ?: AveragePower(rssi),
+        ibeacon = scanRecord?.let(::ibeacon) ?: previous?.ibeacon,
         samples = (previous?.samples ?: 0) + 1,
         firstSeenMs = previous?.firstSeenMs ?: now,
         lastSeenMs = now,
@@ -234,27 +236,26 @@ class BluetoothSource(
     isStale: Boolean
   ): BluetoothSignal {
     val record = result.scanRecord
-    val appleData = record?.getManufacturerSpecificData(APPLE_COMPANY_ID)
-    val ibeaconPower = appleData?.let(::ibeaconMeasuredPower)
     val addressType = result.device.bleAddressType()
     return BluetoothSignal(
       device = result.device,
       name = name,
       rssi = averagePower.dbm.roundToInt(),
-      distanceMeters = if (samples < MIN_SAMPLES_FOR_DISTANCE) null else estimatedDistanceMeters(averagePower.dbm, ibeaconPower),
+      distanceMeters =
+        if (samples < MIN_SAMPLES_FOR_DISTANCE) null else estimatedDistanceMeters(averagePower.dbm, ibeacon?.rssiAtOneMeterDbm),
       vendor = if (addressType == null || addressType == BleAddressType.PUBLIC) oui.vendor(result.device.address) else null,
       addressType = addressType,
       isConnectable = result.isConnectable,
       alternatesConnectable = seenConnectable && seenNonConnectable,
       isBonded = isBonded,
       txPowerDbm = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE },
-      ibeaconPowerDbm = ibeaconPower,
+      ibeacon = ibeacon,
       primaryPhy = result.primaryPhy.toBlePhy(),
       secondaryPhy = result.secondaryPhy.toBlePhy(),
       serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid) },
       serviceDataCount = record?.serviceData?.size ?: 0,
       manufacturers = buildList { record?.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies.name(id))) } },
-      appleTypes = appleData?.let(::appleTypes).orEmpty(),
+      appleTypes = record?.let(::appleTypes).orEmpty(),
       googleType = record?.let(::googleType),
       microsoftType = record?.let(::microsoftType),
       advertiseFlags = record?.advertiseFlags?.takeIf { it >= 0 },
