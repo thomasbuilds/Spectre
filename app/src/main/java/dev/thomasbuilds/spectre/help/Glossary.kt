@@ -121,7 +121,7 @@ private val GLOSSARY =
         ),
         GlossaryTerm("Band", "2.4, 5, or 6 GHz. Higher bands are faster but carry less far."),
         GlossaryTerm("Channel / Width", "Which slice of the band is used and how wide it is, from 20 up to 320 MHz. Wider is faster."),
-        GlossaryTerm("Center 0 / Center 1", "The center frequencies of a wide or split channel."),
+        GlossaryTerm("Center", "The middle of a channel wider than 20 MHz. A split 80+80 MHz channel has two."),
         GlossaryTerm(
           "Security",
           "The protection in use. WPA3 is strongest, then WPA2 and the older WPA; OWE encrypts otherwise-open networks; Open and WEP offer no real protection."

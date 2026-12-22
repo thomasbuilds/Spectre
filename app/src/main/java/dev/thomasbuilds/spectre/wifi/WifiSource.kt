@@ -114,8 +114,7 @@ class WifiSource(
         frequencyMhz = result.frequency,
         channel = ScanResult.convertFrequencyMhzToChannelIfSupported(result.frequency).takeIf { it != ScanResult.UNSPECIFIED },
         widthMhz = result.widthMhz,
-        centerFrequency0Mhz = result.centerFreq0.takeIf { it > 0 && it != result.frequency },
-        centerFrequency1Mhz = result.centerFreq1.takeIf { it > 0 },
+        centerFrequenciesMhz = result.centerFrequenciesMhz,
         security = capabilities.security,
         ciphers = capabilities.ciphers,
         hasWps = capabilities.hasWps,
@@ -228,3 +227,12 @@ private val ScanResult.widthMhz: Int
       ScanResult.CHANNEL_WIDTH_320MHZ -> 320
       else -> 20
     }
+
+// At 160 and 320 MHz centerFreq0 is only the middle of the primary half, whatever the ScanResult documentation says.
+private val ScanResult.centerFrequenciesMhz: List<Int>
+  get() =
+    when (channelWidth) {
+      ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> listOf(centerFreq0, centerFreq1)
+      ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_320MHZ -> listOf(if (centerFreq1 > 0) centerFreq1 else centerFreq0)
+      else -> listOf(centerFreq0)
+    }.filter { it > 0 && it != frequency }
