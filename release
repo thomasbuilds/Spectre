@@ -81,10 +81,11 @@ while read -r _ REF; do
 done <<<"${REMOTE_TAGS}"
 ((VERSION_CODE > HIGHEST_CODE)) \
   || die "versionCode ${VERSION_CODE} is not above ${HIGHEST_TAG} (${HIGHEST_CODE})"
-CI_STATE="$(gh run list --commit "${HEAD_SHA}" --workflow ci.yml --event push \
-  --json status,conclusion --jq '.[0] | if . == null then "missing"
-    elif .status != "completed" then .status else .conclusion end')" \
+CI_RUN="$(gh run list --commit "${HEAD_SHA}" --workflow ci.yml --event push \
+  --json databaseId,status,conclusion --jq '.[0] | if . == null then "missing"
+    elif .status != "completed" then .status else .conclusion end + " \(.databaseId)"')" \
   || die "cannot query CI runs"
+read -r CI_STATE CI_RUN_ID <<<"${CI_RUN}"
 [[ ${CI_STATE} == success ]] \
   || die "CI on ${HEAD_SHA:0:7} is ${CI_STATE}, release only a commit that passed"
 gh release view "${TAG}" >/dev/null 2>&1 \
@@ -100,6 +101,9 @@ BT="$(printf '%s\n' "${SDK}"/build-tools/* | grep -E '/(3[5-9]|[4-9][0-9])\.[0-9
 OUT="build/release"
 NOTES="${OUT}/release-notes.md"
 mkdir -p "${OUT}"
+rm -rf "${OUT}/ci"
+gh run download "${CI_RUN_ID}" --name apk-sha256 --dir "${OUT}/ci" \
+  || die "CI run ${CI_RUN_ID} has no apk-sha256 artifact, push a new commit if the run is over 90 days old"
 PKCS11_CFG="--name = OpenSC"$'\n'"library = ${PKCS11_LIB}"
 
 pkcs11_token_present() {
@@ -119,6 +123,12 @@ echo ">> Building ${VERSION_NAME} (code ${VERSION_CODE}) at ${HEAD_SHA:0:7} from
 UNSIGNED="app/build/outputs/apk/release/spectre-release-unsigned.apk"
 SIGNED="${OUT}/spectre-${TAG}.apk"
 [[ -f ${UNSIGNED} ]] || die "${UNSIGNED} missing, is archivesName still \"spectre\"?"
+MAPPING="${OUT}/spectre-${TAG}-mapping.txt.gz"
+gzip -9nc app/build/outputs/mapping/release/mapping.txt >"${MAPPING}"
+
+echo ">> Comparing with the APK that CI built"
+sha256sum --status -c <(echo "$(<"${OUT}/ci/apk.sha256")  ${UNSIGNED}") \
+  || die "this build differs from the one on CI, so F-Droid may not be able to reproduce it"
 "${BT}/zipalign" -c -P 16 4 "${UNSIGNED}" || die "unsigned APK is not aligned"
 
 IFS= read -rsp '>> Enter YubiKey PIN: ' YUBIKEY_PIN || die "no PIN entered"
@@ -167,7 +177,7 @@ PRERELEASE_FLAG=()
 gh release create "${TAG}" --target "${HEAD_SHA}" \
   --title "Spectre ${TAG}" \
   --notes-file "${NOTES}" --draft "${PRERELEASE_FLAG[@]}" \
-  "${SIGNED}"
+  "${SIGNED}" "${MAPPING}"
 
 echo
 echo "Done: draft ${TAG}"
