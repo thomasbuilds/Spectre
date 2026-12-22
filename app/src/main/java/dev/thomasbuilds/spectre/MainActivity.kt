@@ -49,9 +49,13 @@ private enum class Screen(
 class MainActivity : ComponentActivity() {
   private val app: SpectreApp get() = application as SpectreApp
   private val dashboardViewModel: DashboardViewModel by viewModels {
-    viewModelFactory { initializer { DashboardViewModel(app.monitor, app.settings, GattInspector(app), createSavedStateHandle()) } }
+    viewModelFactory {
+      initializer { DashboardViewModel(app.monitor, app.settingsRepository, GattInspector(app), createSavedStateHandle()) }
+    }
   }
-  private val settingsViewModel: SettingsViewModel by viewModels { viewModelFactory { initializer { SettingsViewModel(app.settings) } } }
+  private val settingsViewModel: SettingsViewModel by viewModels {
+    viewModelFactory { initializer { SettingsViewModel(app.settingsRepository) } }
+  }
   private val reconViewModel: ReconViewModel by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {

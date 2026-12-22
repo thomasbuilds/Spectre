@@ -12,10 +12,10 @@ class SpectreApp : Application() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
   val monitor by lazy { Monitor(this, scope) }
-  val settings by lazy { SettingsRepository(this) }
+  val settingsRepository by lazy { SettingsRepository(this) }
 
   override fun onCreate() {
     super.onCreate()
-    scope.launch { settings.applyStoredNightMode() }
+    scope.launch { settingsRepository.applyStoredNightMode() }
   }
 }
