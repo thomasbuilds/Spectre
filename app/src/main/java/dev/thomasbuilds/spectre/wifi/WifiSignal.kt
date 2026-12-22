@@ -6,9 +6,9 @@ import dev.thomasbuilds.spectre.core.Signal
 enum class WifiBand(
   val label: String
 ) {
-  GHZ_2_4("2.4G"),
-  GHZ_5("5.0G"),
-  GHZ_6("6.0G");
+  GHZ_2_4("2.4 GHz"),
+  GHZ_5("5.0 GHz"),
+  GHZ_6("6.0 GHz");
 
   companion object {
     fun of(frequencyMhz: Int): WifiBand =
