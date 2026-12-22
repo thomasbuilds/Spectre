@@ -173,6 +173,10 @@ private val GLOSSARY =
           "GATT",
           "Generic Attribute Profile, the tree of services and characteristics on a device. Inspecting it connects and reads the readable values without writing anything; values Android withholds from apps show Restricted by Android."
         ),
+        GlossaryTerm(
+          "GATT values",
+          "Decoded after an = sign where Spectre knows the format. Text in quotes is a guess. The raw bytes always follow in hex, as in 0x 4d 31."
+        ),
         GlossaryTerm("Characteristic properties", "What a value supports: read, write, notify, indicate, and so on.")
       ),
     "GNSS" to

@@ -26,7 +26,7 @@ sealed interface GattReading {
   ) : GattReading
 
   data class Value(
-    val text: String,
+    val text: String?,
     val hex: String
   ) : GattReading
 }

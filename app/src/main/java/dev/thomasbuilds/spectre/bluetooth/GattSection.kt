@@ -99,14 +99,16 @@ private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
     Text(characteristic.name ?: shortUuid(characteristic.uuid), style = MaterialTheme.typography.bodySmall)
     val reading = characteristic.reading
     if (reading is GattReading.Value) {
-      Text(
-        "= ${reading.text}",
-        Modifier.padding(start = 8.dp),
-        color = MaterialTheme.colorScheme.primary,
-        fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.bodyMedium
-      )
-      if (reading.showsHex) SmallText(reading.hex, Modifier.padding(start = 8.dp), fontFamily = FontFamily.Monospace)
+      if (reading.text != null) {
+        Text(
+          "= ${reading.text}",
+          Modifier.padding(start = 8.dp),
+          color = MaterialTheme.colorScheme.primary,
+          fontFamily = FontFamily.Monospace,
+          style = MaterialTheme.typography.bodyMedium
+        )
+      }
+      if (reading.hex.isNotEmpty()) SmallText("0x ${reading.hex}", Modifier.padding(start = 8.dp), fontFamily = FontFamily.Monospace)
     } else if (reading != null) {
       SmallText(reading.description, Modifier.padding(start = 8.dp))
     }
@@ -132,14 +134,12 @@ private val GattInspection?.buttonLabel: String
       is GattInspection.Failed, null -> "Inspect GATT"
     }
 
-private val GattReading.Value.showsHex: Boolean get() = hex.isNotEmpty() && hex != text
-
 private val GattReading.description: String
   get() =
     when (this) {
       GattReading.Restricted -> "Restricted by Android"
       is GattReading.Failed -> "Read failed (status $status)"
-      is GattReading.Value -> if (showsHex) "$text [$hex]" else text
+      is GattReading.Value -> listOfNotNull(text, if (hex.isEmpty()) null else "[0x $hex]").joinToString(" ")
     }
 
 private val GattCharacteristic.propertyLabels: String get() = properties.joinToString(",") { it.label }
