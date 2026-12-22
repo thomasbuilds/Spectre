@@ -4,12 +4,10 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,19 +65,21 @@ internal fun SourceCards(
   openSource: Source?,
   onClick: (Source) -> Unit
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Source.entries.chunked(2).forEach { pair ->
-      Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        pair.forEach { source ->
-          SourceCard(
-            source = source,
-            summary = state.summary(source),
-            isOpen = openSource == source,
-            onClick = { onClick(source) },
-            modifier = Modifier.weight(1f).fillMaxHeight()
-          )
-        }
-      }
+  Grid(
+    config = {
+      // With a plain 1.fr, the longest word would make its column wider.
+      repeat(2) { column(minmax(0.dp, 1.fr)) }
+      gap(12.dp)
+    }
+  ) {
+    Source.entries.forEach { source ->
+      SourceCard(
+        source = source,
+        summary = state.summary(source),
+        isOpen = openSource == source,
+        onClick = { onClick(source) },
+        modifier = Modifier.fillMaxSize()
+      )
     }
   }
 }
