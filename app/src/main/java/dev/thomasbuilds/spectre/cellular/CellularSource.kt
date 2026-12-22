@@ -121,7 +121,7 @@ class CellularSource(
         signals.forEach { cells[it.key] = SeenCell(monitor.subId, it, now) }
         if (signals.any { it.role == CellRole.SERVING }) {
           // Modems sometimes list a serving cell without its strength. It keeps its last reading.
-          val listed = infos.filter { it.role() != CellRole.NEIGHBOR }.mapNotNullTo(HashSet()) { it.identityKey(monitor.subId) }
+          val listed = infos.servingKeys(monitor.subId)
           cells.values.removeIf { it.subId == monitor.subId && it.signal.role != CellRole.NEIGHBOR && it.signal.key !in listed }
         }
         publish()
