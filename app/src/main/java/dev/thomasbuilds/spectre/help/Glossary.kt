@@ -52,11 +52,11 @@ private val GLOSSARY =
       listOf(
         GlossaryTerm(
           "dBm",
-          "Decibel-milliwatts, a logarithmic measure of received power. Less negative is stronger: -40 dBm is far stronger than -90 dBm."
+          "Decibel-milliwatts, a logarithmic measure of power. Less negative is stronger, and every 10 dB is a factor of ten: -40 dBm is 100,000 times as strong as -90 dBm."
         ),
         GlossaryTerm(
           "RF exposure",
-          "An estimate of the total radio power reaching your phone right now, summed across cellular, Wi-Fi, and Bluetooth into one figure once all three are measuring. It is dominated by the strongest nearby emitters. Wi-Fi and Bluetooth values are the strength of received packets, not a time average."
+          "The cellular, Wi-Fi, and Bluetooth signals your phone can identify, added into one figure once all three are measuring. The strongest few dominate it. It is a signal level, not a dose or a safety reading: packets count at full strength although they are on the air a few percent of the time or less, and your own phone's transmissions, usually the largest source, aren't included."
         )
       ),
     "Cellular" to
