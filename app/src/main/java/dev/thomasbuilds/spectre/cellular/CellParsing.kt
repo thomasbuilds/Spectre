@@ -14,6 +14,7 @@ import android.telephony.SignalStrength
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
+private const val RSRP_CEILING_DBM = -44
 private const val NR_SS_RSRP_TO_CARRIER_DB = 30
 private const val WCDMA_RSCP_TO_CARRIER_DB = 10
 private const val WCDMA_EC_NO_FLOOR_DB = -24
@@ -32,6 +33,9 @@ private val LTE_TA_RANGE = 1..1281
 // Qualcomm modems count the round trip in microseconds, the others in the 0.52 µs steps of TS 36.213.
 private val LTE_TA_STEP_M = if (Build.SOC_MANUFACTURER in setOf("QTI", "Qualcomm")) 149.9 else 78.07
 
+// Without a value, some Samsung phones report 0 and MediaTek modems the highest LTE cell ID.
+private val UNKNOWN_NCIS = setOf(CellInfo.UNAVAILABLE_LONG, 0L, 268_435_455L)
+
 /** What a subscription knows about its cells besides their list. */
 internal class CellContext(
   val subId: Int,
@@ -40,7 +44,7 @@ internal class CellContext(
   signalStrength: SignalStrength?
 ) {
   val lteStrength: CellSignalStrengthLte? =
-    signalStrength?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.firstOrNull { it.rsrp.known() != null }
+    signalStrength?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.firstOrNull { it.rsrp.isMeasuredRsrp() }
 }
 
 internal fun CellInfo.identityKey(subId: Int): String? =
@@ -82,22 +86,21 @@ internal fun CellInfo.role(): CellRole =
 
 private fun CellInfoNr.nrReading(): CellReading? {
   val strength = cellSignalStrength as CellSignalStrengthNr
-  if (identity.isPlaceholder) return null
-  val ssRsrp = strength.ssRsrp.known() ?: return null
+  if (identity.isPlaceholder || !strength.ssRsrp.isMeasuredRsrp()) return null
   val arfcn = identity.nrarfcn.known()
   return CellReading(
     type = CellNetworkType.NR,
-    exposureDbm = ssRsrp + NR_SS_RSRP_TO_CARRIER_DB,
+    exposureDbm = strength.ssRsrp + NR_SS_RSRP_TO_CARRIER_DB,
     metrics =
       metricsOf(
-        CellMetric.SS_RSRP to ssRsrp,
+        CellMetric.SS_RSRP to strength.ssRsrp,
         CellMetric.SS_RSRQ to strength.ssRsrq.known(),
         CellMetric.SS_SINR to strength.ssSinr.known(),
-        CellMetric.CSI_RSRP to strength.csiRsrp.known()
+        CellMetric.CSI_RSRP to strength.csiRsrp.takeIf { it.isMeasuredRsrp() }
       ),
     mcc = identity.mccString,
     mnc = identity.mncString,
-    cellId = identity.nci.takeIf { it != CellInfo.UNAVAILABLE_LONG },
+    cellId = identity.nci.takeIf { it !in UNKNOWN_NCIS },
     physicalId = identity.pci.known(),
     areaCode = identity.tac.known(),
     arfcn = arfcn,
@@ -109,7 +112,7 @@ private fun CellInfoNr.nrReading(): CellReading? {
 private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?): CellReading? {
   val identity = cellIdentity
   val reported = cellSignalStrength
-  val strength = reported.takeIf { it.rsrp.known() != null } ?: connectionStrength ?: return null
+  val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
   val arfcn = identity.earfcn.known()
   val bandwidthKhz = identity.bandwidth.known()?.takeIf { it > 0 }
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
@@ -199,6 +202,9 @@ private fun metricsOf(vararg metrics: Pair<CellMetric, Int?>): Map<CellMetric, I
   metrics.mapNotNull { (metric, value) -> value?.let { metric to it } }.toMap()
 
 private fun Int.known(): Int? = takeIf { it != CellInfo.UNAVAILABLE }
+
+// Modems fill unmeasured cells with the top of the reporting range, which is more than a receiver can take.
+private fun Int.isMeasuredRsrp(): Boolean = this < RSRP_CEILING_DBM
 
 private fun lteCarrierRssiDbm(
   rsrp: Int,
