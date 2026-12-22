@@ -32,9 +32,12 @@ import java.util.TreeMap
 
 private const val WARMUP_MS = 35_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
-private const val THROTTLED_SCAN_INTERVAL_MS = 120_000L / 4 + 1_000L
+private const val THROTTLING_WINDOW_MS = 120_000L
+private const val THROTTLED_SCAN_INTERVAL_MS = THROTTLING_WINDOW_MS / 4 + 1_000L
 private const val UNTHROTTLED_SCAN_INTERVAL_MS = 5_000L
-private const val STALE_AFTER_MISSED_SCANS = 3
+private const val PLATFORM_SCAN_TIMEOUT_MS = 15_000L
+private const val LONGEST_SCAN_GAP_MS = THROTTLING_WINDOW_MS + THROTTLED_SCAN_INTERVAL_MS + PLATFORM_SCAN_TIMEOUT_MS
+private const val MAX_MISSED_SCANS = 2
 private const val MAX_TRACKED_ACCESS_POINTS = 10_000
 private const val REDACTED_BSSID = "02:00:00:00:00:00"
 private val VALID_RSSI_DBM = -126..-1
@@ -70,43 +73,35 @@ class WifiSource(
 
   private class AccessPoint(
     val result: ScanResult,
-    val firstSeenMs: Long,
-    val lastSeenScan: Int
+    val firstSeenMs: Long
   ) {
     val capabilities = parseCapabilities(result.capabilities.orEmpty())
+    var isStale = false
   }
 
   private inner class History {
     val ranger = rtt?.let(::WifiRttRanger)
     private val accessPoints = LinkedHashMap<String, AccessPoint>()
-    private var currentScan = 0
 
-    fun restart() {
-      currentScan += STALE_AFTER_MISSED_SCANS
-    }
+    fun markAllStale() = accessPoints.values.forEach { it.isStale = true }
 
-    fun record(results: List<ScanResult>) {
-      currentScan++
-      val seenAtMs = SystemClock.elapsedRealtime()
-      results.forEach { store(it, seenAtMs) }
+    /** Access points age here and not by the clock, because only a finished scan shows which are gone. */
+    fun record(
+      results: List<ScanResult>,
+      freshSinceMs: Long
+    ) {
+      results.forEach { result ->
+        val firstSeenMs = accessPoints.remove(result.BSSID)?.firstSeenMs ?: result.seenAtMs
+        accessPoints[result.BSSID] = AccessPoint(result, firstSeenMs)
+      }
+      accessPoints.values.filter { it.result.seenAtMs < freshSinceMs }.forEach { it.isStale = true }
+      while (accessPoints.size > MAX_TRACKED_ACCESS_POINTS) accessPoints.remove(accessPoints.keys.first())
     }
 
     fun signals(connected: Map<String, Int?>): List<WifiSignal> = accessPoints.values.map { it.toSignal(connected) }
 
-    private fun store(
-      result: ScanResult,
-      seenAtMs: Long
-    ) {
-      val bssid = result.BSSID ?: return
-      if (result.level !in VALID_RSSI_DBM) return
-      val previous = accessPoints[bssid]
-      if (previous != null && result.timestamp > 0L && result.timestamp <= previous.result.timestamp) return
-      accessPoints.remove(bssid)
-      accessPoints[bssid] = AccessPoint(result, previous?.firstSeenMs ?: seenAtMs, currentScan)
-      while (accessPoints.size > MAX_TRACKED_ACCESS_POINTS) accessPoints.remove(accessPoints.keys.first())
-    }
-
     private fun AccessPoint.toSignal(connected: Map<String, Int?>): WifiSignal {
+      val isConnected = result.BSSID in connected
       val liveRssi = connected[result.BSSID]
       return WifiSignal(
         bssid = result.BSSID,
@@ -127,9 +122,9 @@ class WifiSource(
         managementFrameProtection = capabilities.managementFrameProtection,
         isFtmResponder = result.isFtmResponder,
         isPasspoint = result.isPasspointNetwork,
-        isConnected = result.BSSID in connected,
+        isConnected = isConnected,
         firstSeenMs = firstSeenMs,
-        isStale = currentScan - lastSeenScan >= STALE_AFTER_MISSED_SCANS
+        isStale = isStale && !isConnected
       )
     }
   }
@@ -142,17 +137,24 @@ class WifiSource(
     channelFlow {
       val executor = callbackExecutor()
       val ranger = history.ranger
+      var lastScanUptimeMs = SystemClock.uptimeMillis()
       var ranging: Job? = null
-      history.restart()
+
+      // What was heard before Wi-Fi or location was off only counts if Android still returns it.
+      history.markAllStale()
 
       fun publish() {
+        // Scans have stopped. Sleep doesn't count, because a sleeping phone can't scan.
+        if (SystemClock.uptimeMillis() - lastScanUptimeMs > LONGEST_SCAN_GAP_MS) history.markAllStale()
         val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
         trySend(SourceState(signals = signals, isThrottled = wifi.isScanThrottleEnabled))
       }
 
       fun ingest() {
-        val results = wifi.scanResults
-        history.record(results)
+        val freshSinceMs = SystemClock.elapsedRealtime() - MAX_MISSED_SCANS * wifi.scanIntervalMs - PLATFORM_SCAN_TIMEOUT_MS
+        // Android returns its last full scan, however old it is.
+        val results = wifi.scanResults.filter { it.BSSID != null && it.level in VALID_RSSI_DBM }
+        history.record(results, freshSinceMs)
         if (ranger != null && ranging?.isActive != true) {
           ranging =
             launch {
@@ -164,6 +166,7 @@ class WifiSource(
       val callback =
         object : WifiManager.ScanResultsCallback() {
           override fun onScanResultsAvailable() {
+            lastScanUptimeMs = SystemClock.uptimeMillis()
             ingest()
             publish()
           }
@@ -211,6 +214,8 @@ private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?>
   val connected = links.ifEmpty { listOfNotNull(info.bssid?.takeIf { it != REDACTED_BSSID }?.let { it to info.rssi.live() }) }
   return connected.toMap(TreeMap(String.CASE_INSENSITIVE_ORDER))
 }
+
+private val ScanResult.seenAtMs: Long get() = timestamp / 1_000
 
 private val ScanResult.widthMhz: Int
   get() =
