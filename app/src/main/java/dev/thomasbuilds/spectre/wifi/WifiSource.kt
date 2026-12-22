@@ -17,6 +17,7 @@ import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.smoothRssi
 import dev.thomasbuilds.spectre.core.statusFlow
+import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -189,23 +190,21 @@ class WifiSource(
             publish()
           }
         }
-      wifi.registerScanResultsCallback(executor, callback)
-      ingest()
-      publish()
-      launch {
-        while (true) {
-          @Suppress("DEPRECATION")
-          wifi.startScan()
-          delay(if (wifi.isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL_MS else UNTHROTTLED_SCAN_INTERVAL_MS)
+      try {
+        wifi.registerScanResultsCallback(executor, callback)
+        ingest()
+        launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
+        launch {
+          while (true) {
+            @Suppress("DEPRECATION")
+            wifi.startScan()
+            delay(if (wifi.isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL_MS else UNTHROTTLED_SCAN_INTERVAL_MS)
+          }
         }
+        awaitClose()
+      } finally {
+        wifi.unregisterScanResultsCallback(callback)
       }
-      launch {
-        while (true) {
-          delay(PUBLISH_INTERVAL_MS)
-          publish()
-        }
-      }
-      awaitClose { wifi.unregisterScanResultsCallback(callback) }
     }
 }
 
