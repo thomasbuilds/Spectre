@@ -40,6 +40,6 @@ data class WifiFilters(
     when (sort) {
       WifiSort.SIGNAL -> signals.sortedByDescending { it.rssi }
       WifiSort.NAME -> signals.sortedBy { (it.ssid ?: "Hidden").lowercase() }
-      WifiSort.DETECTION -> signals.sortedWith { a, b -> a.firstSeenMs.compareTo(b.firstSeenMs) }
+      WifiSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
     }
 }
