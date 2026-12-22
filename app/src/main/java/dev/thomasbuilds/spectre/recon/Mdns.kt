@@ -1,7 +1,9 @@
 package dev.thomasbuilds.spectre.recon
 
+import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import android.util.Log
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -41,10 +43,19 @@ data class MdnsService(
   val type: String
 )
 
-internal fun NsdManager.services(windowMs: Long): Flow<MdnsService> =
+/** Browses for every type once per [passMs], over and over. */
+internal fun Context.mdnsServices(passMs: Long): Flow<MdnsService> =
   channelFlow {
-    val batches = SERVICE_TYPES.chunked(MAX_CONCURRENT_BROWSES)
-    while (true) batches.forEach { batch -> withTimeoutOrNull(windowMs / batches.size) { browse(batch).collect { send(it) } } }
+    val nsd = checkNotNull(getSystemService(NsdManager::class.java))
+    // Android 12 and some Android 13 phones filter out mDNS answers unless the app holds this.
+    val multicastLock = getSystemService(WifiManager::class.java)?.createMulticastLock(TAG)
+    multicastLock?.acquire()
+    try {
+      val batches = SERVICE_TYPES.chunked(MAX_CONCURRENT_BROWSES)
+      while (true) batches.forEach { batch -> withTimeoutOrNull(passMs / batches.size) { nsd.browse(batch).collect { send(it) } } }
+    } finally {
+      multicastLock?.release()
+    }
   }
 
 private fun NsdManager.browse(types: List<String>): Flow<MdnsService> =

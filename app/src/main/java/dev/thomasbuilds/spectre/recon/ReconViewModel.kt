@@ -2,7 +2,6 @@ package dev.thomasbuilds.spectre.recon
 
 import android.app.Application
 import android.net.ConnectivityManager
-import android.net.nsd.NsdManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +21,7 @@ import kotlinx.coroutines.withContext
 import java.net.InetAddress
 
 private const val STOP_TIMEOUT_MS = 5_000L
-private const val MDNS_WINDOW_MS = 8_000L
+private const val MDNS_PASS_MS = 8_000L
 
 enum class ReconPhase { IDLE, SCANNING, FINISHED }
 
@@ -38,10 +37,9 @@ data class ReconState(
 }
 
 class ReconViewModel(
-  application: Application
+  private val application: Application
 ) : AndroidViewModel(application) {
   private val connectivity = checkNotNull(application.getSystemService(ConnectivityManager::class.java))
-  private val nsd = checkNotNull(application.getSystemService(NsdManager::class.java))
   private var scanJob: Job? = null
 
   val subnet: StateFlow<LocalSubnet?> =
@@ -102,9 +100,9 @@ class ReconViewModel(
   private suspend fun discover(target: LocalSubnet) =
     coroutineScope {
       val mdns =
-        launch { nsd.services(MDNS_WINDOW_MS).collect { service -> state.update { it.copy(services = it.services + service) } } }
+        launch { application.mdnsServices(MDNS_PASS_MS).collect { service -> state.update { it.copy(services = it.services + service) } } }
       coroutineScope {
-        launch { delay(MDNS_WINDOW_MS) }
+        launch { delay(MDNS_PASS_MS) }
         launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
         launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }
       }
