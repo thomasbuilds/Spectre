@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -35,6 +36,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,7 +79,7 @@ internal fun <T> SingleChoice(
   label: (T) -> String,
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier
-) = MultiChoice(options, setOf(selected), label = label, onToggle = onSelect, modifier = modifier)
+) = Chips(options, { it == selected }, label, onSelect, Role.RadioButton, modifier.selectableGroup())
 
 @Composable
 internal fun <T> MultiChoice(
@@ -85,6 +88,16 @@ internal fun <T> MultiChoice(
   label: (T) -> String,
   onToggle: (T) -> Unit,
   modifier: Modifier = Modifier
+) = Chips(options, { it in selected }, label, onToggle, Role.Checkbox, modifier)
+
+@Composable
+private fun <T> Chips(
+  options: List<T>,
+  isSelected: (T) -> Boolean,
+  label: (T) -> String,
+  onClick: (T) -> Unit,
+  role: Role,
+  modifier: Modifier
 ) {
   val scheme = MaterialTheme.colorScheme
   val chipColors =
@@ -96,13 +109,14 @@ internal fun <T> MultiChoice(
     )
   FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     options.forEach { option ->
-      val isSelected = option in selected
+      val selected = isSelected(option)
       FilterChip(
-        selected = isSelected,
-        onClick = { onToggle(option) },
+        selected = selected,
+        onClick = { onClick(option) },
         label = { Text(label(option)) },
+        modifier = Modifier.semantics { this.role = role },
         colors = chipColors,
-        border = BorderStroke(Dp.Hairline, if (isSelected) scheme.primary else scheme.outlineVariant)
+        border = BorderStroke(Dp.Hairline, if (selected) scheme.primary else scheme.outlineVariant)
       )
     }
   }
