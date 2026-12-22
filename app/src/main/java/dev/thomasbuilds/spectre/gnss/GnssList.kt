@@ -17,11 +17,13 @@ internal fun gnssRows(signals: List<GnssSignal>): ListRows<GnssSignal> = ListRow
 
 internal fun LazyListScope.gnssList(
   rows: ListRows<GnssSignal>,
+  ready: Boolean,
   expandedKey: String?,
   onToggle: (String) -> Unit
 ) = signalList(
   title = "GNSS Satellites",
   rows = rows,
+  ready = ready,
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { GnssHeader(it) },

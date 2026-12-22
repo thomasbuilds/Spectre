@@ -31,6 +31,7 @@ private val BOTTOM_CORNERS = RoundedCornerShape(bottomStart = 14.dp, bottomEnd =
 internal fun <T : Signal> LazyListScope.signalList(
   title: String,
   rows: ListRows<T>,
+  ready: Boolean,
   expandedKey: String?,
   onToggle: (String) -> Unit,
   header: @Composable (T) -> Unit,
@@ -79,7 +80,11 @@ internal fun <T : Signal> LazyListScope.signalList(
   if (rows.signals.isEmpty()) {
     item(key = "list-empty", contentType = "listEmpty") {
       Text(
-        if (rows.detected == 0) "Nothing detected" else filteredEmptyText,
+        when {
+          rows.detected > 0 -> filteredEmptyText
+          ready -> "Nothing detected"
+          else -> "Measuring…"
+        },
         Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface, BOTTOM_CORNERS)

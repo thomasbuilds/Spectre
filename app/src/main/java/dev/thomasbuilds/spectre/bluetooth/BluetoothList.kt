@@ -31,6 +31,7 @@ internal fun bluetoothRows(
 
 internal fun LazyListScope.bluetoothList(
   rows: ListRows<BluetoothSignal>,
+  ready: Boolean,
   filters: BluetoothFilters,
   expandedKey: String?,
   onToggle: (String) -> Unit,
@@ -40,6 +41,7 @@ internal fun LazyListScope.bluetoothList(
 ) = signalList(
   title = "Bluetooth Devices",
   rows = rows,
+  ready = ready,
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { BluetoothHeader(it) },

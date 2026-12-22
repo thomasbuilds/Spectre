@@ -20,6 +20,7 @@ internal fun cellularRows(signals: List<CellSignal>): ListRows<CellSignal> =
 
 internal fun LazyListScope.cellularList(
   rows: ListRows<CellSignal>,
+  ready: Boolean,
   expandedKey: String?,
   onToggle: (String) -> Unit,
   modemLabel: String?,
@@ -27,6 +28,7 @@ internal fun LazyListScope.cellularList(
 ) = signalList(
   title = "Cellular Towers",
   rows = rows,
+  ready = ready,
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { CellHeader(it) },

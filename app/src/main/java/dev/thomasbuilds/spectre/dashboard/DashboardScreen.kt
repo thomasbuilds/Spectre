@@ -148,6 +148,7 @@ fun DashboardScreen(
         is OpenList.Cellular -> {
           cellularList(
             list.rows,
+            state.cellular.ready,
             expandedKey,
             onToggle = viewModel::toggleRow,
             modemLabel = state.cellular.label,
@@ -158,6 +159,7 @@ fun DashboardScreen(
         is OpenList.Wifi -> {
           wifiList(
             list.rows,
+            state.wifi.ready,
             wifiFilters,
             state.wifi.isThrottled,
             expandedKey,
@@ -171,6 +173,7 @@ fun DashboardScreen(
         is OpenList.Bluetooth -> {
           bluetoothList(
             list.rows,
+            state.bluetooth.ready,
             bluetoothFilters,
             expandedKey,
             onToggle = viewModel::toggleRow,
@@ -181,7 +184,7 @@ fun DashboardScreen(
         }
 
         is OpenList.Gnss -> {
-          gnssList(list.rows, expandedKey, onToggle = viewModel::toggleRow)
+          gnssList(list.rows, state.gnss.ready, expandedKey, onToggle = viewModel::toggleRow)
         }
 
         null -> {}

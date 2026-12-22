@@ -35,6 +35,7 @@ internal fun wifiRows(
 
 internal fun LazyListScope.wifiList(
   rows: ListRows<WifiSignal>,
+  ready: Boolean,
   filters: WifiFilters,
   throttled: Boolean,
   expandedKey: String?,
@@ -45,6 +46,7 @@ internal fun LazyListScope.wifiList(
 ) = signalList(
   title = "Wi-Fi Access Points",
   rows = rows,
+  ready = ready,
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { WifiHeader(it) },
