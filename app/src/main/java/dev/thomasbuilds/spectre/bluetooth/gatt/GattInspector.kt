@@ -37,6 +37,16 @@ private val RESTRICTED_SERVICES_SINCE_TIRAMISU =
     UUID.fromString("109b862f-50e3-45cc-8ea1-ac62de4846d1") +
     UUID.fromString("7905f431-b5ce-4e99-a40f-4b1e122d00d0")
 
+private sealed interface ConnectResult {
+  class Connected(
+    val gatt: BluetoothGatt
+  ) : ConnectResult
+
+  class Failed(
+    val reason: String
+  ) : ConnectResult
+}
+
 private sealed interface GattEvent {
   class Connection(
     val status: Int,
@@ -78,59 +88,64 @@ class GattInspector(
   ) {
     private var gatt: BluetoothGatt? = null
 
-    @SuppressLint("MissingPermission")
     suspend fun execute(progress: suspend (GattInspection) -> Unit): GattInspection {
       if (!context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
         return GattInspection.Failed("Nearby devices permission is not granted")
       }
       progress(GattInspection.Connecting)
-      val connection =
-        withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connect() }
-          ?: return GattInspection.Failed(if (gatt == null) "Bluetooth is off" else "Connect timed out")
-      val link = gatt
-      if (!connection.connected || link == null) return GattInspection.Failed("Disconnected (status ${connection.status})")
+      val link =
+        when (val result = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connect() }) {
+          is ConnectResult.Connected -> result.gatt
+          is ConnectResult.Failed -> return GattInspection.Failed(result.reason)
+          null -> return GattInspection.Failed("Connect timed out")
+        }
       progress(GattInspection.Discovering)
-      val started = link.discoverServices()
-      val discovery =
-        withTimeoutOrNull(if (started) RESPONSE_WATCHDOG_MS else LINK_LOSS_GRACE_MS) {
-          events.next<GattEvent> {
-            it is GattEvent.Discovered || it.isLinkLoss
-          }
-        }
-      return when {
-        discovery == null -> {
-          GattInspection.Failed(if (started) "No answer from the device" else "Service discovery could not start")
-        }
-
-        discovery is GattEvent.Connection -> {
-          GattInspection.Failed("Disconnected (status ${discovery.status})")
-        }
-
-        discovery is GattEvent.Discovered && discovery.status != BluetoothGatt.GATT_SUCCESS -> {
-          GattInspection.Failed("Service discovery failed (status ${discovery.status})")
-        }
-
-        else -> {
-          link.readAll { done, total -> progress(GattInspection.Reading(done, total)) }
-        }
-      }
+      val failure = link.discover()
+      if (failure != null) return GattInspection.Failed(failure)
+      return link.readAll { done, total -> progress(GattInspection.Reading(done, total)) }
     }
 
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
-    private suspend fun connect(): GattEvent.Connection? {
+    private suspend fun connect(): ConnectResult {
       var attempt = 1
       while (true) {
         gatt?.close()
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)
-        callback.current = gatt ?: return null
+        val link = gatt ?: return ConnectResult.Failed("Bluetooth is off")
+        callback.current = link
         val outcome = events.next<GattEvent.Connection>()
-        if (outcome.connected || outcome.status == BluetoothGatt.GATT_SUCCESS || attempt == CONNECT_ATTEMPTS) return outcome
+        if (outcome.connected) return ConnectResult.Connected(link)
+        if (outcome.status == BluetoothGatt.GATT_SUCCESS || attempt == CONNECT_ATTEMPTS) {
+          return ConnectResult.Failed("Disconnected (status ${outcome.status})")
+        }
         attempt++
         callback.current = null
         delay(CONNECT_RETRY_DELAY_MS)
       }
     }
+
+    /** Returns what went wrong, if anything. */
+    @SuppressLint("MissingPermission")
+    private suspend fun BluetoothGatt.discover(): String? {
+      val started = discoverServices()
+      return when (val reply = awaitReply(started) { it is GattEvent.Discovered }) {
+        is GattEvent.Discovered if reply.status == BluetoothGatt.GATT_SUCCESS -> null
+        is GattEvent.Discovered -> "Service discovery failed (status ${reply.status})"
+        is GattEvent.Connection -> "Disconnected (status ${reply.status})"
+        null if !started -> "Service discovery could not start"
+        else -> "No answer from the device"
+      }
+    }
+
+    /** Null if nothing comes. A request that didn't start gets no reply, but the loss of the link can still explain why. */
+    private suspend fun awaitReply(
+      started: Boolean,
+      isReply: (GattEvent) -> Boolean
+    ): GattEvent? =
+      withTimeoutOrNull(if (started) RESPONSE_WATCHDOG_MS else LINK_LOSS_GRACE_MS) {
+        events.next<GattEvent> { isReply(it) || it.isLinkLoss }
+      }
 
     private suspend fun BluetoothGatt.readAll(onProgress: suspend (done: Int, total: Int) -> Unit): GattInspection.Done {
       val readable = services.flatMap { service -> service.characteristics.filter { it.isReadable && !it.isRestricted(service) } }
@@ -143,15 +158,10 @@ class GattInspector(
           } catch (_: SecurityException) {
             false
           }
-        val event =
-          withTimeoutOrNull(if (started) RESPONSE_WATCHDOG_MS else LINK_LOSS_GRACE_MS) {
-            events.next<GattEvent> {
-              (it is GattEvent.Read && it.characteristic === characteristic) || it.isLinkLoss
-            }
-          }
-        when (event) {
-          is GattEvent.Read -> readings[characteristic] = event.toReading()
-          is GattEvent.Connection -> return done(readings, "Connection lost (status ${event.status})")
+        // By identity, because a device can have several characteristics with the same UUID.
+        when (val reply = awaitReply(started) { it is GattEvent.Read && it.characteristic === characteristic }) {
+          is GattEvent.Read -> readings[characteristic] = reply.toReading()
+          is GattEvent.Connection -> return done(readings, "Connection lost (status ${reply.status})")
           null if !started -> return done(readings, "Android refused to read ${shortUuid(characteristic.uuid)}")
           else -> return done(readings, "No answer from the device")
         }
