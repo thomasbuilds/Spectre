@@ -61,7 +61,7 @@ internal fun Context.mdnsServices(passMs: Long): Flow<MdnsService> =
 private fun NsdManager.browse(types: List<String>): Flow<MdnsService> =
   callbackFlow {
     val listeners =
-      types.map { type ->
+      types.associateWith {
         object : NsdManager.DiscoveryListener {
           override fun onServiceFound(info: NsdServiceInfo) {
             trySend(MdnsService(info.serviceName, info.serviceType.removeSuffix(".")))
@@ -84,9 +84,14 @@ private fun NsdManager.browse(types: List<String>): Flow<MdnsService> =
           override fun onDiscoveryStopped(serviceType: String) = Unit
 
           override fun onServiceLost(info: NsdServiceInfo) = Unit
-        }.also { discoverServices(type, NsdManager.PROTOCOL_DNS_SD, it) }
+        }
       }
-    awaitClose { listeners.forEach(::stopBrowsing) }
+    try {
+      listeners.forEach { (type, listener) -> discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) }
+      awaitClose()
+    } finally {
+      listeners.values.forEach(::stopBrowsing)
+    }
   }.buffer(Channel.UNLIMITED)
 
 private fun NsdManager.stopBrowsing(listener: NsdManager.DiscoveryListener) {
