@@ -2,9 +2,7 @@ package dev.thomasbuilds.spectre.recon
 
 import android.Manifest
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -34,13 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
+import dev.thomasbuilds.spectre.ui.list.ExpandableRow
 
 private const val HELP =
   "Scans the local network you're connected to and lists the devices it finds, with the open ports and services on each. It combines direct port probing with mDNS and UPnP discovery, so it also catches devices that announce themselves, such as AirPlay, Chromecast, printers, and media servers."
@@ -183,59 +181,71 @@ private fun HostRow(
   onClick: () -> Unit
 ) {
   ReconCard(10.dp, Modifier.padding(vertical = 4.dp)) {
-    Column(
-      Modifier
-        .fillMaxWidth()
-        .clickable(onClickLabel = if (expanded) "Collapse" else "Expand", onClick = onClick)
-        .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-        .padding(horizontal = 12.dp, vertical = 10.dp)
+    ExpandableRow(
+      expanded = expanded,
+      onToggle = onClick,
+      header = { HostHeader(host, address) },
+      horizontalPadding = 12.dp,
+      verticalPadding = 10.dp
     ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text(address, fontFamily = FontFamily.Monospace)
-          host.hostname?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-          }
+      HostDetails(host)
+    }
+  }
+}
+
+@Composable
+private fun HostHeader(
+  host: HostInfo,
+  address: String
+) {
+  Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Column(Modifier.weight(1f)) {
+        Text(address, fontFamily = FontFamily.Monospace)
+        host.hostname?.let {
+          Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(
-          if (host.ports.isEmpty()) "UPnP only" else "${host.ports.size} open",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.primary
-        )
       }
-      host.upnp?.server?.takeIf { it.isNotBlank() }?.let {
-        Text(
-          "UPnP · $it",
-          Modifier.padding(top = 4.dp),
-          color = MaterialTheme.colorScheme.primary,
-          style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-        )
-      }
-      AnimatedVisibility(visible = expanded) {
-        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          host.upnp?.location?.let {
-            Text(
-              "Device XML: $it",
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-            )
-          }
-          host.ports.forEach { port ->
-            Column(Modifier.fillMaxWidth()) {
-              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${port.service.port}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                Text(port.service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              }
-              port.banner?.let {
-                Text(
-                  it,
-                  Modifier.padding(start = 12.dp, top = 1.dp),
-                  color = MaterialTheme.colorScheme.primary,
-                  style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                )
-              }
-            }
-          }
+      Text(
+        if (host.ports.isEmpty()) "UPnP only" else "${host.ports.size} open",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary
+      )
+    }
+    host.upnp?.server?.takeIf { it.isNotBlank() }?.let {
+      Text(
+        "UPnP · $it",
+        Modifier.padding(top = 4.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+      )
+    }
+  }
+}
+
+@Composable
+private fun HostDetails(host: HostInfo) {
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    host.upnp?.location?.let {
+      Text(
+        "Device XML: $it",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+      )
+    }
+    host.ports.forEach { port ->
+      Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+          Text("${port.service.port}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+          Text(port.service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        port.banner?.let {
+          Text(
+            it,
+            Modifier.padding(start = 12.dp, top = 1.dp),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+          )
         }
       }
     }

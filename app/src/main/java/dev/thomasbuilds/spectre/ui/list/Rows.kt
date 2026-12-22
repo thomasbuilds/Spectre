@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -23,10 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.thomasbuilds.spectre.ui.theme.ExposureGreen
@@ -59,7 +62,7 @@ internal fun Tag(
   Text(
     text,
     modifier
-      .then(if (onClick == null) Modifier else Modifier.clip(shape).clickable(onClick = onClick))
+      .then(if (onClick == null) Modifier else Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick))
       .then(decoration)
       .padding(horizontal = if (tone == TagTone.BADGE) 6.dp else 10.dp, vertical = 2.dp),
     color =
@@ -84,7 +87,7 @@ private fun LabeledValue(
   value: String,
   modifier: Modifier = Modifier
 ) {
-  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+  Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
     Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
   }
@@ -100,7 +103,7 @@ internal fun DetailTable(
     Column(
       modifier
         .fillMaxWidth()
-        .padding(top = 8.dp, bottom = 4.dp)
+        .padding(vertical = 4.dp)
         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
         .padding(horizontal = 12.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -142,24 +145,22 @@ internal fun ExpandableRow(
   header: @Composable () -> Unit,
   modifier: Modifier = Modifier,
   dimmed: Boolean = false,
+  horizontalPadding: Dp = 16.dp,
+  verticalPadding: Dp = 6.dp,
   details: @Composable ColumnScope.() -> Unit
 ) {
   val expansion = if (expanded) "Expanded" else "Collapsed"
-  Column(
-    modifier
-      .fillMaxWidth()
-      .alpha(if (dimmed) DIMMED_ALPHA else 1f)
-      .clickable(
-        interactionSource = null,
-        indication = null,
-        onClickLabel = if (expanded) "Collapse" else "Expand",
-        onClick = onToggle
-      ).semantics { stateDescription = if (dimmed) "$expansion, no longer detected" else expansion }
-      .padding(vertical = 6.dp)
-  ) {
-    header()
+  Column(modifier.fillMaxWidth().alpha(if (dimmed) DIMMED_ALPHA else 1f)) {
+    Box(
+      Modifier
+        .clickable(onClickLabel = if (expanded) "Collapse" else "Expand", onClick = onToggle)
+        .semantics { stateDescription = if (dimmed) "$expansion, no longer detected" else expansion }
+        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+    ) {
+      header()
+    }
     AnimatedVisibility(visible = expanded) {
-      Column(content = details)
+      Column(Modifier.padding(start = horizontalPadding, end = horizontalPadding, bottom = verticalPadding), content = details)
     }
   }
 }

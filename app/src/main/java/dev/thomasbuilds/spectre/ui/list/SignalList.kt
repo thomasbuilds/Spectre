@@ -95,7 +95,7 @@ internal fun <T : Signal> LazyListScope.signalList(
       expanded = expandedKey == row.key,
       onToggle = { onToggle(row.key) },
       header = { header(row) },
-      modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
+      modifier = Modifier.background(MaterialTheme.colorScheme.surface),
       dimmed = row.isStale || row.key in rows.departed,
       details = { details(row) }
     )
