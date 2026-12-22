@@ -15,4 +15,4 @@ Features:
 
 Spectre requests location and other permissions only because Android requires them to read these signals, connect to the devices you inspect, scan your local network, and show the monitoring notification.
 Everything runs on-device, with no ads, trackers, analytics, or Google Play Services.
-Network access is used only to probe devices on your own local network.
+Network access is used only to probe devices on your own local network and to look up their names on your DNS server, which may be outside it.
