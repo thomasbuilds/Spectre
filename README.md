@@ -38,6 +38,8 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 
 **Wi-Fi scan throttling.** Android lets each foreground app, including one running a foreground service like Spectre's monitor, start four Wi-Fi scans every two minutes. Spectre paces itself to one scan every 31 seconds while throttling is on, and one every 5 seconds once it is disabled in Developer options. It also consumes the results of system-initiated scans, so the list keeps updating even when its own scans are throttled.
 
+**Only advertising Bluetooth devices are visible.** The scan hears Bluetooth LE advertisements and nothing else. Earbuds, watches, and other accessories often stop advertising while they are connected, and Bluetooth Classic is never heard, so the devices you are using can be missing from the list and from the total.
+
 **Distance is not handed to you.** Android gives no distance to most emitters. Spectre uses true ranging where it exists (Wi-Fi FTM, timing advance on the serving cell) and a path-loss model for other Wi-Fi and Bluetooth signals, calibrated for Bluetooth from the iBeacon measured power or the advertised TX power when a device sends one. Model estimates are only rough, and Wi-Fi and Bluetooth distances read Pending until enough samples arrive.
 
 **GNSS details depend on the chip.** Range rate is the chip's Doppler measurement minus the drift of the phone's own clock, usually good to 1 or 2 m/s. Android does not require it for SBAS satellites, so those usually show Not measured. Some phones never report whether they hold ephemeris or almanac data, even for satellites in the fix.

@@ -142,7 +142,7 @@ private val GLOSSARY =
       listOf(
         GlossaryTerm(
           "MAC",
-          "The device's Bluetooth address. Phones and wearables usually use a private one that changes every 15 minutes or less for privacy."
+          "The device's Bluetooth address. Phones and wearables usually use private ones that change every 15 minutes or less, sometimes several at once, so one device can be counted more than once."
         ),
         GlossaryTerm(
           "Vendor",
