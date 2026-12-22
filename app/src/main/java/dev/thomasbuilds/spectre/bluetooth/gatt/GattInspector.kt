@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
@@ -57,6 +58,7 @@ class GattInspector(
   private val context: Context
 ) {
   private val handler = Handler(Looper.getMainLooper())
+  private val uuids = GattUuidLookup(context)
 
   fun inspect(device: BluetoothDevice): Flow<GattInspection> =
     channelFlow {
@@ -157,10 +159,12 @@ class GattInspector(
       return done(readings, null)
     }
 
-    private fun BluetoothGatt.done(
+    private suspend fun BluetoothGatt.done(
       readings: Map<BluetoothGattCharacteristic, GattReading>,
       note: String?
-    ): GattInspection.Done = GattInspection.Done(services.map { it.toService(readings) }, note)
+    ): GattInspection.Done =
+      // Looking up the first name reads the whole list from the APK.
+      withContext(Dispatchers.IO) { GattInspection.Done(services.map { it.toService(readings) }, note) }
 
     @SuppressLint("MissingPermission")
     fun close() {
@@ -172,6 +176,21 @@ class GattInspector(
       events.close()
     }
   }
+
+  private fun BluetoothGattService.toService(readings: Map<BluetoothGattCharacteristic, GattReading>): GattService =
+    GattService(
+      uuid = uuid.toString(),
+      name = uuids.name(uuid.toString()),
+      characteristics =
+        characteristics.map { characteristic ->
+          GattCharacteristic(
+            uuid = characteristic.uuid.toString(),
+            name = uuids.name(characteristic.uuid.toString()),
+            properties = GattProperty.entries.filterTo(LinkedHashSet()) { characteristic.properties and it.mask != 0 },
+            reading = if (characteristic.isRestricted(this)) GattReading.Restricted else readings[characteristic]
+          )
+        }
+    )
 
   private class EventCallback(
     private val events: SendChannel<GattEvent>
@@ -234,18 +253,3 @@ private fun GattEvent.Read.toReading(): GattReading =
   } else {
     GattReading.Failed(status)
   }
-
-private fun BluetoothGattService.toService(readings: Map<BluetoothGattCharacteristic, GattReading>): GattService =
-  GattService(
-    uuid = uuid.toString(),
-    name = gattServiceName(uuid.toString()),
-    characteristics =
-      characteristics.map { characteristic ->
-        GattCharacteristic(
-          uuid = characteristic.uuid.toString(),
-          name = gattCharacteristicName(characteristic.uuid.toString()),
-          properties = GattProperty.entries.filterTo(LinkedHashSet()) { characteristic.properties and it.mask != 0 },
-          reading = if (characteristic.isRestricted(this)) GattReading.Restricted else readings[characteristic]
-        )
-      }
-  )
