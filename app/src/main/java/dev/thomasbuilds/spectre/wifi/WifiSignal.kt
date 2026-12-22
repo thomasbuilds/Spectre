@@ -1,7 +1,6 @@
 package dev.thomasbuilds.spectre.wifi
 
 import androidx.compose.runtime.Immutable
-import dev.thomasbuilds.spectre.core.dbmToMw
 
 enum class WifiBand(
   val label: String
@@ -66,9 +65,3 @@ data class WifiSignal(
   val firstSeenMs: Long,
   val isStale: Boolean
 )
-
-internal fun List<WifiSignal>.receivedPowerMw(): Double =
-  filterNot { it.isStale }
-    .groupBy { it.frequencyMhz }
-    .values
-    .sumOf { channel -> dbmToMw(channel.maxOf { it.rssi }) }

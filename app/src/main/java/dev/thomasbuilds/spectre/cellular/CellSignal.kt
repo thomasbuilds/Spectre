@@ -1,7 +1,6 @@
 package dev.thomasbuilds.spectre.cellular
 
 import androidx.compose.runtime.Immutable
-import dev.thomasbuilds.spectre.core.dbmToMw
 
 enum class CellNetworkType(
   val generation: String
@@ -39,6 +38,3 @@ data class CellSignal(
   val timingAdvance: Int?,
   val metrics: Map<CellMetric, Int>
 )
-
-internal fun List<CellSignal>.receivedPowerMw(): Double =
-  groupBy { it.channelKey ?: it.key }.values.sumOf { cells -> dbmToMw(cells.maxOf { it.exposureDbm }) }

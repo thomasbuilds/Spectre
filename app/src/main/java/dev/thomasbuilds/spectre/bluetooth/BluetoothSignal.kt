@@ -2,7 +2,6 @@ package dev.thomasbuilds.spectre.bluetooth
 
 import android.bluetooth.BluetoothDevice
 import androidx.compose.runtime.Immutable
-import dev.thomasbuilds.spectre.core.dbmToMw
 
 enum class BleAddressType(
   val label: String
@@ -65,5 +64,3 @@ data class BluetoothSignal(
 
   val everConnectable: Boolean get() = isConnectable || alternatesConnectable
 }
-
-internal fun List<BluetoothSignal>.receivedPowerMw(): Double = filterNot { it.isStale }.sumOf { dbmToMw(it.rssi) }
