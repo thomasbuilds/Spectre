@@ -35,7 +35,6 @@ class GnssSource(
 ) {
   private val locationManager = checkNotNull(context.getSystemService(LocationManager::class.java))
   private val lane = Dispatchers.IO.limitedParallelism(1)
-  private val rangeRates by lazy { RangeRates().takeIf { locationManager.gnssCapabilities.hasMeasurements() } }
 
   fun states(): Flow<SourceState<GnssSignal>> =
     context
@@ -50,6 +49,7 @@ class GnssSource(
   private fun session(): Flow<SourceState<GnssSignal>> =
     channelFlow {
       val executor = callbackExecutor()
+      val rangeRates = RangeRates().takeIf { locationManager.gnssCapabilities.hasMeasurements() }
       var satellites = emptyList<GnssSignal>()
       var lastEpochMs = 0L
 
@@ -61,7 +61,7 @@ class GnssSource(
       val statusCallback =
         object : GnssStatus.Callback() {
           override fun onSatelliteStatusChanged(status: GnssStatus) {
-            satellites = status.toSignals()
+            satellites = status.toSignals(rangeRates)
             lastEpochMs = SystemClock.elapsedRealtime()
             publish()
           }
@@ -118,7 +118,7 @@ class GnssSource(
     ): Float? = readings[id]?.takeIf { (_, at) -> now - at <= RANGE_RATE_MAX_AGE_MS }?.first
   }
 
-  private fun GnssStatus.toSignals(): List<GnssSignal> {
+  private fun GnssStatus.toSignals(rangeRates: RangeRates?): List<GnssSignal> {
     val now = SystemClock.elapsedRealtime()
     return (0..<satelliteCount)
       .filter { getCn0DbHz(it) > 0f || usedInFix(it) }
