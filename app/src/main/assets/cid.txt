@@ -3482,7 +3482,7 @@
 0E93	MIV Electronics
 0E94	Tactrix
 0E95	Viaanix
-0E96	Skeed
+0E96	SCSK
 0E97	kokoromil
 0E98	Chromatic
 0E99	Medibound
@@ -4047,7 +4047,7 @@
 1130	Pi Variables
 1131	Chirp Innovation
 1132	Nicrew Technology
-1133	THE KEEON
+1133	THEKEEON
 1134	Barksdale
 1135	Shenzhen GetD Technology
 1136	Loop
@@ -4058,3 +4058,30 @@
 113B	ONiO
 113C	Soti
 113D	Venndelta
+113E	Westinghouse Air Brake Technologies
+113F	Dreamarea
+1140	WEGZWEI
+1141	AXsensor
+1142	Eight Sleep
+1143	Shenzhen HJT Electronics
+1144	Genxunited Holdings
+1145	Hon Hai Precision Ind.
+1146	Murray Blair
+1147	Nestle Purina Petcare
+1148	Revelyst
+1149	Itoki
+114A	ASIMUT SOFTWARE
+114B	Triciti Coverage
+114C	Acin Instrumenten
+114D	LightingSoft
+114E	AutoStoa
+114F	Electronic Silk Road (Shenzhen) Tech
+1150	Kaz USA
+1151	MEIKO Maschinenbau
+1152	Limited Liability Company “Sfera Telematics”
+1153	Humax
+1154	Shenzhen Jusi Artificial Intelligence Technology
+1155	Atlas Technologies
+1156	Dongguan Edifier Esports Technology
+1157	Springs Window Fashions
+1158	Rosenberger Hochfrequenztechnik

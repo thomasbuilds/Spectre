@@ -1,8 +1,6 @@
 package dev.thomasbuilds.spectre.ui.list
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,21 +8,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.ui.kit.SectionHeader
 import dev.thomasbuilds.spectre.ui.kit.SingleChoice
@@ -51,25 +56,18 @@ internal fun TextFilterSection(
   val typography = MaterialTheme.typography
   FilterSection(title, Icons.Rounded.FilterAlt) {
     SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
-    Box(
-      Modifier
-        .fillMaxWidth()
-        .border(1.dp, colors.outline, RoundedCornerShape(10.dp))
-        .padding(horizontal = 14.dp, vertical = 12.dp)
-    ) {
-      BasicTextField(
-        value = filter.text,
-        onValueChange = { onFilterChange(filter.copy(text = it)) },
-        modifier = Modifier.fillMaxWidth(),
-        textStyle = typography.bodyMedium.copy(color = colors.onSurface),
-        singleLine = true,
-        cursorBrush = SolidColor(colors.primary),
-        decorationBox = { field ->
-          if (filter.text.isEmpty()) Text(placeholder, style = typography.bodyMedium, color = colors.onSurfaceVariant)
-          field()
-        }
-      )
-    }
+    val state = rememberTextFieldState(filter.text)
+    val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
+    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnChange(it) } }
+    OutlinedTextField(
+      state,
+      Modifier.fillMaxWidth(),
+      labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = true),
+      label = { Text(title) },
+      placeholder = { Text(placeholder) },
+      lineLimits = TextFieldLineLimits.SingleLine,
+      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
+    )
     Text(hint, Modifier.padding(start = 4.dp, top = 2.dp), style = typography.bodySmall, color = colors.onSurfaceVariant)
   }
 }
