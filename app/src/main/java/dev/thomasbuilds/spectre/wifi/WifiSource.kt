@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.wifi
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
@@ -9,7 +10,6 @@ import android.net.wifi.rtt.WifiRttManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
-import android.provider.Settings
 import dev.thomasbuilds.spectre.core.OuiLookup
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
@@ -62,11 +62,7 @@ class WifiSource(
       val history = History()
       emitAll(
         context
-          .statusFlow(
-            Source.WIFI.permissions,
-            WifiManager.WIFI_STATE_CHANGED_ACTION,
-            WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED
-          ) { radioStatus() }
+          .statusFlow(Source.WIFI.permissions, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { radioStatus() }
           .whileOk(Source.WIFI, WARMUP_MS) { session(checkNotNull(wifi), history) }
       )
     }.flowOn(lane)
@@ -74,7 +70,7 @@ class WifiSource(
   private fun radioStatus(): SourceStatus =
     when {
       wifi == null -> SourceStatus.UNSUPPORTED
-      !wifi.canScan(context) -> SourceStatus.RADIO_OFF
+      !context.isScanAvailable(wifi) -> SourceStatus.RADIO_OFF
       else -> SourceStatus.OK
     }
 
@@ -208,13 +204,11 @@ class WifiSource(
     }
 }
 
-@Suppress("DEPRECATION")
-private fun WifiManager.canScan(context: Context): Boolean = isWifiEnabled || (isScanAlwaysAvailable && !context.isAirplaneModeOnForWifi)
-
-private val Context.isAirplaneModeOnForWifi: Boolean
-  get() =
-    Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0 &&
-      Settings.Global.getString(contentResolver, Settings.Global.AIRPLANE_MODE_RADIOS)?.contains(Settings.Global.RADIO_WIFI) != false
+// The broadcast is sticky, but missing until Wi-Fi first starts after a reboot.
+private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
+  registerReceiver(null, IntentFilter(WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED))
+    ?.getBooleanExtra(WifiManager.EXTRA_SCAN_AVAILABLE, false)
+    ?: wifi.isWifiEnabled
 
 @SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
