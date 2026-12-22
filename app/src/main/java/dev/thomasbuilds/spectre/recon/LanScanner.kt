@@ -24,14 +24,14 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-private const val HOST_WORKERS = 46
+// More connections at once can fail with ENOBUFS.
+private const val MAX_OPEN_SOCKETS = 1_024
 private const val PROBE_TIMEOUT_MS = 1_500L
 private const val REVERSE_LOOKUP_TIMEOUT_MS = 500L
 private const val RAW_BANNER_MAX_CHARS = 120
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
 private val REVERSE_LOOKUPS = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS).asExecutor()
-private val NO_PAYLOAD_PORTS = setOf(515) + (9100..9107)
 private val SSH_BANNER = Regex("(?m)^SSH-\\d[\\d.]*-(\\S+)")
 private val VNC_BANNER = Regex("^RFB (\\d{3}\\.\\d{3})")
 
@@ -48,6 +48,8 @@ enum class TcpService(
   NETBIOS(139, "SMB"),
   HTTPS(443, "HTTPS"),
   SMB(445, "SMB"),
+
+  // LPD and JetDirect must not get a probe, because printers print whatever they receive there.
   LPD(515, "LPD"),
   AFP(548, "AFP"),
   RTSP(554, "RTSP", BannerProbe.RTSP),
@@ -87,7 +89,7 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> =
       subnet.hostAddresses().forEach(queue::trySend)
       queue.close()
       coroutineScope {
-        repeat(HOST_WORKERS) {
+        repeat(MAX_OPEN_SOCKETS / TcpService.entries.size) {
           launch {
             for (address in queue) {
               val host = group.probe(address) ?: continue
@@ -119,7 +121,6 @@ private suspend fun AsynchronousChannelGroup.banner(
   address: InetAddress,
   service: TcpService
 ): String? {
-  if (service.port in NO_PAYLOAD_PORTS) return null
   val request =
     when (service.probe) {
       BannerProbe.NONE -> return null
