@@ -15,7 +15,7 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 ## Features
 
 - **RF exposure:** One live dBm figure for the combined strength of the cellular, Wi-Fi, and Bluetooth signals around you, shown on a gauge and in the monitoring notification once all three are measuring.
-- **Cellular:** Serving and neighbor cells on 5G, 4G, 3G, and 2G with operator, identifiers, bands, reference measurements, and a timing-advance distance estimate where available, across every active SIM.
+- **Cellular:** Serving and neighbor cells on 5G, 4G, 3G, and 2G with operator, identifiers, bands, reference measurements, and a timing-advance distance estimate on 4G and 2G where available, across every active SIM.
 - **Wi-Fi:** Access points on the 2.4, 5, and 6 GHz bands with vendor, security, cipher, channel, width, and distance: measured by FTM ranging (802.11mc, plus 802.11az on Android 15+) where the hardware supports it, estimated from signal strength otherwise.
 - **Bluetooth LE:** Advertising devices with name, MAC, vendor, RSSI, a rough distance, address type (Android 15+), PHY, service UUIDs, and decoded manufacturer data, including the UUID, major, and minor of iBeacons.
 - **GNSS:** Multi-constellation tracking with dual-frequency support, carrier-to-noise, elevation, azimuth, range rate, and used-in-fix status.

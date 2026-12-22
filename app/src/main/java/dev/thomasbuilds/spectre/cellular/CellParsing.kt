@@ -1,6 +1,5 @@
 package dev.thomasbuilds.spectre.cellular
 
-import android.os.Build
 import android.telephony.CellIdentityNr
 import android.telephony.CellIdentityWcdma
 import android.telephony.CellInfo
@@ -23,7 +22,6 @@ private const val UNKNOWN_BANDWIDTH_RESOURCE_BLOCKS = 75
 private const val CSQ_CEILING_DBM = -51
 private const val LTE_TA_STEP_M = 78.07
 private const val GSM_TA_STEP_M = 553.46
-private const val SPEED_OF_LIGHT_M_PER_US = 299.792458
 private val LTE_TA_RANGE = 1..1282
 private val GSM_TA_RANGE = 1..219
 private val CSQ_MEASURED_DBM = -111..-53
@@ -82,12 +80,6 @@ private fun CellInfoNr.nrReading(): CellReading? {
   if (identity.isPlaceholder) return null
   val ssRsrp = strength.ssRsrp.known() ?: return null
   val arfcn = identity.nrarfcn.known()
-  val timingAdvanceMicros =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-      strength.timingAdvanceMicros.known()?.takeIf { it > 0 }
-    } else {
-      null
-    }
   return CellReading(
     type = CellNetworkType.NR,
     exposureDbm = ssRsrp + NR_SS_RSRP_TO_CARRIER_DB,
@@ -105,8 +97,7 @@ private fun CellInfoNr.nrReading(): CellReading? {
     areaCode = identity.tac.known(),
     arfcn = arfcn,
     downlinkMhz = arfcn?.let(::nrArfcnToMhz),
-    bands = identity.bands.toList(),
-    distanceMeters = timingAdvanceMicros?.takeIf { isRegistered }?.let { it * SPEED_OF_LIGHT_M_PER_US }
+    bands = identity.bands.toList()
   )
 }
 
