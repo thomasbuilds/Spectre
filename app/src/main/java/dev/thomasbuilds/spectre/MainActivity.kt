@@ -1,7 +1,6 @@
 package dev.thomasbuilds.spectre
 
 import android.Manifest
-import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -25,7 +24,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspector
 import dev.thomasbuilds.spectre.core.hasPermission
-import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.dashboard.DashboardScreen
 import dev.thomasbuilds.spectre.dashboard.DashboardViewModel
 import dev.thomasbuilds.spectre.help.HelpScreen
@@ -73,11 +71,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(onboarded) {
           if (!onboarded) return@LaunchedEffect
           lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            app.monitor.locationEnabled.collect {
-              if (isLocationEnabled && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
-                startForegroundService(Intent(this@MainActivity, MonitorService::class.java))
-              }
-            }
+            app.monitor.locationEnabled.collect { startMonitoring() }
           }
         }
 

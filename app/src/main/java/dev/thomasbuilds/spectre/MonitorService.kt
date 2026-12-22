@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre
 
+import android.Manifest
 import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
@@ -7,6 +8,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -15,6 +17,8 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.thomasbuilds.spectre.core.hasPermission
+import dev.thomasbuilds.spectre.core.isLocationEnabled
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -142,6 +146,12 @@ class MonitorService : Service() {
       .setSilent(true)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .build()
+}
+
+internal fun Context.startMonitoring() {
+  if (isLocationEnabled && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+    startForegroundService(Intent(this, MonitorService::class.java))
+  }
 }
 
 private fun channel(
