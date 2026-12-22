@@ -42,9 +42,22 @@ private fun CellHeader(cell: CellSignal) {
   SignalRowHeader(
     tag = cell.reading.type.generation,
     title = cell.operator ?: "Unknown carrier",
-    subtitle = listOfNotNull("${cell.reading.power.cellDbm} dBm", cell.reading.distance)
+    subtitle = cell.subtitle()
   ) {
     if (cell.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
+  }
+}
+
+private fun CellSignal.subtitle(): List<String> {
+  val strength = "${reading.power.cellDbm} dBm"
+  val frequency = reading.downlinkMhz?.let(::formatMhz)
+  return when (role) {
+    CellRole.SERVING -> listOfNotNull(strength, reading.distance)
+
+    CellRole.SECONDARY_SERVING -> listOfNotNull(strength, frequency)
+
+    // Several neighbors can share a channel, and few come with a carrier name.
+    CellRole.NEIGHBOR -> listOfNotNull(strength, frequency, reading.physicalId?.let { "${reading.type.physicalIdName} $it" })
   }
 }
 
@@ -59,12 +72,13 @@ private fun CellSignal.details(): List<Detail> =
 
 private fun CellReading.details(): List<Detail> {
   val frequency = "Frequency" to downlinkMhz?.let(::formatMhz)
+  val physical = type.physicalIdName to physicalId
   val identity =
     when (type) {
-      CellNetworkType.NR -> listOf("NCI" to cellId, "PCI" to physicalId, "TAC" to areaCode, "NR-ARFCN" to arfcn, frequency)
-      CellNetworkType.LTE -> listOf("CI" to cellId, "PCI" to physicalId, "TAC" to areaCode, "EARFCN" to arfcn, frequency)
-      CellNetworkType.WCDMA -> listOf("CID" to cellId, "PSC" to physicalId, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
-      CellNetworkType.GSM -> listOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, "BSIC" to physicalId)
+      CellNetworkType.NR -> listOf("NCI" to cellId, physical, "TAC" to areaCode, "NR-ARFCN" to arfcn, frequency)
+      CellNetworkType.LTE -> listOf("CI" to cellId, physical, "TAC" to areaCode, "EARFCN" to arfcn, frequency)
+      CellNetworkType.WCDMA -> listOf("CID" to cellId, physical, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
+      CellNetworkType.GSM -> listOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, physical)
     }
   val carrier =
     listOf(

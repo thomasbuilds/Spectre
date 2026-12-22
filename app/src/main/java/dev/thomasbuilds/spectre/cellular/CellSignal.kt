@@ -4,12 +4,13 @@ import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
 
 enum class CellNetworkType(
-  val generation: String
+  val generation: String,
+  val physicalIdName: String
 ) {
-  NR("5G"),
-  LTE("4G"),
-  WCDMA("3G"),
-  GSM("2G")
+  NR("5G", "PCI"),
+  LTE("4G", "PCI"),
+  WCDMA("3G", "PSC"),
+  GSM("2G", "BSIC")
 }
 
 enum class CellRole { SERVING, SECONDARY_SERVING, NEIGHBOR }
