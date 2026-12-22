@@ -25,6 +25,7 @@ private val BANDS =
         Band("B3", 1268.52),
         Band("B2I", 1207.14, BEIDOU_2_SVIDS),
         Band("B2b", 1207.14, BEIDOU_3_SVIDS),
+        Band("B2a+b", 1191.795),
         Band("B2a", 1176.45)
       ),
     Constellation.QZSS to listOf(Band("L1", 1575.42), Band("L2", 1227.6), Band("L6", 1278.75), Band("L5", 1176.45)),
