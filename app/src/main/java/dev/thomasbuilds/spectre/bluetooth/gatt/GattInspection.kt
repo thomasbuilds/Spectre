@@ -21,6 +21,8 @@ enum class GattProperty(
 sealed interface GattReading {
   data object Restricted : GattReading
 
+  data object NeedsPairing : GattReading
+
   data class Failed(
     val status: Int
   ) : GattReading

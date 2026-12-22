@@ -138,6 +138,7 @@ private val GattReading.description: String
   get() =
     when (this) {
       GattReading.Restricted -> "Restricted by Android"
+      GattReading.NeedsPairing -> "Needs pairing"
       is GattReading.Failed -> "Read failed (status $status)"
       is GattReading.Value -> listOfNotNull(text, if (hex.isEmpty()) null else "[0x $hex]").joinToString(" ")
     }

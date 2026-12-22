@@ -20,7 +20,7 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 - **Bluetooth LE:** Advertising devices with name, MAC, vendor, RSSI, address type (Android 15+), PHY, service UUIDs, and decoded manufacturer data including iBeacon.
 - **GNSS:** Multi-constellation tracking with dual-frequency support, carrier-to-noise, elevation, azimuth, range rate, and used-in-fix status.
 - **Local-network scan:** Host discovery via TCP-connect probes and SSDP / UPnP, with banner grabbing, service fingerprinting, and reverse DNS, plus mDNS / DNS-SD service discovery.
-- **GATT inspector:** Connect to a BLE device, enumerate its services and characteristics, and read and decode their values. Inspection is read-only.
+- **GATT inspector:** Connect to a BLE device, enumerate its services and characteristics, and read and decode their values. Inspection is read-only, though a protected value can make Android ask to pair.
 - **Filter and sort:** Narrow the Wi-Fi list by band, security, WPS, or vendor and the Bluetooth list by manufacturer or address type (Android 15+). Sort both by signal strength or detection order, Wi-Fi also by name and Bluetooth by MAC address.
 - **Theme:** Light, dark, or follow the system.
 

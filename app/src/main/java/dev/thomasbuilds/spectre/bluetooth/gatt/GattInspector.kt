@@ -29,6 +29,13 @@ private const val RESPONSE_WATCHDOG_MS = 60_000L
 private const val CONNECT_RETRY_DELAY_MS = 600L
 private const val CONNECT_ATTEMPTS = 3
 private const val LINK_LOSS_GRACE_MS = 1_000L
+
+// From the Bluetooth stack's gatt_api.h: pairing failed or was declined.
+private const val GATT_AUTH_FAIL = 0x89
+
+// Read first, because a refused pairing ends the inspection.
+private val RARELY_PROTECTED_SERVICES = setOf(uuid16(0x1800), uuid16(0x180A)) // Generic Access, Device Information
+
 private val HID_SERVICE = uuid16(0x1812)
 private val HID_RESTRICTED_CHARACTERISTICS = (0x2A4A..0x2A4D).mapTo(HashSet(), ::uuid16)
 private val ALWAYS_RESTRICTED_SERVICES = setOf(uuid16(0xFFFD), UUID.fromString("ab5e0001-5a21-4f05-bc7d-af01f617b664"))
@@ -148,7 +155,10 @@ class GattInspector(
       }
 
     private suspend fun BluetoothGatt.readAll(onProgress: suspend (done: Int, total: Int) -> Unit): GattInspection.Done {
-      val readable = services.flatMap { service -> service.characteristics.filter { it.isReadable && !it.isRestricted(service) } }
+      val readable =
+        services
+          .sortedByDescending { it.uuid in RARELY_PROTECTED_SERVICES }
+          .flatMap { service -> service.characteristics.filter { it.isReadable && !it.isRestricted(service) } }
       val readings = HashMap<BluetoothGattCharacteristic, GattReading>()
       for ((index, characteristic) in readable.withIndex()) {
         onProgress(index, readable.size)
@@ -159,12 +169,17 @@ class GattInspector(
             false
           }
         // By identity, because a device can have several characteristics with the same UUID.
-        when (val reply = awaitReply(started) { it is GattEvent.Read && it.characteristic === characteristic }) {
-          is GattEvent.Read -> readings[characteristic] = reply.toReading()
-          is GattEvent.Connection -> return done(readings, "Connection lost (status ${reply.status})")
-          null if !started -> return done(readings, "Android refused to read ${shortUuid(characteristic.uuid)}")
-          else -> return done(readings, "No answer from the device")
-        }
+        val reply = awaitReply(started) { it is GattEvent.Read && it.characteristic === characteristic }
+        if (reply is GattEvent.Read) readings[characteristic] = reply.toReading()
+        val problem =
+          when (reply) {
+            is GattEvent.Read if reply.status == GATT_AUTH_FAIL -> "Stopped because pairing failed"
+            is GattEvent.Read -> null
+            is GattEvent.Connection -> "Connection lost (status ${reply.status})"
+            null if !started -> "Android refused to read ${shortUuid(characteristic.uuid)}"
+            else -> "No answer from the device"
+          }
+        if (problem != null) return done(readings, problem)
       }
       return done(readings, null)
     }
@@ -258,8 +273,8 @@ private fun BluetoothGattCharacteristic.isRestricted(service: BluetoothGattServi
     (service.uuid == HID_SERVICE && uuid in HID_RESTRICTED_CHARACTERISTICS)
 
 private fun GattEvent.Read.toReading(): GattReading =
-  if (status == BluetoothGatt.GATT_SUCCESS) {
-    GattReading.Value(decodeGattValue(characteristic.uuid, value), value.toSpacedHex())
-  } else {
-    GattReading.Failed(status)
+  when (status) {
+    BluetoothGatt.GATT_SUCCESS -> GattReading.Value(decodeGattValue(characteristic.uuid, value), value.toSpacedHex())
+    BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION, BluetoothGatt.GATT_INSUFFICIENT_ENCRYPTION, GATT_AUTH_FAIL -> GattReading.NeedsPairing
+    else -> GattReading.Failed(status)
   }

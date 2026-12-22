@@ -171,7 +171,7 @@ private val GLOSSARY =
         GlossaryTerm("iBeacon", "Apple's beacon format: a UUID plus major and minor numbers and a 1 metre power value."),
         GlossaryTerm(
           "GATT",
-          "Generic Attribute Profile, the tree of services and characteristics on a device. Inspecting it connects and reads the readable values without writing anything; values Android withholds from apps show Restricted by Android."
+          "Generic Attribute Profile, the tree of services and characteristics on a device. Inspecting it connects and reads the readable values without writing anything. A protected value can make Android ask to pair. Declining is safe: the value then shows Needs pairing and the inspection stops. Values Android withholds from apps show Restricted by Android."
         ),
         GlossaryTerm(
           "GATT values",
