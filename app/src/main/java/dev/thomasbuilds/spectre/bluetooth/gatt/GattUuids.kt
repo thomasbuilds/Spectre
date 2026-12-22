@@ -125,7 +125,9 @@ private val CHARACTERISTICS =
 private val FULL_SERVICES =
   mapOf(
     "7905f431-b5ce-4e99-a40f-4b1e122d00d0" to "Apple Notification Center (ANCS)",
-    "89d3502b-0f36-433a-8ef4-c502ad55f8dc" to "Apple Media Service (AMS)"
+    "89d3502b-0f36-433a-8ef4-c502ad55f8dc" to "Apple Media Service (AMS)",
+    "d0611e78-bbb4-4591-a5f8-487910ae4366" to "Apple Continuity",
+    "9fa480e0-4967-4542-9390-d343dc5d04ae" to "Apple Nearby"
   )
 
 private val FULL_CHARACTERISTICS =
@@ -135,5 +137,7 @@ private val FULL_CHARACTERISTICS =
     "22eac6e9-24d6-4bb5-be44-b36ace7c7bfb" to "ANCS Data Source",
     "9b3c81d8-57b1-4a8a-b8df-0e56f7ca51c2" to "AMS Remote Command",
     "2f7cabce-808d-411f-9a0c-bb92ba96c102" to "AMS Entity Update",
-    "c6b2f38c-23ab-46d8-a6ab-a3a870bbd5d7" to "AMS Entity Attribute"
+    "c6b2f38c-23ab-46d8-a6ab-a3a870bbd5d7" to "AMS Entity Attribute",
+    "8667556c-9a37-4c91-84ed-54ee27d90049" to "Continuity Message",
+    "af0badb1-5b99-43cd-917a-a77bc549e3cc" to "Nearby Sync"
   )
