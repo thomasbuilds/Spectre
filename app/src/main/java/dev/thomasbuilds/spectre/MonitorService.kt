@@ -2,7 +2,6 @@ package dev.thomasbuilds.spectre
 
 import android.Manifest
 import android.app.ActivityManager
-import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -89,13 +88,7 @@ class MonitorService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
-    try {
-      startForeground(NOTIFICATION_ID, notification(current), foregroundServiceType())
-    } catch (e: ForegroundServiceStartNotAllowedException) {
-      Log.w(TAG, "Foreground start refused", e)
-      stopSelf()
-      return START_NOT_STICKY
-    }
+    startForeground(NOTIFICATION_ID, notification(current), foregroundServiceType())
     if (updates == null) {
       updates =
         scope.launch {
@@ -143,8 +136,13 @@ class MonitorService : Service() {
 }
 
 internal fun Context.startMonitoring() {
-  if (isLocationEnabled && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+  if (!isLocationEnabled || !hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) return
+  try {
     startForegroundService(Intent(this, MonitorService::class.java))
+  } catch (e: IllegalStateException) {
+    Log.w(TAG, "Android refused to start the service", e)
+  } catch (e: SecurityException) {
+    Log.w(TAG, "Foreground services are blocked for this app", e)
   }
 }
 
