@@ -131,7 +131,7 @@ private val GLOSSARY =
         ),
         GlossaryTerm(
           "Cipher",
-          "The encryption in use: CCMP (AES) on WPA2 and WPA3, GCMP-256 on WPA3 high-security, GCMP-128 (a newer AES mode), TKIP (deprecated), SMS4 on WAPI, WEP (broken), Unknown for a cipher Android does not name, or None on an open network."
+          "The encryption in use: CCMP (AES) on WPA2 and WPA3, GCMP-256 on WPA3 high-security, CCMP-256 and GCMP-128 (other AES modes), TKIP (deprecated), SMS4 on WAPI, WEP (broken), Unknown for a cipher Android does not name, or None on an open network."
         ),
         GlossaryTerm("PSK / EAP", "How you authenticate: a Pre-Shared Key (a password) or EAP (enterprise login)."),
         GlossaryTerm("WPS", "Wi-Fi Protected Setup, push-button or PIN pairing. Convenient but a well-known weak point."),

@@ -2,7 +2,10 @@ package dev.thomasbuilds.spectre.wifi
 
 import java.util.EnumSet
 
-private val CIPHERS = listOf("GCMP-256", "GCMP-128", "CCMP", "TKIP", "SMS4", "WEP")
+private val CIPHERS = listOf("GCMP-256", "GCMP-128", "CCMP-256", "CCMP", "TKIP", "SMS4", "WEP")
+
+// A group reads like RSN-PSK+SAE-CCMP-128+GCMP-256. A hyphen before a number is part of the cipher's name.
+private val PART_SEPARATOR = Regex("-(?!\\d)")
 
 internal class WifiCapabilities(
   val security: Set<WifiSecurity>,
@@ -12,7 +15,9 @@ internal class WifiCapabilities(
 )
 
 internal fun parseCapabilities(capabilities: String): WifiCapabilities {
-  val groups = capabilities.split('[', ']').filter(String::isNotEmpty)
+  // Android 16 renamed CCMP to CCMP-128.
+  val groups = capabilities.replace("CCMP-128", "CCMP").split('[', ']').filter(String::isNotEmpty)
+  val groupCiphers = groups.flatMap { it.split(PART_SEPARATOR).last().split('+') }
   val mfpRequired = "MFPR" in capabilities
   val mfpCapable = "MFPC" in capabilities
   val security = EnumSet.noneOf(WifiSecurity::class.java)
@@ -40,9 +45,7 @@ internal fun parseCapabilities(capabilities: String): WifiCapabilities {
   if ("ESS" in groups && (security.isEmpty() || "OWE_TRANSITION" in capabilities)) security += WifiSecurity.OPEN
   return WifiCapabilities(
     security = security,
-    ciphers =
-      CIPHERS.filter { it in capabilities } +
-        listOfNotNull("Unknown".takeIf { groups.any { "?" in it.substringAfterLast('-').split('+') } }),
+    ciphers = CIPHERS.filter { it in groupCiphers } + listOfNotNull("Unknown".takeIf { "?" in groupCiphers }),
     hasWps = "WPS]" in capabilities,
     managementFrameProtection =
       when {
