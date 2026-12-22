@@ -42,8 +42,12 @@ private const val WARMUP_MS = 6_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
 private const val ARRIVAL_PUBLISH_SPACING_MS = 250L
 private const val WATCHDOG_MS = 3_000L
+
+// Android silently ignores a sixth scan start within 30 seconds, so a stalled scan can't be renewed any sooner.
 private const val STALL_MS = 6_000L
 private const val QUIET_MS = 30_000L
+
+// After 10 minutes (30 before Android 14), a scan only gets what other apps' scans find.
 private const val RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS = 9 * 60_000L
 private const val STALE_AFTER_MS = 30_000L
 private const val MAX_TRACKED_DEVICES = 10_000
@@ -200,6 +204,7 @@ class BluetoothSource(
           val now = SystemClock.elapsedRealtime()
           val age = now - startedAtMs
           val isSilent = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
+          // Android pauses the scan while the screen is off.
           if (power.isInteractive && (isSilent || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS)) start()
         }
       }
@@ -207,6 +212,7 @@ class BluetoothSource(
         try {
           scanner.stopScan(callback)
         } catch (_: IllegalStateException) {
+          // Android 12 to 16 throw once Bluetooth is off, which has ended the scan anyway.
         }
       }
     }
