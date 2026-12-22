@@ -5,12 +5,12 @@ import android.net.ConnectivityManager
 import android.net.nsd.NsdManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -49,35 +49,41 @@ class ReconViewModel(
   val state: StateFlow<ReconState>
     field = MutableStateFlow(ReconState())
 
-  fun scan() {
-    val target = subnet.value?.takeIf { it.isScannable } ?: return
-    val previous = scanJob
+  fun scan() =
+    replaceScan {
+      val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
+      state.value = ReconState(ReconPhase.SCANNING, pinnedToLan = connectivity.bindProcessToNetwork(target.network))
+      try {
+        discoverWhileOn(target)
+      } finally {
+        connectivity.bindProcessToNetwork(null)
+        state.update { it.copy(phase = ReconPhase.FINISHED) }
+      }
+    }
+
+  fun stop() = replaceScan {}
+
+  /** Ends the current scan first, off the main thread because it has about a thousand connections open. */
+  private fun replaceScan(next: suspend () -> Unit) {
+    val current = scanJob
     scanJob =
       viewModelScope.launch {
-        withContext(NonCancellable) { previous?.cancelAndJoin() }
-        ensureActive()
-        state.value = ReconState(ReconPhase.SCANNING, pinnedToLan = connectivity.bindProcessToNetwork(target.network))
-        try {
-          coroutineScope {
-            val discovery = launch { discover(target) }
-            val networkWatch =
-              launch {
-                subnet.first { it?.network != target.network }
-                discovery.cancel()
-              }
-            discovery.join()
-            networkWatch.cancel()
-          }
-        } finally {
-          connectivity.bindProcessToNetwork(null)
-          state.update { it.copy(phase = ReconPhase.FINISHED) }
-        }
+        withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
+        withContext(Dispatchers.Default) { next() }
       }
   }
 
-  fun stop() {
-    scanJob?.cancel()
-  }
+  private suspend fun discoverWhileOn(target: LocalSubnet) =
+    coroutineScope {
+      val discovery = launch { discover(target) }
+      val networkWatch =
+        launch {
+          subnet.first { it?.network != target.network }
+          discovery.cancel()
+        }
+      discovery.join()
+      networkWatch.cancel()
+    }
 
   private suspend fun discover(target: LocalSubnet) =
     coroutineScope {

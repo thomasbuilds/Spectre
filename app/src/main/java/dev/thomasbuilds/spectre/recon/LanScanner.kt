@@ -174,9 +174,9 @@ private suspend fun AsynchronousChannelGroup.exchange(
   request: ByteArray?
 ): String? =
   withConnection(address, port) { channel ->
-    if (request != null) channel.await<Int> { channel.write(ByteBuffer.wrap(request), null, it) }
+    if (request != null) await<Int> { channel.write(ByteBuffer.wrap(request), null, it) }
     val buffer = ByteBuffer.allocate(MAX_RESPONSE_BYTES)
-    val read = channel.await<Int> { channel.read(buffer, null, it) }
+    val read = await<Int> { channel.read(buffer, null, it) }
     if (read > 0) String(buffer.array(), 0, read, Charsets.ISO_8859_1) else null
   }
 
@@ -188,7 +188,7 @@ private suspend fun <T : Any> AsynchronousChannelGroup.withConnection(
   try {
     AsynchronousSocketChannel.open(this).use { channel ->
       withTimeoutOrNull(PROBE_TIMEOUT_MS) {
-        channel.await<Void?> { channel.connect(InetSocketAddress(address, port), null, it) }
+        await<Void?> { channel.connect(InetSocketAddress(address, port), null, it) }
         session(channel)
       }
     }
@@ -206,9 +206,8 @@ private suspend fun reverseLookup(address: InetAddress): String? =
   }
 
 @IgnorableReturnValue
-private suspend fun <T> AsynchronousSocketChannel.await(start: (CompletionHandler<T, Any?>) -> Unit): T =
+private suspend fun <T> await(start: (CompletionHandler<T, Any?>) -> Unit): T =
   suspendCancellableCoroutine { continuation ->
-    continuation.invokeOnCancellation { close() }
     start(
       object : CompletionHandler<T, Any?> {
         override fun completed(
