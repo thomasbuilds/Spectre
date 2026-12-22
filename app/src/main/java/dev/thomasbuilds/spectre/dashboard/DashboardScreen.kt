@@ -81,7 +81,7 @@ fun DashboardScreen(
   var listOverlay by rememberSaveable(openSource) { mutableStateOf<ListOverlay?>(null) }
   var enableDialog by rememberSaveable { mutableStateOf<EnableDialog?>(null) }
   val context = LocalContext.current
-  val requestPermissions = rememberPermissionRequest()
+  val requestPermissions = rememberPermissionRequest(onBlocked = { enableDialog = EnableDialog.PERMISSION })
   val requestBluetooth = rememberBluetoothRequest()
   val listItems = itemsOfOpenList(viewModel, state, onOpenRecon, onShow = { listOverlay = it })
 

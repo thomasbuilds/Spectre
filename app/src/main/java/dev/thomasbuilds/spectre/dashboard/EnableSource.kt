@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre.dashboard
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -8,10 +9,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
+import dev.thomasbuilds.spectre.ui.kit.MissingPermissionDialog
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 
-internal enum class EnableDialog { WIFI, LOCATION }
+internal enum class EnableDialog { WIFI, LOCATION, PERMISSION }
 
 @Composable
 internal fun EnableDialogContent(
@@ -20,6 +23,7 @@ internal fun EnableDialogContent(
 ) = when (dialog) {
   EnableDialog.WIFI -> EnableWifiDialog(onDismiss)
   EnableDialog.LOCATION -> EnableLocationDialog(onDismiss)
+  EnableDialog.PERMISSION -> EnablePermissionDialog(onDismiss)
 }
 
 @Composable
@@ -56,6 +60,12 @@ private fun EnableLocationDialog(onDismiss: () -> Unit) {
     },
     dismissLabel = "Cancel"
   )
+}
+
+@Composable
+private fun EnablePermissionDialog(onDismiss: () -> Unit) {
+  val isLocationPrecise = LocalContext.current.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+  MissingPermissionDialog(onDismiss, hint = "Location has to be precise.".takeUnless { isLocationPrecise })
 }
 
 /** Asks to turn Bluetooth on, or opens its settings if the app can't ask. */

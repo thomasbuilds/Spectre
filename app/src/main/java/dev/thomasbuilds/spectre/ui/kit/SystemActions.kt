@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import dev.thomasbuilds.spectre.core.hasPermission
 
 internal fun Context.copyToClipboard(
@@ -49,9 +50,14 @@ private fun Context.openAppSettings() {
   )
 }
 
+/** Asks for permissions. [onBlocked] runs when Android may not ask for them again, which leaves only the app settings. */
 @Composable
-internal fun rememberPermissionRequest(onGranted: () -> Unit = {}): (List<String>) -> Unit {
+internal fun rememberPermissionRequest(
+  onBlocked: () -> Unit,
+  onGranted: () -> Unit = {}
+): (List<String>) -> Unit {
   val activity = checkNotNull(LocalActivity.current)
+  val currentOnBlocked by rememberUpdatedState(onBlocked)
   val currentOnGranted by rememberUpdatedState(onGranted)
   var rationaleBefore by rememberSaveable { mutableStateOf(emptySet<String>()) }
   val launcher =
@@ -59,7 +65,9 @@ internal fun rememberPermissionRequest(onGranted: () -> Unit = {}): (List<String
       val denied = results.filterValues { !it }.keys
       when {
         results.isNotEmpty() && denied.isEmpty() -> currentOnGranted()
-        denied.any { it !in rationaleBefore && !activity.shouldShowRequestPermissionRationale(it) } -> activity.openAppSettings()
+
+        // To the app, a dismissed prompt and a refusal without one look the same.
+        denied.any { it !in rationaleBefore && !activity.shouldShowRequestPermissionRationale(it) } -> currentOnBlocked()
       }
     }
   return remember(activity, launcher) {
@@ -73,4 +81,23 @@ internal fun rememberPermissionRequest(onGranted: () -> Unit = {}): (List<String
       }
     }
   }
+}
+
+@Composable
+internal fun MissingPermissionDialog(
+  onDismiss: () -> Unit,
+  hint: String? = null
+) {
+  val context = LocalContext.current
+  MessageDialog(
+    title = "Permission still missing",
+    text = listOfNotNull("Android may not ask again, but you can allow it in the app settings.", hint).joinToString(" "),
+    onDismiss = onDismiss,
+    confirmLabel = "Open Settings",
+    onConfirm = {
+      onDismiss()
+      context.openAppSettings()
+    },
+    dismissLabel = "Cancel"
+  )
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
+import dev.thomasbuilds.spectre.ui.kit.MissingPermissionDialog
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
 import dev.thomasbuilds.spectre.ui.list.ExpandableRow
@@ -61,7 +62,8 @@ fun ReconScreen(
   val state = lastScan.on(subnet)
   val target = state.target
   val needsVpnConsent by viewModel.needsVpnConsent.collectAsStateWithLifecycle()
-  val requestPermission = rememberPermissionRequest(onGranted = viewModel::scan)
+  var showPermissionDialog by rememberSaveable { mutableStateOf(false) }
+  val requestPermission = rememberPermissionRequest(onBlocked = { showPermissionDialog = true }, onGranted = viewModel::scan)
   var expandedHost by rememberSaveable(target) { mutableStateOf<String?>(null) }
   val hosts = remember(state.hosts) { state.hosts.values.sortedBy { it.address.sortKey } }
   val serviceGroups =
@@ -135,6 +137,7 @@ fun ReconScreen(
       dismissLabel = "Cancel"
     )
   }
+  if (showPermissionDialog) MissingPermissionDialog(onDismiss = { showPermissionDialog = false })
 }
 
 @Composable
