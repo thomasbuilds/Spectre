@@ -23,7 +23,12 @@ private val LOCATION_PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATI
 
 enum class SourceStatus { OK, LOCATION_OFF, NO_PERMISSION, UNSUPPORTED, RADIO_OFF, NO_SIM }
 
-data class SourceState<out T>(
+interface Signal {
+  val key: String
+  val isStale: Boolean get() = false
+}
+
+data class SourceState<out T : Signal>(
   val status: SourceStatus = SourceStatus.OK,
   val ready: Boolean = false,
   val signals: List<T> = emptyList(),
@@ -48,9 +53,8 @@ internal fun Context.statusFlow(
     .map { status() }
     .distinctUntilChanged()
 
-internal fun <T> Flow<SourceStatus>.whileOk(
+internal fun <T : Signal> Flow<SourceStatus>.whileOk(
   warmupMs: Long,
-  hasData: (List<T>) -> Boolean = { it.isNotEmpty() },
   session: () -> Flow<SourceState<T>>
 ): Flow<SourceState<T>> =
   channelFlow {
@@ -59,7 +63,7 @@ internal fun <T> Flow<SourceStatus>.whileOk(
         session()
           .conflate()
           .retryWhen { cause, _ -> cause is Exception && retryAfter(cause) }
-          .warmUp(warmupMs, hasData)
+          .warmUp(warmupMs)
           .collect { send(it) }
       } else {
         send(SourceState(status = status, ready = status != SourceStatus.LOCATION_OFF))
@@ -73,14 +77,13 @@ private suspend fun retryAfter(cause: Exception): Boolean {
   return true
 }
 
-private fun <T> Flow<SourceState<T>>.warmUp(
-  warmupMs: Long,
-  hasData: (List<T>) -> Boolean
-): Flow<SourceState<T>> =
+private fun <T : Signal> Flow<SourceState<T>>.warmUp(warmupMs: Long): Flow<SourceState<T>> =
   merge<SourceState<T>?>(
     this,
     flow {
       delay(warmupMs)
       emit(null)
     }
-  ).scan(SourceState()) { state, frame -> frame?.copy(ready = state.ready || hasData(frame.signals)) ?: state.copy(ready = true) }
+  ).scan(SourceState()) { state, frame ->
+    frame?.copy(ready = state.ready || frame.signals.any { !it.isStale }) ?: state.copy(ready = true)
+  }

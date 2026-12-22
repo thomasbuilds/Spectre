@@ -73,10 +73,7 @@ fun DashboardScreen(
   val expandedKey by viewModel.expandedKey.collectAsStateWithLifecycle()
   val wifiFilters by viewModel.wifiFilters.collectAsStateWithLifecycle()
   val bluetoothFilters by viewModel.bluetoothFilters.collectAsStateWithLifecycle()
-  val cellularRows by viewModel.cellularRows.collectAsStateWithLifecycle()
-  val wifiRows by viewModel.wifiRows.collectAsStateWithLifecycle()
-  val bluetoothRows by viewModel.bluetoothRows.collectAsStateWithLifecycle()
-  val gnssRows by viewModel.gnssRows.collectAsStateWithLifecycle()
+  val openList by viewModel.openList.collectAsStateWithLifecycle()
   val inspection by viewModel.inspection.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val requestPermissions = rememberPermissionRequest()
@@ -148,10 +145,10 @@ fun DashboardScreen(
           LocationButton(onClick = { showLocationDialog = true })
         }
       }
-      when (openSource.takeUnless { locationOff }) {
-        Source.CELLULAR -> {
+      when (val list = openList.takeUnless { locationOff }) {
+        is OpenList.Cellular -> {
           cellularList(
-            cellularRows,
+            list.rows,
             expandedKey,
             onToggle = viewModel::toggleRow,
             modemLabel = state.cellular.label,
@@ -159,9 +156,9 @@ fun DashboardScreen(
           )
         }
 
-        Source.WIFI -> {
+        is OpenList.Wifi -> {
           wifiList(
-            wifiRows,
+            list.rows,
             wifiFilters,
             state.wifiThrottled,
             expandedKey,
@@ -172,9 +169,9 @@ fun DashboardScreen(
           )
         }
 
-        Source.BLUETOOTH -> {
+        is OpenList.Bluetooth -> {
           bluetoothList(
-            bluetoothRows,
+            list.rows,
             bluetoothFilters,
             expandedKey,
             onToggle = viewModel::toggleRow,
@@ -184,8 +181,8 @@ fun DashboardScreen(
           )
         }
 
-        Source.GNSS -> {
-          gnssList(gnssRows, expandedKey, onToggle = viewModel::toggleRow)
+        is OpenList.Gnss -> {
+          gnssList(list.rows, expandedKey, onToggle = viewModel::toggleRow)
         }
 
         null -> {}

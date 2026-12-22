@@ -71,7 +71,7 @@ class BluetoothSource(
   fun states(): Flow<SourceState<BluetoothSignal>> =
     context
       .statusFlow(BluetoothAdapter.ACTION_STATE_CHANGED) { status() }
-      .whileOk(WARMUP_MS, hasData = { signals -> signals.any { !it.isStale } }) { session(checkNotNull(adapter)) }
+      .whileOk(WARMUP_MS) { session(checkNotNull(adapter)) }
       .onCompletion { devices.clear() }
       .flowOn(lane)
 

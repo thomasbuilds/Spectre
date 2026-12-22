@@ -40,7 +40,6 @@ internal fun LazyListScope.bluetoothList(
 ) = signalList(
   title = "Bluetooth Devices",
   rows = rows,
-  key = { it.address },
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { BluetoothHeader(it) },
@@ -50,7 +49,6 @@ internal fun LazyListScope.bluetoothList(
   },
   isFiltered = filters.isActive,
   filteredEmptyText = "No devices match the current filter",
-  isDimmed = { it.isStale },
   actions = {
     IconButton(onClick = onOpenFilters, modifier = Modifier.size(32.dp)) {
       Icon(Icons.Rounded.Tune, contentDescription = "Bluetooth view options", modifier = Modifier.size(20.dp))

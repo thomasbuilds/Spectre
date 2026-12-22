@@ -22,7 +22,6 @@ internal fun LazyListScope.gnssList(
 ) = signalList(
   title = "GNSS Satellites",
   rows = rows,
-  key = { it.key },
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { GnssHeader(it) },

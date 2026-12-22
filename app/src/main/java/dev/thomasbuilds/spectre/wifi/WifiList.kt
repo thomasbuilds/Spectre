@@ -45,7 +45,6 @@ internal fun LazyListScope.wifiList(
 ) = signalList(
   title = "Wi-Fi Access Points",
   rows = rows,
-  key = { it.bssid },
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { WifiHeader(it) },
@@ -63,7 +62,6 @@ internal fun LazyListScope.wifiList(
   },
   isFiltered = filters.isActive,
   filteredEmptyText = "No APs match the current filter",
-  isDimmed = { it.isStale },
   actions = {
     if (throttled) Tag("THROTTLED", tone = TagTone.EMPHASIZED, onClick = { onShowHelp(THROTTLING_HELP) })
     IconButton(onClick = onOpenFilters, modifier = Modifier.size(32.dp)) {

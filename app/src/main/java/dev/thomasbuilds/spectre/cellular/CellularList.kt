@@ -27,7 +27,6 @@ internal fun LazyListScope.cellularList(
 ) = signalList(
   title = "Cellular Towers",
   rows = rows,
-  key = { it.key },
   expandedKey = expandedKey,
   onToggle = onToggle,
   header = { CellHeader(it) },

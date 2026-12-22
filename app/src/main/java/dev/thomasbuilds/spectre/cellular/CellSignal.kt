@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.cellular
 
 import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.core.Signal
 
 enum class CellNetworkType(
   val generation: String
@@ -17,7 +18,7 @@ enum class CellMetric { RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSR
 
 @Immutable
 data class CellSignal(
-  val key: String,
+  override val key: String,
   val type: CellNetworkType,
   val role: CellRole,
   val isConnected: Boolean,
@@ -37,4 +38,4 @@ data class CellSignal(
   val bands: List<Int>,
   val timingAdvance: Int?,
   val metrics: Map<CellMetric, Int>
-)
+) : Signal

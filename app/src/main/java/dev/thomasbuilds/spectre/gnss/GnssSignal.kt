@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.gnss
 
 import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.core.Signal
 
 enum class Constellation(
   val label: String,
@@ -36,6 +37,6 @@ data class GnssSignal(
   val hasEphemeris: Boolean,
   val hasAlmanac: Boolean,
   val bands: List<GnssBandReading>
-) {
-  val key: String get() = "${constellation.name}-$svid"
+) : Signal {
+  override val key: String get() = "${constellation.name}-$svid"
 }

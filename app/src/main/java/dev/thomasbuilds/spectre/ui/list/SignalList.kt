@@ -23,23 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.thomasbuilds.spectre.core.Source
+import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.ui.kit.InfoButton
 
 private val TOP_CORNERS = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
 private val BOTTOM_CORNERS = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
 
-data class ListRows<out T>(
-  val rows: List<T>,
-  val detected: Int,
-  val departed: Set<String> = emptySet(),
-  val source: Source? = null
-)
-
-internal fun <T> LazyListScope.signalList(
+internal fun <T : Signal> LazyListScope.signalList(
   title: String,
   rows: ListRows<T>,
-  key: (T) -> String,
   expandedKey: String?,
   onToggle: (String) -> Unit,
   header: @Composable (T) -> Unit,
@@ -48,11 +40,9 @@ internal fun <T> LazyListScope.signalList(
   helpTitle: String = title,
   isFiltered: Boolean = false,
   filteredEmptyText: String = "Nothing matches the current filter",
-  isDimmed: (T) -> Boolean = { false },
   subtitle: String? = null,
   actions: @Composable RowScope.() -> Unit = {}
 ) {
-  if (rows.source == null) return
   item(key = "list-header", contentType = "listHeader") {
     Column(
       Modifier
@@ -78,7 +68,7 @@ internal fun <T> LazyListScope.signalList(
       HorizontalDivider(Modifier.padding(vertical = 10.dp))
       if (isFiltered) {
         Text(
-          "Showing ${rows.rows.size - rows.departed.size} of ${rows.detected}",
+          "Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}",
           Modifier.padding(bottom = 8.dp),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -86,7 +76,7 @@ internal fun <T> LazyListScope.signalList(
       }
     }
   }
-  if (rows.rows.isEmpty()) {
+  if (rows.signals.isEmpty()) {
     item(key = "list-empty", contentType = "listEmpty") {
       Text(
         if (rows.detected == 0) "Nothing detected" else filteredEmptyText,
@@ -100,14 +90,13 @@ internal fun <T> LazyListScope.signalList(
     }
     return
   }
-  items(rows.rows, key = key, contentType = { "listRow" }) { row ->
-    val rowKey = key(row)
+  items(rows.signals, key = { it.key }, contentType = { "listRow" }) { row ->
     ExpandableRow(
-      expanded = expandedKey == rowKey,
-      onToggle = { onToggle(rowKey) },
+      expanded = expandedKey == row.key,
+      onToggle = { onToggle(row.key) },
       header = { header(row) },
       modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
-      dimmed = isDimmed(row) || rowKey in rows.departed,
+      dimmed = row.isStale || row.key in rows.departed,
       details = { details(row) }
     )
   }

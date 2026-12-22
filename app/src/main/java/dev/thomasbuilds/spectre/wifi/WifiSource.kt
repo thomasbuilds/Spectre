@@ -67,7 +67,7 @@ class WifiSource(
       emitAll(
         context
           .statusFlow(WifiManager.WIFI_STATE_CHANGED_ACTION, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { status() }
-          .whileOk(WARMUP_MS, hasData = { signals -> signals.any { !it.isStale } }) { session(checkNotNull(wifi), history) }
+          .whileOk(WARMUP_MS) { session(checkNotNull(wifi), history) }
       )
     }.flowOn(lane)
 

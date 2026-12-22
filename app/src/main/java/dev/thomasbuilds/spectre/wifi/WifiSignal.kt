@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.wifi
 
 import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.core.Signal
 
 enum class WifiBand(
   val label: String
@@ -63,5 +64,7 @@ data class WifiSignal(
   val distanceMeters: Double?,
   val isConnected: Boolean,
   val firstSeenMs: Long,
-  val isStale: Boolean
-)
+  override val isStale: Boolean
+) : Signal {
+  override val key: String get() = bssid
+}

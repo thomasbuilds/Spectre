@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.bluetooth
 
 import android.bluetooth.BluetoothDevice
 import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.core.Signal
 
 enum class BleAddressType(
   val label: String
@@ -58,9 +59,11 @@ data class BluetoothSignal(
   val advertiseFlags: Int?,
   val advertisementHex: String?,
   val firstSeenMs: Long,
-  val isStale: Boolean
-) {
+  override val isStale: Boolean
+) : Signal {
   val address: String get() = device.address
+
+  override val key: String get() = address
 
   val everConnectable: Boolean get() = isConnectable || alternatesConnectable
 }
