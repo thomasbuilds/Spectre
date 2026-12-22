@@ -16,7 +16,7 @@ import java.util.Locale
 private const val GSM_MAX_TIMING_ADVANCE = 63
 
 internal fun cellularRows(signals: List<CellSignal>): ListRows<CellSignal> =
-  ListRows(signals.sortedWith(compareByDescending<CellSignal> { it.exposureDbm }.thenBy { it.key }), signals.size)
+  ListRows(signals.sortedWith(compareByDescending<CellSignal> { it.reading.exposureDbm }.thenBy { it.key }), signals.size)
 
 internal fun LazyListScope.cellularList(
   rows: ListRows<CellSignal>,
@@ -41,21 +41,24 @@ internal fun LazyListScope.cellularList(
 @Composable
 private fun CellHeader(cell: CellSignal) {
   SignalRowHeader(
-    tag = cell.type.generation,
+    tag = cell.reading.type.generation,
     title = cell.operator ?: "Unknown carrier",
-    subtitle = listOfNotNull("${cell.exposureDbm} dBm", cell.distance)
+    subtitle = listOfNotNull("${cell.reading.exposureDbm} dBm", cell.reading.distance)
   ) {
     if (cell.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
   }
 }
 
-private val CellSignal.distance: String?
+private val CellReading.distance: String?
   get() {
     val text = formatDistance(distanceMeters ?: return null)
     return if (type == CellNetworkType.GSM && timingAdvance == GSM_MAX_TIMING_ADVANCE) "≥ $text" else text
   }
 
-private fun CellSignal.details(): List<Detail> {
+private fun CellSignal.details(): List<Detail> =
+  listOfNotNull(Detail("Status", role.label), simSlot?.let { Detail("SIM", "$it") }) + reading.details()
+
+private fun CellReading.details(): List<Detail> {
   val frequency = "Frequency" to downlinkMhz?.let(::formatMhz)
   val identity =
     when (type) {
@@ -69,7 +72,7 @@ private fun CellSignal.details(): List<Detail> {
       "Bandwidth" to bandwidthKhz?.let { "${(it / 1000.0).toString().removeSuffix(".0")} MHz" },
       "Bands" to bands.takeIf { it.isNotEmpty() }?.joinToString { if (type == CellNetworkType.NR) "n$it" else "B$it" }
     )
-  val rows = listOf("Status" to role.label, "SIM" to simSlot, "MCC" to mcc, "MNC" to mnc) + identity + carrier
+  val rows = listOf("MCC" to mcc, "MNC" to mnc) + identity + carrier
   return rows.mapNotNull { (label, value) -> value?.let { Detail(label, "$it") } } +
     metrics.map { (metric, value) -> metric.detail(value) } +
     listOfNotNull(timingAdvance?.let { Detail("TA", "$it") })

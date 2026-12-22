@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.monitor
 
 import android.icu.text.ListFormatter
 import dev.thomasbuilds.spectre.bluetooth.BluetoothSignal
+import dev.thomasbuilds.spectre.cellular.CellNetworkType
 import dev.thomasbuilds.spectre.cellular.CellSignal
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
@@ -58,9 +59,13 @@ internal fun exposureOf(
 
 private fun cellularPowerMw(cells: List<CellSignal>): Double =
   cells
-    .groupBy { it.channelKey ?: it.key }
+    .groupBy({ it.channel ?: it.key }, { it.reading.exposureDbm })
     .values
-    .sumOf { channel -> dbmToMw(channel.maxOf { it.exposureDbm }) }
+    .sumOf { dbmToMw(it.max()) }
+
+// Some modems report channel 0 when they don't know it.
+private val CellSignal.channel: Pair<CellNetworkType, Int>?
+  get() = reading.arfcn?.takeIf { it > 0 }?.let { reading.type to it }
 
 // Access points on one channel take turns, so only the strongest counts.
 private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double =

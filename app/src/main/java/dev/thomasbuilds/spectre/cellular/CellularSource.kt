@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.telephony.CellInfo
-import android.telephony.CellSignalStrengthLte
 import android.telephony.ServiceState
 import android.telephony.SignalStrength
 import android.telephony.SubscriptionInfo
@@ -109,7 +108,7 @@ class CellularSource(
             subId = monitor.subId,
             simSlot = monitor.simSlot.takeIf { monitors.size > 1 },
             isActiveDataSubscription = monitor.subId == SubscriptionManager.getActiveDataSubscriptionId(),
-            servingLte = monitor.signalStrength?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.firstOrNull()
+            signalStrength = monitor.signalStrength
           )
         val signals =
           infos

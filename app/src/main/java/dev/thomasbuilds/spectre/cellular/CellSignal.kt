@@ -16,17 +16,11 @@ enum class CellRole { SERVING, SECONDARY_SERVING, NEIGHBOR }
 
 enum class CellMetric { RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSRP, RSCP, RSCP_OR_RSSI, EC_NO, RX_QUAL }
 
-@Immutable
-data class CellSignal(
-  override val key: String,
+/** The part of a cell that every radio technology reports in its own way. */
+data class CellReading(
   val type: CellNetworkType,
-  val role: CellRole,
-  val isConnected: Boolean,
   val exposureDbm: Int,
-  val channelKey: String?,
-  val distanceMeters: Double?,
-  val operator: String?,
-  val simSlot: Int?,
+  val metrics: Map<CellMetric, Int>,
   val mcc: String?,
   val mnc: String?,
   val cellId: Long?,
@@ -34,8 +28,18 @@ data class CellSignal(
   val areaCode: Int?,
   val arfcn: Int?,
   val downlinkMhz: Double?,
-  val bandwidthKhz: Int?,
-  val bands: List<Int>,
-  val timingAdvance: Int?,
-  val metrics: Map<CellMetric, Int>
+  val bandwidthKhz: Int? = null,
+  val bands: List<Int> = emptyList(),
+  val timingAdvance: Int? = null,
+  val distanceMeters: Double? = null
+)
+
+@Immutable
+data class CellSignal(
+  override val key: String,
+  val role: CellRole,
+  val isConnected: Boolean,
+  val operator: String?,
+  val simSlot: Int?,
+  val reading: CellReading
 ) : Signal
