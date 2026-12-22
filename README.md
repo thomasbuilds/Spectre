@@ -40,7 +40,7 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 
 **Distance is not handed to you.** Android gives no distance to most emitters. Spectre uses true ranging where it exists (Wi-Fi FTM, timing advance on the serving cell) and a path-loss model for other Wi-Fi and Bluetooth signals, calibrated for Bluetooth from the iBeacon measured power or the advertised TX power when a device sends one. Model estimates are only rough, and Wi-Fi and Bluetooth distances read Pending until enough samples arrive.
 
-**GNSS details depend on the chip.** Range rate is the chip's Doppler measurement minus the drift of the phone's own clock, usually good to 1 or 2 m/s. Android does not require it for SBAS satellites, so those usually show Not measured.
+**GNSS details depend on the chip.** Range rate is the chip's Doppler measurement minus the drift of the phone's own clock, usually good to 1 or 2 m/s. Android does not require it for SBAS satellites, so those usually show Not measured. Some phones never report whether they hold ephemeris or almanac data, even for satellites in the fix.
 
 ## Sponsor
 

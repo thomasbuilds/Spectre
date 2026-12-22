@@ -194,11 +194,11 @@ private val GLOSSARY =
         ),
         GlossaryTerm(
           "Ephemeris data",
-          "Whether the receiver holds the satellite's precise orbit data, which it needs to use the satellite in a fix. A strong satellite without it is still downloading and not yet usable."
+          "Whether the phone reports holding the satellite's precise orbit. A satellite can be in the fix without it, because phones also use predicted orbits from the internet, and some phones never report it."
         ),
         GlossaryTerm(
           "Almanac data",
-          "Whether the receiver holds coarse, long-lived orbit data for the satellite, used to know roughly where to look for it."
+          "Whether the phone reports holding coarse, long-lived orbit data for the satellite, used to know roughly where to look for it. Some phones never report it."
         ),
         GlossaryTerm("In fix", "Marks a band the receiver is actively using to compute your position."),
         GlossaryTerm(

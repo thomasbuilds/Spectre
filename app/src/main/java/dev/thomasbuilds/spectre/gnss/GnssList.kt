@@ -46,8 +46,8 @@ private fun GnssSignal.details(): List<Detail> =
     Detail("Elevation", elevationDeg.formatAngle()),
     Detail("Azimuth", azimuthDeg.formatAngle()),
     Detail("Range rate", rangeRateMps.formatRangeRate()),
-    Detail("Ephemeris data", if (hasEphemeris) "Yes" else "No"),
-    Detail("Almanac data", if (hasAlmanac) "Yes" else "No")
+    Detail("Ephemeris data", hasEphemeris.formatReported()),
+    Detail("Almanac data", hasAlmanac.formatReported())
   ) + bands.mapIndexed { index, band -> band.toDetail(index) }
 
 private fun GnssBandReading.toDetail(index: Int): Detail {
@@ -66,6 +66,8 @@ private fun Float?.formatRangeRate(): String {
     else -> "0 m/s"
   }
 }
+
+private fun Boolean.formatReported(): String = if (this) "Yes" else "Not reported"
 
 // Android passes the chip's values on unchecked, and roundToInt() throws on NaN.
 private fun Float.roundToIntOrNull(): Int? = if (isFinite()) roundToInt() else null
