@@ -30,7 +30,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.util.TreeMap
 
-private const val WARMUP_MS = 35_000L
+// Only a finished scan shows that nothing is there, so waiting alone never makes this source ready.
+private const val WARMUP_MS = Long.MAX_VALUE
+private const val FIRST_SCAN_TIMEOUT_MS = 60_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
 private const val THROTTLING_WINDOW_MS = 120_000L
 private const val THROTTLED_SCAN_INTERVAL_MS = THROTTLING_WINDOW_MS / 4 + 1_000L
@@ -144,10 +146,19 @@ class WifiSource(
       history.markAllStale()
 
       fun publish() {
-        // Scans have stopped. Sleep doesn't count, because a sleeping phone can't scan.
-        if (SystemClock.uptimeMillis() - lastScanUptimeMs > LONGEST_SCAN_GAP_MS) history.markAllStale()
         val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
-        trySend(SourceState(ready = hasScanned, signals = signals, isThrottled = wifi.isScanThrottleEnabled))
+        val isReady = hasScanned || signals.any { !it.isStale }
+        val longestWaitMs = if (isReady) LONGEST_SCAN_GAP_MS else FIRST_SCAN_TIMEOUT_MS
+        val areScansStuck = SystemClock.uptimeMillis() - lastScanUptimeMs > longestWaitMs
+        // Neither sleep nor Doze counts, because Android doesn't scan then.
+        if (!areScansStuck && power.isDeviceIdleMode) lastScanUptimeMs = SystemClock.uptimeMillis()
+        trySend(
+          if (areScansStuck) {
+            SourceState(status = SourceStatus.FAILED, ready = true)
+          } else {
+            SourceState(ready = isReady, signals = signals, isThrottled = wifi.isScanThrottleEnabled)
+          }
+        )
       }
 
       fun ingest() {
