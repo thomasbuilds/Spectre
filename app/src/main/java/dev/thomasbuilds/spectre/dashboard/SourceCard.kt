@@ -30,6 +30,7 @@ import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.monitor.ScanState
+import kotlin.math.roundToInt
 
 private const val NO_READING = "—"
 
@@ -51,7 +52,7 @@ internal fun ScanState.summary(source: Source): SourceSummary {
       Source.CELLULAR -> cellular.signals.size to dbmReading(exposure.cellularDbm)
       Source.WIFI -> wifi.signals.count { !it.isStale } to dbmReading(exposure.wifiDbm)
       Source.BLUETOOTH -> bluetooth.signals.count { !it.isStale } to dbmReading(exposure.bluetoothDbm)
-      Source.GNSS -> gnss.signals.size to (gnss.signals.maxOfOrNull { it.cn0DbHz }?.let { "${it.toInt()} dBHz" } ?: NO_READING)
+      Source.GNSS -> gnss.signals.size to (gnss.signals.maxOfOrNull { it.cn0DbHz }?.let { "${it.roundToInt()} dB-Hz" } ?: NO_READING)
     }
   val state = this[source]
   return SourceSummary(state.status, state.ready, count, reading)

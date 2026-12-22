@@ -7,7 +7,6 @@ import dev.thomasbuilds.spectre.ui.list.DetailTable
 import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.signalList
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val GLONASS_FCN_SVID_OFFSET = 100
@@ -38,7 +37,7 @@ private fun GnssHeader(signal: GnssSignal) {
     } else {
       "SV ${signal.svid}"
     }
-  SignalRowHeader(signal.constellation.shortLabel, title, listOf("${signal.cn0DbHz.toInt()} dBHz"))
+  SignalRowHeader(signal.constellation.shortLabel, title, listOf("${signal.cn0DbHz.roundToInt()} dB-Hz"))
 }
 
 private fun GnssSignal.details(): List<Detail> =
@@ -52,12 +51,12 @@ private fun GnssSignal.details(): List<Detail> =
   ) + bands.mapIndexed { index, band -> band.toDetail(index) }
 
 private fun GnssBandReading.toDetail(index: Int): Detail {
-  val label = name ?: carrierMhz?.let { "${it.format(0)} MHz" } ?: "Band ${index + 1}"
+  val label = name ?: carrierMhz?.roundToIntOrNull()?.let { "$it MHz" } ?: "Band ${index + 1}"
   val fix = if (usedInFix) " · in fix" else ""
-  return Detail(label, "${cn0DbHz.format(1)} dB-Hz$fix")
+  return Detail(label, "${cn0DbHz.roundToInt()} dB-Hz$fix")
 }
 
-private fun Float?.formatAngle(): String = this?.let { "${it.format(1)}°" } ?: "Unknown"
+private fun Float?.formatAngle(): String = this?.roundToIntOrNull()?.let { "${it % 360}°" } ?: "Unknown"
 
 private fun Float?.formatRangeRate(): String {
   val metersPerSecond = this?.roundToIntOrNull() ?: return "Not measured"
@@ -70,5 +69,3 @@ private fun Float?.formatRangeRate(): String {
 
 // Android passes the chip's values on unchecked, and roundToInt() throws on NaN.
 private fun Float.roundToIntOrNull(): Int? = if (isFinite()) roundToInt() else null
-
-private fun Float.format(decimals: Int): String = "%.${decimals}f".format(Locale.ROOT, this)
