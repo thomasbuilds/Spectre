@@ -5,12 +5,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-internal val ExposureGreen = Color(0xFF22C55E)
-internal val ExposureYellow = Color(0xFFEAB308)
-internal val ExposureOrange = Color(0xFFF97316)
-internal val ExposureRed = Color(0xFFEF4444)
+/** Colors that carry a meaning the Material scheme has no role for. */
+@Immutable
+internal class StatusColors(
+  val green: Color,
+  val yellow: Color,
+  val orange: Color,
+  val red: Color,
+  val greenText: Color = green
+)
+
+private val DarkStatusColors =
+  StatusColors(green = Color(0xFF22C55E), yellow = Color(0xFFEAB308), orange = Color(0xFFF97316), red = Color(0xFFEF4444))
+
+// The same hues, just dark enough for a contrast of 3:1 on a light background, or 4.5:1 as text.
+private val LightStatusColors =
+  StatusColors(
+    green = Color(0xFF039C46),
+    yellow = Color(0xFFAA8103),
+    orange = Color(0xFFDE6301),
+    red = Color(0xFFEF4444),
+    greenText = Color(0xFF027834)
+  )
+
+internal val LocalStatusColors = staticCompositionLocalOf { DarkStatusColors }
 
 private val DarkColors =
   darkColorScheme(
@@ -36,10 +59,10 @@ private val DarkColors =
     surfaceTint = Color.Transparent,
     inverseSurface = Color(0xFFE6E6E6),
     inverseOnSurface = Color(0xFF131313),
-    error = ExposureRed,
+    error = Color(0xFFEF4444),
     onError = Color.Black,
     errorContainer = Color(0xFF1F1F1F),
-    onErrorContainer = ExposureRed,
+    onErrorContainer = Color(0xFFEF4444),
     outline = Color(0xFF6C6C6C),
     outlineVariant = Color(0xFF2A2A2A),
     scrim = Color.Black,
@@ -88,10 +111,10 @@ private val LightColors =
     surfaceTint = Color.Transparent,
     inverseSurface = Color(0xFF111111),
     inverseOnSurface = Color(0xFFF1F1F1),
-    error = ExposureRed,
+    error = Color(0xFFCF1D29),
     onError = Color.White,
     errorContainer = Color(0xFFECECEC),
-    onErrorContainer = ExposureRed,
+    onErrorContainer = Color(0xFFCF1D29),
     outline = Color(0xFF888888),
     outlineVariant = Color(0xFFD4D4D4),
     scrim = Color.Black,
@@ -117,5 +140,9 @@ private val LightColors =
   )
 
 @Composable
-fun SpectreTheme(content: @Composable () -> Unit) =
-  MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
+fun SpectreTheme(content: @Composable () -> Unit) {
+  val isDark = isSystemInDarkTheme()
+  CompositionLocalProvider(LocalStatusColors provides if (isDark) DarkStatusColors else LightStatusColors) {
+    MaterialTheme(colorScheme = if (isDark) DarkColors else LightColors, content = content)
+  }
+}

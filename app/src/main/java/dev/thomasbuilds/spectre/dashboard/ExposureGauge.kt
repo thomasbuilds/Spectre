@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +31,8 @@ import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.monitor.ExposureReading
 import dev.thomasbuilds.spectre.monitor.headline
 import dev.thomasbuilds.spectre.monitor.reason
-import dev.thomasbuilds.spectre.ui.theme.ExposureGreen
-import dev.thomasbuilds.spectre.ui.theme.ExposureOrange
-import dev.thomasbuilds.spectre.ui.theme.ExposureRed
-import dev.thomasbuilds.spectre.ui.theme.ExposureYellow
+import dev.thomasbuilds.spectre.ui.theme.LocalStatusColors
+import dev.thomasbuilds.spectre.ui.theme.StatusColors
 import kotlin.math.roundToInt
 
 private const val SCALE_START_DBM = -120f
@@ -50,7 +49,8 @@ internal fun ExposureGauge(
   val dbm = (reading as? ExposureReading.Measured)?.dbm
   val animatedDbm = animateFloatAsState(dbm?.toFloat() ?: SCALE_START_DBM, tween(ANIMATION_MS), label = "dbm")
   val shownDbm by remember { derivedStateOf { animatedDbm.value.roundToInt() } }
-  val band by remember { derivedStateOf { bandColor(animatedDbm.value) } }
+  val statusColors = LocalStatusColors.current
+  val band by remember(statusColors) { derivedStateOf { statusColors.band(animatedDbm.value) } }
   val colors = MaterialTheme.colorScheme
   val color by animateColorAsState(if (dbm != null) band else colors.onSurfaceVariant, tween(ANIMATION_MS), label = "color")
   Column(
@@ -78,7 +78,8 @@ internal fun ExposureGauge(
         is ExposureReading.Measured -> {
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$shownDbm", style = MaterialTheme.typography.displayLarge, color = color)
-            Text("dBm", style = MaterialTheme.typography.titleMedium, color = color)
+            // On a light background this color is too faint for small text.
+            Text("dBm", style = MaterialTheme.typography.titleMedium, color = if (isSystemInDarkTheme()) color else Color.Unspecified)
           }
         }
       }
@@ -124,10 +125,10 @@ private fun Arc(
 
 private fun scaleFraction(dbm: Float): Float = ((dbm - SCALE_START_DBM) / (SCALE_END_DBM - SCALE_START_DBM)).coerceIn(0f, 1f)
 
-private fun bandColor(dbm: Float): Color =
+private fun StatusColors.band(dbm: Float): Color =
   when {
-    dbm <= -90f -> ExposureGreen
-    dbm <= -60f -> ExposureYellow
-    dbm <= -30f -> ExposureOrange
-    else -> ExposureRed
+    dbm <= -90f -> green
+    dbm <= -60f -> yellow
+    dbm <= -30f -> orange
+    else -> red
   }

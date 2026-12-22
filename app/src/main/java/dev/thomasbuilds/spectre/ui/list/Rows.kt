@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.thomasbuilds.spectre.ui.theme.ExposureGreen
+import dev.thomasbuilds.spectre.ui.theme.LocalStatusColors
 
 private const val DIMMED_ALPHA = 0.5f
 
@@ -52,11 +52,12 @@ internal fun Tag(
   onClick: (() -> Unit)? = null
 ) {
   val colors = MaterialTheme.colorScheme
+  val statusColors = LocalStatusColors.current
   val labelMedium = MaterialTheme.typography.labelMedium
   val shape = if (tone == TagTone.BADGE) RoundedCornerShape(6.dp) else CircleShape
   val decoration =
     when (tone) {
-      TagTone.POSITIVE -> Modifier.background(ExposureGreen.copy(alpha = 0.15f), shape)
+      TagTone.POSITIVE -> Modifier.background(statusColors.green.copy(alpha = 0.15f), shape)
       TagTone.OUTLINED -> Modifier.border(1.dp, colors.primary, shape)
       TagTone.NEUTRAL, TagTone.EMPHASIZED, TagTone.BADGE -> Modifier.background(colors.surfaceVariant, shape)
     }
@@ -69,7 +70,7 @@ internal fun Tag(
     color =
       when (tone) {
         TagTone.NEUTRAL, TagTone.EMPHASIZED -> colors.onSurfaceVariant
-        TagTone.POSITIVE -> ExposureGreen
+        TagTone.POSITIVE -> statusColors.greenText
         TagTone.OUTLINED -> colors.primary
         TagTone.BADGE -> colors.onSurface
       },
