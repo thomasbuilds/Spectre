@@ -32,6 +32,9 @@ private const val RAW_BANNER_MAX_CHARS = 120
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
 private val REVERSE_LOOKUPS = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS).asExecutor()
+
+// The first byte of a TLS server's answer to plain HTTP.
+private const val TLS_ALERT = '\u0015'
 private val SSH_BANNER = Regex("(?m)^SSH-\\d[\\d.]*-(\\S+)")
 private val VNC_BANNER = Regex("^RFB (\\d{3}\\.\\d{3})")
 
@@ -179,6 +182,7 @@ private fun rawBanner(response: String): String? =
   response
     .lineSequence()
     .firstOrNull()
+    ?.takeUnless { it.startsWith(TLS_ALERT) }
     ?.filterNot(Char::isISOControl)
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
