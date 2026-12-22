@@ -137,6 +137,7 @@ class WifiSource(
     channelFlow {
       val executor = callbackExecutor()
       val ranger = history.ranger
+      var hasScanned = false
       var lastScanUptimeMs = SystemClock.uptimeMillis()
       var ranging: Job? = null
 
@@ -147,7 +148,7 @@ class WifiSource(
         // Scans have stopped. Sleep doesn't count, because a sleeping phone can't scan.
         if (SystemClock.uptimeMillis() - lastScanUptimeMs > LONGEST_SCAN_GAP_MS) history.markAllStale()
         val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
-        trySend(SourceState(signals = signals, isThrottled = wifi.isScanThrottleEnabled))
+        trySend(SourceState(ready = hasScanned, signals = signals, isThrottled = wifi.isScanThrottleEnabled))
       }
 
       fun ingest() {
@@ -166,6 +167,7 @@ class WifiSource(
       val callback =
         object : WifiManager.ScanResultsCallback() {
           override fun onScanResultsAvailable() {
+            hasScanned = true
             lastScanUptimeMs = SystemClock.uptimeMillis()
             ingest()
             publish()
