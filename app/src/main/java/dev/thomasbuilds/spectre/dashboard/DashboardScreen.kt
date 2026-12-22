@@ -30,11 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -120,11 +118,7 @@ private fun TopBar(
   onOpenSettings: () -> Unit
 ) {
   Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-    Icon(
-      ImageVector.vectorResource(R.drawable.ic_logo),
-      contentDescription = null,
-      modifier = Modifier.padding(start = 11.7.dp, end = 10.7.dp).size(18.6.dp, 23.1.dp)
-    )
+    Icon(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.padding(horizontal = 8.dp).size(24.dp))
     Text(
       "Spectre",
       Modifier.weight(1f).semantics { heading() },
