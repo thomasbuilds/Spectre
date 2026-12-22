@@ -31,6 +31,9 @@ private const val EXPIRE_AFTER_MS = 20_000L
 private const val RANGE_RATE_MAX_AGE_MS = 9_000L
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
 
+// Some chips still report a rate they can't vouch for, with an uncertainty of 100 m/s or more.
+private const val UNKNOWN_RATE_UNCERTAINTY_MPS = 100.0
+
 class GnssSource(
   private val context: Context
 ) {
@@ -107,10 +110,12 @@ class GnssSource(
       if (!clock.hasDriftNanosPerSecond()) return
       val driftMps = clock.driftNanosPerSecond * 1e-9 * SPEED_OF_LIGHT_MPS
       val now = SystemClock.elapsedRealtime()
-      event.measurements.forEach {
-        readings[SatelliteId(constellationOf(it.constellationType), it.svid)] =
-          Reading((it.pseudorangeRateMetersPerSecond - driftMps).toFloat(), now)
-      }
+      event.measurements
+        .filter { it.pseudorangeRateUncertaintyMetersPerSecond < UNKNOWN_RATE_UNCERTAINTY_MPS }
+        .forEach {
+          readings[SatelliteId(constellationOf(it.constellationType), it.svid)] =
+            Reading((it.pseudorangeRateMetersPerSecond - driftMps).toFloat(), now)
+        }
     }
 
     fun metersPerSecond(id: SatelliteId): Float? =
