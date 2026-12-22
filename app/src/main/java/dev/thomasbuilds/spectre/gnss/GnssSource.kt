@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 private const val WARMUP_MS = 45_000L
 private const val GPS_INTERVAL_MS = 2_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
-private const val STALE_AFTER_MS = 20_000L
+private const val EXPIRE_AFTER_MS = 20_000L
 private const val RANGE_RATE_MAX_AGE_MS = 5_000L
 private const val NO_DRIFT_EPOCHS_UNTIL_UNAVAILABLE = 8
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
@@ -42,7 +42,7 @@ class GnssSource(
   fun states(): Flow<SourceState<GnssSignal>> =
     context
       .statusFlow { status() }
-      .whileOk(WARMUP_MS) { satellites() }
+      .whileOk(WARMUP_MS) { session() }
       .flowOn(lane)
 
   private fun status(): SourceStatus =
@@ -54,14 +54,14 @@ class GnssSource(
     }
 
   @SuppressLint("MissingPermission")
-  private fun satellites(): Flow<SourceState<GnssSignal>> =
+  private fun session(): Flow<SourceState<GnssSignal>> =
     channelFlow {
       val executor = callbackExecutor()
       var satellites = emptyList<GnssSignal>()
       var lastEpochMs = 0L
 
       fun publish() {
-        val fresh = SystemClock.elapsedRealtime() - lastEpochMs <= STALE_AFTER_MS
+        val fresh = SystemClock.elapsedRealtime() - lastEpochMs <= EXPIRE_AFTER_MS
         trySend(SourceState(signals = if (fresh) satellites else emptyList()))
       }
 

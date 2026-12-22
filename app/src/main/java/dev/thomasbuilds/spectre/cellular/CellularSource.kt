@@ -49,7 +49,7 @@ class CellularSource(
   fun states(): Flow<SourceState<CellSignal>> =
     context
       .statusFlow(Intent.ACTION_AIRPLANE_MODE_CHANGED) { status() }
-      .whileOk(WARMUP_MS) { cells(checkNotNull(telephony), checkNotNull(subscriptions)) }
+      .whileOk(WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
       .flowOn(lane)
 
   @SuppressLint("MissingPermission")
@@ -86,7 +86,7 @@ class CellularSource(
     val seenAtMs: Long
   )
 
-  private fun cells(
+  private fun session(
     telephony: TelephonyManager,
     subscriptions: SubscriptionManager
   ): Flow<SourceState<CellSignal>> =

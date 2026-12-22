@@ -71,7 +71,7 @@ class BluetoothSource(
   fun states(): Flow<SourceState<BluetoothSignal>> =
     context
       .statusFlow(BluetoothAdapter.ACTION_STATE_CHANGED) { status() }
-      .whileOk(WARMUP_MS, hasData = { signals -> signals.any { !it.isStale } }) { scan(checkNotNull(adapter)) }
+      .whileOk(WARMUP_MS, hasData = { signals -> signals.any { !it.isStale } }) { session(checkNotNull(adapter)) }
       .onCompletion { devices.clear() }
       .flowOn(lane)
 
@@ -98,7 +98,7 @@ class BluetoothSource(
   }
 
   @SuppressLint("MissingPermission")
-  private fun scan(adapter: BluetoothAdapter): Flow<SourceState<BluetoothSignal>> =
+  private fun session(adapter: BluetoothAdapter): Flow<SourceState<BluetoothSignal>> =
     channelFlow {
       val scanner = checkNotNull(adapter.bluetoothLeScanner)
       val settings = scanSettings(adapter)
