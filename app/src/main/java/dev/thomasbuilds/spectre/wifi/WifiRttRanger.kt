@@ -18,6 +18,9 @@ private const val TAG = "WifiRttRanger"
 private const val MAX_AGE_MS = 60_000L
 private const val REREQUEST_AFTER_MS = 30_000L
 
+// Noise puts very close access points slightly below zero.
+private const val LOWEST_PLAUSIBLE_DISTANCE_MM = -2_000
+
 internal class WifiRttRanger(
   private val rtt: WifiRttManager
 ) {
@@ -45,10 +48,9 @@ internal class WifiRttRanger(
     if (targets.isEmpty()) return false
     readings.values.removeAll { now - it.atMs >= MAX_AGE_MS }
     targets.forEach { attemptedAtMs[it.BSSID] = now }
-    val ranged = measure(targets, executor)
+    val measured = measure(targets, executor).filter { it.isPlausible }
     val measuredAt = SystemClock.elapsedRealtime()
-    val measured = ranged.filter { it.status == RangingResult.STATUS_SUCCESS }
-    measured.forEach { readings[it.macAddress.toString()] = Reading((it.distanceMm / 1000.0).coerceAtLeast(0.0), measuredAt) }
+    measured.forEach { readings[it.macAddress.toString()] = Reading(it.distanceMm / 1000.0, measuredAt) }
     return measured.isNotEmpty()
   }
 
@@ -75,6 +77,13 @@ internal class WifiRttRanger(
       }
     }
 }
+
+private val RangingResult.isPlausible: Boolean
+  get() = status == RangingResult.STATUS_SUCCESS && isTwoSided && distanceMm > LOWEST_PLAUSIBLE_DISTANCE_MM
+
+// One-sided results still contain the access point's reply time, which adds kilometers.
+private val RangingResult.isTwoSided: Boolean
+  get() = is80211mcMeasurement || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && is80211azNtbMeasurement)
 
 internal val ScanResult.isFtmResponder: Boolean
   get() = is80211mcResponder || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && is80211azNtbResponder)
