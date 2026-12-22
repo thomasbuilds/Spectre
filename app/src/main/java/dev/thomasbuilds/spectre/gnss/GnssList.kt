@@ -53,9 +53,8 @@ private fun GnssSignal.details(): List<Detail> =
 
 private fun GnssBandReading.toDetail(index: Int): Detail {
   val label = name ?: carrierMhz?.let { "${it.format(0)} MHz" } ?: "Band ${index + 1}"
-  val baseband = basebandCn0DbHz?.let { " (baseband ${it.format(1)})" }.orEmpty()
   val fix = if (usedInFix) " · in fix" else ""
-  return Detail(label, "${cn0DbHz.format(1)} dB-Hz$baseband$fix")
+  return Detail(label, "${cn0DbHz.format(1)} dB-Hz$fix")
 }
 
 private fun Float?.formatAngle(): String = this?.let { "${it.format(1)}°" } ?: "Unknown"

@@ -186,10 +186,6 @@ private val GLOSSARY =
           "Space Vehicle ID, the satellite's number within its constellation. A GLONASS satellite whose slot number is unknown shows FCN instead, its frequency channel from -7 to +6."
         ),
         GlossaryTerm("C/N0 (dB-Hz)", "Carrier-to-noise density, the satellite's signal quality. Around 40 and above is strong."),
-        GlossaryTerm(
-          "Baseband C/N0",
-          "A second C/N0 measured after the phone's radio front-end, so slightly lower than the antenna value. The gap reflects the receiver's own losses."
-        ),
         GlossaryTerm("Elevation", "Angle above the horizon, from 0 at the horizon to 90 directly overhead."),
         GlossaryTerm("Azimuth", "Compass bearing to the satellite, where 0 is north."),
         GlossaryTerm(

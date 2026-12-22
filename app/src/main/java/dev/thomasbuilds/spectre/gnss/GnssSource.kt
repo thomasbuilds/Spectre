@@ -151,7 +151,6 @@ class GnssSource(
       name = carrierMhz?.let { bandName(id.constellation, id.svid, it) },
       carrierMhz = carrierMhz?.toFloat(),
       cn0DbHz = getCn0DbHz(index),
-      basebandCn0DbHz = if (hasBasebandCn0DbHz(index)) getBasebandCn0DbHz(index) else null,
       usedInFix = usedInFix(index)
     )
   }

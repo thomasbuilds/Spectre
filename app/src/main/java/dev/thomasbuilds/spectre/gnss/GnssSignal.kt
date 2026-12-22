@@ -21,7 +21,6 @@ data class GnssBandReading(
   val name: String?,
   val carrierMhz: Float?,
   val cn0DbHz: Float,
-  val basebandCn0DbHz: Float?,
   val usedInFix: Boolean
 )
 
