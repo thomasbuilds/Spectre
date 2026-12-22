@@ -158,7 +158,7 @@ class WifiSource(
         if (ranger != null && ranging?.isActive != true) {
           ranging =
             launch {
-              if (ranger.range(results, executor)) publish()
+              if (ranger.range(results, freshSinceMs, executor)) publish()
             }
         }
       }

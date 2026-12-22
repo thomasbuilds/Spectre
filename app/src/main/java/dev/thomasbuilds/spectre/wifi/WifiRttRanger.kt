@@ -15,8 +15,6 @@ import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
 private const val TAG = "WifiRttRanger"
-private const val MAX_AGE_MS = 60_000L
-private const val REREQUEST_AFTER_MS = 30_000L
 
 // Noise puts very close access points slightly below zero.
 private const val LOWEST_PLAUSIBLE_DISTANCE_MM = -2_000
@@ -32,21 +30,22 @@ internal class WifiRttRanger(
   private val readings = TreeMap<String, Reading>(String.CASE_INSENSITIVE_ORDER)
   private val attemptedAtMs = TreeMap<String, Long>(String.CASE_INSENSITIVE_ORDER)
 
-  fun distanceMeters(bssid: String): Double? = readings[bssid]?.takeIf { SystemClock.elapsedRealtime() - it.atMs < MAX_AGE_MS }?.meters
+  fun distanceMeters(bssid: String): Double? = readings[bssid]?.meters
 
   suspend fun range(
     results: List<ScanResult>,
+    freshSinceMs: Long,
     executor: Executor
   ): Boolean {
+    readings.values.removeAll { it.atMs < freshSinceMs }
     if (!rtt.isAvailable) return false
-    val now = SystemClock.elapsedRealtime()
     val targets =
       results
-        .filter { it.isFtmResponder && readings[it.BSSID]?.let { reading -> now - reading.atMs < REREQUEST_AFTER_MS } != true }
+        .filter { it.isFtmResponder }
         .sortedBy { attemptedAtMs[it.BSSID] ?: 0L }
         .take(RangingRequest.getMaxPeers())
     if (targets.isEmpty()) return false
-    readings.values.removeAll { now - it.atMs >= MAX_AGE_MS }
+    val now = SystemClock.elapsedRealtime()
     targets.forEach { attemptedAtMs[it.BSSID] = now }
     val measured = measure(targets, executor).filter { it.isPlausible }
     val measuredAt = SystemClock.elapsedRealtime()
