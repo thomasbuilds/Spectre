@@ -63,9 +63,7 @@ private fun cellularPowerMw(cells: List<CellSignal>): Double =
     .values
     .sumOf { dbmToMw(it.max()) }
 
-// Some modems report channel 0 when they don't know it.
-private val CellSignal.channel: Pair<CellNetworkType, Int>?
-  get() = reading.arfcn?.takeIf { it > 0 }?.let { reading.type to it }
+private val CellSignal.channel: Pair<CellNetworkType, Int>? get() = reading.arfcn?.let { reading.type to it }
 
 // Access points on one channel take turns, so only the strongest counts.
 private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double =

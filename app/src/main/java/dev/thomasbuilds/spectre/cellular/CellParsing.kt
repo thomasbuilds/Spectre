@@ -92,7 +92,7 @@ internal fun CellInfo.role(): CellRole =
 private fun CellInfoNr.nrReading(): CellReading? {
   val strength = cellSignalStrength as CellSignalStrengthNr
   if (identity.isPlaceholder || !strength.ssRsrp.isMeasuredRsrp()) return null
-  val arfcn = identity.nrarfcn.known()
+  val arfcn = identity.nrarfcn.knownChannel()
   return CellReading(
     type = CellNetworkType.NR,
     exposureDbm = strength.ssRsrp + NR_SS_RSRP_TO_CARRIER_DB,
@@ -120,7 +120,7 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?): 
   val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
   val rsrq = strength.rsrq.known()
   if (!isRegistered && isOtherRadioListedAsLte(rsrq, identity.earfcn)) return null
-  val arfcn = identity.earfcn.known()
+  val arfcn = identity.earfcn.knownChannel()
   val bandwidthKhz = identity.bandwidth.known()?.takeIf { it > 0 }
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
   return CellReading(
@@ -158,7 +158,7 @@ private fun CellInfoWcdma.wcdmaReading(): CellReading? {
   // Some modems pad the list with unmeasured neighbors at -116 dBm and an Ec/No of -24 dB.
   val isPadding = if (isRscp) dbm <= WCDMA_NEIGHBOR_FLOOR_DBM else !dbm.isMeasuredRssi()
   if (!isRegistered && (isPadding || (ecNo != null && ecNo <= WCDMA_EC_NO_FLOOR_DB))) return null
-  val arfcn = identity.uarfcn.known()
+  val arfcn = identity.uarfcn.knownChannel()
   return CellReading(
     type = CellNetworkType.WCDMA,
     exposureDbm =
@@ -217,6 +217,9 @@ private fun metricsOf(vararg metrics: Pair<CellMetric, Int?>): Map<CellMetric, I
   metrics.mapNotNull { (metric, value) -> value?.let { metric to it } }.toMap()
 
 private fun Int.known(): Int? = takeIf { it != CellInfo.UNAVAILABLE }
+
+// Some modems report channel 0 when they don't know it. Only on 2G can a cell be on it.
+private fun Int.knownChannel(): Int? = known()?.takeIf { it != 0 }
 
 // Modems fill unmeasured cells with the top of the reporting range, which is more than a receiver can take.
 private fun Int.isMeasuredRsrp(): Boolean = this < RSRP_CEILING_DBM
