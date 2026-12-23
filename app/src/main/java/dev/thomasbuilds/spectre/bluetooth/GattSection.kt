@@ -42,7 +42,7 @@ internal fun GattSection(
   onInspect: () -> Unit
 ) {
   val context = LocalContext.current
-  if (!signal.everConnectable || !context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return
+  if (!signal.seenConnectable || !context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return
   val enabled = inspection !is GattInspection.Busy
   val border = if (enabled) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else ButtonDefaults.outlinedButtonBorder(enabled = false)
   Column(Modifier.padding(top = 8.dp)) {

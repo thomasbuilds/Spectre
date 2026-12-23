@@ -65,7 +65,7 @@ private fun BluetoothHeader(signal: BluetoothSignal) =
     title = signal.name ?: "Unknown",
     subtitle = listOf("${signal.rssi} dBm", signal.distanceMeters?.let(::formatEstimatedDistance) ?: "Pending")
   ) {
-    if (signal.everConnectable && !signal.isBonded) Tag("Connectable")
+    if (signal.seenConnectable && !signal.isBonded) Tag("Connectable")
     if (signal.isBonded) Tag("Paired", tone = TagTone.OUTLINED)
   }
 
@@ -81,8 +81,8 @@ private fun BluetoothSignal.details(): List<Detail> =
       add(Detail("iBeacon minor", "${ibeacon.minor}"))
       if (ibeacon.rssiAtOneMeterDbm != null) add(Detail("iBeacon RSSI@1m", "${ibeacon.rssiAtOneMeterDbm} dBm"))
     }
-    val connectable = if (isConnectable) "Yes" else "No"
-    add(Detail("Connectable", if (alternatesConnectable) "$connectable (alternates)" else connectable))
+    val connectable = if (seenNonConnectable) "Sometimes" else "Yes"
+    add(Detail("Connectable", if (seenConnectable) connectable else "No"))
     if (addressType != null) add(Detail("Address type", addressType.label))
     if (primaryPhy != null) add(Detail("Primary PHY", primaryPhy.label))
     if (secondaryPhy != null) add(Detail("Secondary PHY", secondaryPhy.label))

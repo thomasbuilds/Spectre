@@ -51,8 +51,8 @@ data class BluetoothSignal(
   val distanceMeters: Double?,
   val vendor: String?,
   val addressType: BleAddressType?,
-  val isConnectable: Boolean,
-  val alternatesConnectable: Boolean,
+  val seenConnectable: Boolean,
+  val seenNonConnectable: Boolean,
   val isBonded: Boolean,
   val txPowerDbm: Int?,
   val ibeacon: IBeacon?,
@@ -72,6 +72,4 @@ data class BluetoothSignal(
   val address: String get() = device.address
 
   override val key: String get() = address
-
-  val everConnectable: Boolean get() = isConnectable || alternatesConnectable
 }

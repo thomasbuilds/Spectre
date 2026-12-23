@@ -186,6 +186,10 @@ private val GLOSSARY =
           "The transmit power the device claims. Makers fill it in differently, so Spectre shows it but does not use it for distance."
         ),
         GlossaryTerm(
+          "Connectable",
+          "Whether the device accepts connections, which Inspect GATT needs. Reads Sometimes when only some of its packets say so."
+        ),
+        GlossaryTerm(
           "iBeacon",
           "Apple's beacon format. The UUID names the deployment, such as a store chain, and the major and minor numbers tell its beacons apart."
         ),
