@@ -75,6 +75,6 @@ private fun parseSearchResponse(
     lines
       .drop(1)
       .filter { ':' in it }
-      .associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim() }
-  return SsdpDevice(address, location = headers["location"], server = headers["server"])
+      .associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':') }
+  return SsdpDevice(address, location = headers["location"]?.printable(), server = headers["server"]?.printable())
 }

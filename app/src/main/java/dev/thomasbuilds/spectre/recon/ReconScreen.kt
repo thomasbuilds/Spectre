@@ -236,7 +236,7 @@ private fun HostHeader(
     host.hostname?.let {
       Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    host.upnp?.server?.takeIf { it.isNotBlank() }?.let {
+    host.upnp?.server?.let {
       Text(
         "UPnP · $it",
         Modifier.padding(top = 4.dp),

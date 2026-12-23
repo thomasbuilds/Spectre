@@ -198,7 +198,7 @@ private suspend fun AsynchronousSocketChannel.banner(
 }
 
 /** Text from another device, shortened and without control characters. Null if nothing is left to show. */
-private fun String.printable(): String? = filterNot(Char::isISOControl).trim().take(MAX_SHOWN_CHARS).ifEmpty { null }
+internal fun String.printable(): String? = filterNot(Char::isISOControl).trim().take(MAX_SHOWN_CHARS).ifEmpty { null }
 
 /** Reads the headers that answer [request], or a greeting line without one. Keeps what arrived if the rest does not. */
 private suspend fun AsynchronousSocketChannel.exchange(request: String?): String {
