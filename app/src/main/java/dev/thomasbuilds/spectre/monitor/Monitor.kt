@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import dev.thomasbuilds.spectre.bluetooth.BluetoothSource
 import dev.thomasbuilds.spectre.cellular.CellularSource
 import dev.thomasbuilds.spectre.core.OuiLookup
+import dev.thomasbuilds.spectre.core.STOP_TIMEOUT_MS
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.gnss.GnssSource
@@ -20,8 +21,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
-
-private const val STOP_TIMEOUT_MS = 5_000L
 
 private enum class DataTransport { WIFI, CELLULAR }
 

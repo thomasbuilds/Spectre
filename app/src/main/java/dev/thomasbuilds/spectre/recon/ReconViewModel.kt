@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.thomasbuilds.spectre.core.STOP_TIMEOUT_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -20,7 +21,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
 
-private const val STOP_TIMEOUT_MS = 5_000L
 private const val MDNS_PASS_MS = 8_000L
 
 enum class ReconPhase { IDLE, SCANNING, FINISHED }

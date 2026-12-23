@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
 
+/** Long enough for a rotation, so that a flow doesn't stop and start again with the activity. */
+internal const val STOP_TIMEOUT_MS = 5_000L
+
 private const val REALTIME_CHECK_MS = 1_000L
 
 internal fun Context.hasPermission(permission: String): Boolean = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

@@ -12,6 +12,7 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspection
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspector
 import dev.thomasbuilds.spectre.cellular.CellSignal
 import dev.thomasbuilds.spectre.cellular.cellularRows
+import dev.thomasbuilds.spectre.core.STOP_TIMEOUT_MS
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
@@ -45,7 +46,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
-private const val STOP_TIMEOUT_MS = 5_000L
 private const val OPEN_SOURCE = "open_source"
 private const val EXPANDED_KEY = "expanded_key"
 private const val WIFI_FILTERS = "wifi_filters"
