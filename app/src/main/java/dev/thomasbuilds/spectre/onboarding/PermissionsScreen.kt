@@ -2,6 +2,8 @@ package dev.thomasbuilds.spectre.onboarding
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,10 +78,10 @@ private val PERMISSION_GROUPS: List<PermissionGroup> =
     }
   }
 
-internal val ONBOARDING_PERMISSIONS: List<String> = PERMISSION_GROUPS.flatMap { it.permissions }
-
+/** Asks for everything at once. [onDone] runs whatever the answer is. */
 @Composable
-fun PermissionsScreen(onContinue: () -> Unit) {
+fun PermissionsScreen(onDone: () -> Unit) {
+  val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
   ScreenSurface("Permissions") {
     Column(
       Modifier
@@ -111,7 +113,10 @@ fun PermissionsScreen(onContinue: () -> Unit) {
       Spacer(Modifier.height(12.dp))
       PERMISSION_GROUPS.forEach { PermissionRow(it.title, it.description) }
       Spacer(Modifier.height(36.dp))
-      Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+      Button(
+        onClick = { request.launch(PERMISSION_GROUPS.flatMap { it.permissions }.toTypedArray()) },
+        modifier = Modifier.fillMaxWidth()
+      ) {
         Text("Grant permissions")
       }
       Spacer(Modifier.height(24.dp))

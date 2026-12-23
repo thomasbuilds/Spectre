@@ -6,11 +6,10 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
@@ -29,7 +27,6 @@ import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
 import dev.thomasbuilds.spectre.dashboard.DashboardScreen
 import dev.thomasbuilds.spectre.dashboard.DashboardViewModel
 import dev.thomasbuilds.spectre.help.HelpScreen
-import dev.thomasbuilds.spectre.onboarding.ONBOARDING_PERMISSIONS
 import dev.thomasbuilds.spectre.onboarding.PermissionsScreen
 import dev.thomasbuilds.spectre.recon.ReconScreen
 import dev.thomasbuilds.spectre.recon.ReconViewModel
@@ -62,58 +59,51 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
     setContent {
       SpectreTheme {
         var onboarded by rememberSaveable { mutableStateOf(hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) }
-        var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
-        val screens = rememberSaveableStateHolder()
-        val onboarding =
-          rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            onboarded = true
-          }
+        if (onboarded) Screens() else PermissionsScreen(onDone = { onboarded = true })
+      }
+    }
+  }
 
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(onboarded) {
-          if (!onboarded) return@LaunchedEffect
-          lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION).collect { startMonitoring() }
-          }
+  @Composable
+  private fun Screens() {
+    LaunchedEffect(Unit) {
+      repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION).collect { startMonitoring() }
+      }
+    }
+    var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
+    val states = rememberSaveableStateHolder()
+
+    fun navigateUp() {
+      val parent = screen.parent ?: return
+      if (screen == Screen.RECON) reconViewModel.clear()
+      states.removeState(screen)
+      screen = parent
+    }
+    BackHandler(enabled = screen.parent != null, onBack = ::navigateUp)
+    states.SaveableStateProvider(screen) {
+      when (screen) {
+        Screen.DASHBOARD -> {
+          DashboardScreen(
+            dashboardViewModel,
+            onOpenSettings = { screen = Screen.SETTINGS },
+            onOpenRecon = { screen = Screen.RECON }
+          )
         }
 
-        if (!onboarded) {
-          PermissionsScreen(onContinue = { onboarding.launch(ONBOARDING_PERMISSIONS.toTypedArray()) })
-        } else {
-          fun navigateUp() {
-            val parent = screen.parent ?: return
-            if (screen == Screen.RECON) reconViewModel.clear()
-            screens.removeState(screen)
-            screen = parent
-          }
-          BackHandler(enabled = screen.parent != null, onBack = ::navigateUp)
-          screens.SaveableStateProvider(screen) {
-            when (screen) {
-              Screen.DASHBOARD -> {
-                DashboardScreen(
-                  viewModel = dashboardViewModel,
-                  onOpenSettings = { screen = Screen.SETTINGS },
-                  onOpenRecon = { screen = Screen.RECON }
-                )
-              }
+        Screen.SETTINGS -> {
+          SettingsScreen(settingsViewModel, onBack = ::navigateUp, onOpenHelp = { screen = Screen.HELP })
+        }
 
-              Screen.SETTINGS -> {
-                SettingsScreen(settingsViewModel, onBack = ::navigateUp, onOpenHelp = { screen = Screen.HELP })
-              }
+        Screen.HELP -> {
+          HelpScreen(onBack = ::navigateUp)
+        }
 
-              Screen.HELP -> {
-                HelpScreen(onBack = ::navigateUp)
-              }
-
-              Screen.RECON -> {
-                ReconScreen(reconViewModel, onBack = ::navigateUp)
-              }
-            }
-          }
+        Screen.RECON -> {
+          ReconScreen(reconViewModel, onBack = ::navigateUp)
         }
       }
     }
