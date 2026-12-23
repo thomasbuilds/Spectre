@@ -21,9 +21,9 @@ internal fun cellularRows(signals: List<CellSignal>): ListRows<CellSignal> =
 internal fun LazyListScope.cellularList(
   rows: ListRows<CellSignal>,
   ready: Boolean,
+  modemLabel: String?,
   expandedKey: String?,
   onToggle: (String) -> Unit,
-  modemLabel: String?,
   onShowHelp: (HelpText) -> Unit
 ) = signalList(
   title = "Cells",
@@ -34,7 +34,6 @@ internal fun LazyListScope.cellularList(
   header = { CellHeader(it) },
   details = { DetailTable(it.details()) },
   onHelp = { onShowHelp(HELP) },
-  helpTitle = HELP.title,
   subtitle = modemLabel?.let { "Modem: $it" }
 )
 

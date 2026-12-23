@@ -1,6 +1,5 @@
 package dev.thomasbuilds.spectre.ui.list
 
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.roundToInt
@@ -14,13 +13,7 @@ internal fun Int.counted(
 ): String = "$this ${if (this == 1) noun else plural}"
 
 /** For a measured distance. */
-internal fun formatDistance(meters: Double): String =
-  when {
-    meters < 0.5 -> "<1 m"
-    meters < 100 -> "${meters.roundToInt()} m"
-    meters < 995 -> "${(meters / 10).roundToInt() * 10} m"
-    else -> "%.1f km".format(Locale.ROOT, meters / 1000)
-  }
+internal fun formatDistance(meters: Double): String = if (meters < 0.5) "<1 m" else "${meters.roundToInt()} m"
 
 /** For a distance modeled from signal strength, which is easily off by a factor of two. */
 internal fun formatEstimatedDistance(meters: Double): String =

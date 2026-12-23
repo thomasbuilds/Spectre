@@ -83,7 +83,7 @@ private fun CellInfo.identityKey(
     is CellInfoNr -> identity.run { "NR-${physicalId(lteAnchor)}@${nrarfcn.known()}" }
     is CellInfoLte -> cellIdentity.run { "LTE-${pci.known()}@${earfcn.known()}" }
     is CellInfoWcdma -> cellIdentity.run { "WCDMA-${psc.known()}@${uarfcn.known()}" }
-    is CellInfoGsm -> cellIdentity.run { "GSM-${bsic.known() ?: "?"}@${arfcn.known()}" }
+    is CellInfoGsm -> cellIdentity.run { "GSM-${bsic.known()}@${arfcn.known()}" }
     else -> null
   }?.let { "$subId:$it" }
 

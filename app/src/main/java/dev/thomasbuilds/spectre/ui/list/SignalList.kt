@@ -37,9 +37,6 @@ internal fun <T : Signal> LazyListScope.signalList(
   header: @Composable (T) -> Unit,
   details: @Composable ColumnScope.(T) -> Unit,
   onHelp: (() -> Unit)? = null,
-  helpTitle: String = title,
-  isFiltered: Boolean = false,
-  filteredEmptyText: String = "Nothing matches the current filter",
   subtitle: String? = null,
   actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -54,7 +51,7 @@ internal fun <T : Signal> LazyListScope.signalList(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
           Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-          if (onHelp != null) InfoButton(title = helpTitle, onClick = onHelp, buttonSize = 20.dp, iconSize = 14.dp)
+          if (onHelp != null) InfoButton(title = title, onClick = onHelp, buttonSize = 20.dp, iconSize = 14.dp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
       }
@@ -67,7 +64,7 @@ internal fun <T : Signal> LazyListScope.signalList(
         )
       }
       HorizontalDivider(Modifier.padding(vertical = 10.dp))
-      if (isFiltered) {
+      if (rows.isFiltered) {
         Text(
           "Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}",
           Modifier.padding(bottom = 8.dp),
@@ -81,7 +78,7 @@ internal fun <T : Signal> LazyListScope.signalList(
     item(key = "list-empty", contentType = "listEmpty") {
       Text(
         when {
-          rows.detected > 0 -> filteredEmptyText
+          rows.detected > 0 -> "Nothing matches the current filter"
           ready -> "Nothing detected"
           else -> "Measuring…"
         },

@@ -83,13 +83,12 @@ private class ClearOfBars(
 @Composable
 internal fun ScreenSurface(
   title: String,
-  modifier: Modifier = Modifier,
   content: @Composable () -> Unit
 ) {
   val background = MaterialTheme.colorScheme.background
   val insets = WindowInsets.safeDrawing
   val density = LocalDensity.current
-  Surface(modifier.fillMaxSize().semantics { paneTitle = title }, color = background) {
+  Surface(Modifier.fillMaxSize().semantics { paneTitle = title }, color = background) {
     Box {
       CompositionLocalProvider(LocalBringIntoViewSpec provides remember(insets, density) { ClearOfBars(insets, density) }, content)
       Spacer(
@@ -106,14 +105,13 @@ internal fun ScreenSurface(
 internal fun SubScreen(
   title: String,
   onBack: () -> Unit,
-  modifier: Modifier = Modifier,
   help: String? = null,
   contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
   content: LazyListScope.() -> Unit
 ) {
   var showHelp by rememberSaveable { mutableStateOf(false) }
   val insets = WindowInsets.safeDrawing
-  ScreenSurface(title, modifier) {
+  ScreenSurface(title) {
     Column {
       Row(
         Modifier
@@ -185,11 +183,10 @@ internal fun MessageDialog(
 internal fun InfoButton(
   title: String,
   onClick: () -> Unit,
-  modifier: Modifier = Modifier,
   buttonSize: Dp = 28.dp,
   iconSize: Dp = 18.dp
 ) {
-  IconButton(onClick = onClick, modifier = modifier.size(buttonSize)) {
+  IconButton(onClick = onClick, modifier = Modifier.size(buttonSize)) {
     Icon(
       painterResource(R.drawable.ic_info),
       contentDescription = "Help: $title",

@@ -28,17 +28,16 @@ internal fun bluetoothRows(
   showStale: Boolean
 ): ListRows<BluetoothSignal> {
   val visible = if (showStale) signals else signals.filterNot { it.isStale }
-  return ListRows(filters.sorted(visible.filter(filters::accepts).sortedBy { it.address }), visible.size)
+  return ListRows(filters.sorted(visible.filter(filters::accepts).sortedBy { it.address }), visible.size, filters.isActive)
 }
 
 internal fun LazyListScope.bluetoothList(
   rows: ListRows<BluetoothSignal>,
   ready: Boolean,
-  filters: BluetoothFilters,
+  inspection: DeviceInspection?,
   expandedKey: String?,
   onToggle: (String) -> Unit,
   onOpenFilters: () -> Unit,
-  inspection: DeviceInspection?,
   onInspect: (BluetoothDevice) -> Unit
 ) = signalList(
   title = "Bluetooth Devices",
@@ -51,8 +50,6 @@ internal fun LazyListScope.bluetoothList(
     DetailTable(signal.details())
     GattSection(signal, inspection?.takeIf { it.address == signal.address }?.inspection, onInspect = { onInspect(signal.device) })
   },
-  isFiltered = filters.isActive,
-  filteredEmptyText = "No devices match the current filter",
   actions = {
     IconButton(onClick = onOpenFilters, modifier = Modifier.size(32.dp)) {
       Icon(painterResource(R.drawable.ic_tune), contentDescription = "Bluetooth view options", modifier = Modifier.size(20.dp))

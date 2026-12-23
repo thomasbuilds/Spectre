@@ -51,7 +51,6 @@ enum class TagTone { BADGE, NEUTRAL, POSITIVE, OUTLINED, EMPHASIZED }
 @Composable
 internal fun Tag(
   text: String,
-  modifier: Modifier = Modifier,
   tone: TagTone = TagTone.NEUTRAL,
   onClick: (() -> Unit)? = null
 ) {
@@ -67,8 +66,7 @@ internal fun Tag(
     }
   Text(
     text,
-    modifier
-      .then(if (onClick == null) Modifier else Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick))
+    (if (onClick == null) Modifier else Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick))
       .then(decoration)
       .padding(horizontal = if (tone == TagTone.BADGE) 6.dp else 10.dp, vertical = 2.dp),
     color =
@@ -90,10 +88,9 @@ internal fun Tag(
 @Composable
 private fun LabeledValue(
   label: String,
-  value: String,
-  modifier: Modifier = Modifier
+  value: String
 ) {
-  Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
+  Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
     Text(
       label,
       Modifier.padding(end = 8.dp),
@@ -105,14 +102,10 @@ private fun LabeledValue(
 }
 
 @Composable
-internal fun DetailTable(
-  details: List<Detail>,
-  modifier: Modifier = Modifier
-) {
-  if (details.isEmpty()) return
+internal fun DetailTable(details: List<Detail>) {
   SelectionContainer {
     Column(
-      modifier
+      Modifier
         .fillMaxWidth()
         .padding(vertical = 4.dp)
         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
@@ -129,10 +122,9 @@ internal fun SignalRowHeader(
   tag: String,
   title: String,
   subtitle: List<String>,
-  modifier: Modifier = Modifier,
   content: @Composable RowScope.() -> Unit = {}
 ) {
-  Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Tag(tag, tone = TagTone.BADGE)
     Spacer(Modifier.width(12.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {

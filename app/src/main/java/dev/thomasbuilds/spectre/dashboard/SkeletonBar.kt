@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 internal fun SkeletonBar(
   width: Dp,
   height: Dp,
-  modifier: Modifier = Modifier,
   cornerRadius: Dp = 4.dp
 ) {
   val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
@@ -31,7 +30,7 @@ internal fun SkeletonBar(
     label = "skeleton-alpha"
   )
   Box(
-    modifier
+    Modifier
       .size(width, height)
       .graphicsLayer { this.alpha = alpha }
       .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), RoundedCornerShape(cornerRadius))

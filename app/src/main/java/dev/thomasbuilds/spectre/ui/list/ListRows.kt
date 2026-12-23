@@ -6,6 +6,7 @@ import dev.thomasbuilds.spectre.core.Signal
 data class ListRows<out T : Signal>(
   val signals: List<T>,
   val detected: Int,
+  val isFiltered: Boolean = false,
   val departed: Set<String> = emptySet()
 )
 

@@ -174,8 +174,6 @@ private fun itemsOfOpenList(
 ): LazyListScope.() -> Unit {
   val openList by viewModel.openList.collectAsStateWithLifecycle()
   val expandedKey by viewModel.expandedKey.collectAsStateWithLifecycle()
-  val wifiFilters by viewModel.wifiFilters.collectAsStateWithLifecycle()
-  val bluetoothFilters by viewModel.bluetoothFilters.collectAsStateWithLifecycle()
   val inspection by viewModel.inspection.collectAsStateWithLifecycle()
   return {
     when (val list = openList) {
@@ -183,9 +181,9 @@ private fun itemsOfOpenList(
         cellularList(
           list.rows,
           state.cellular.ready,
+          state.cellular.modemLabel,
           expandedKey,
           onToggle = viewModel::toggleRow,
-          modemLabel = state.cellular.modemLabel,
           onShowHelp = { onShow(ListOverlay.Help(it)) }
         )
       }
@@ -194,7 +192,6 @@ private fun itemsOfOpenList(
         wifiList(
           list.rows,
           state.wifi.ready,
-          wifiFilters,
           state.wifi.isThrottled,
           expandedKey,
           onToggle = viewModel::toggleRow,
@@ -208,11 +205,10 @@ private fun itemsOfOpenList(
         bluetoothList(
           list.rows,
           state.bluetooth.ready,
-          bluetoothFilters,
+          inspection,
           expandedKey,
           onToggle = viewModel::toggleRow,
           onOpenFilters = { onShow(ListOverlay.BluetoothFilters) },
-          inspection = inspection,
           onInspect = viewModel::inspect
         )
       }

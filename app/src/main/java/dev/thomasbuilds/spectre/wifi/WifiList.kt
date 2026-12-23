@@ -33,13 +33,12 @@ internal fun wifiRows(
   showStale: Boolean
 ): ListRows<WifiSignal> {
   val visible = if (showStale) signals else signals.filterNot { it.isStale }
-  return ListRows(filters.sorted(visible.filter(filters::accepts).sortedBy { it.bssid }), visible.size)
+  return ListRows(filters.sorted(visible.filter(filters::accepts).sortedBy { it.bssid }), visible.size, filters.isActive)
 }
 
 internal fun LazyListScope.wifiList(
   rows: ListRows<WifiSignal>,
   ready: Boolean,
-  filters: WifiFilters,
   throttled: Boolean,
   expandedKey: String?,
   onToggle: (String) -> Unit,
@@ -65,8 +64,6 @@ internal fun LazyListScope.wifiList(
       }
     }
   },
-  isFiltered = filters.isActive,
-  filteredEmptyText = "No APs match the current filter",
   actions = {
     if (throttled) Tag("THROTTLED", tone = TagTone.EMPHASIZED, onClick = { onShowHelp(THROTTLING_HELP) })
     IconButton(onClick = onOpenFilters, modifier = Modifier.size(32.dp)) {

@@ -77,18 +77,16 @@ internal fun <T> SingleChoice(
   options: List<T>,
   selected: T,
   label: (T) -> String,
-  onSelect: (T) -> Unit,
-  modifier: Modifier = Modifier
-) = Chips(options, { it == selected }, label, onSelect, Role.RadioButton, modifier.selectableGroup())
+  onSelect: (T) -> Unit
+) = Chips(options, { it == selected }, label, onSelect, Role.RadioButton, Modifier.selectableGroup())
 
 @Composable
 internal fun <T> MultiChoice(
   options: List<T>,
   selected: Set<T>,
   label: (T) -> String,
-  onToggle: (T) -> Unit,
-  modifier: Modifier = Modifier
-) = Chips(options, { it in selected }, label, onToggle, Role.Checkbox, modifier)
+  onToggle: (T) -> Unit
+) = Chips(options, { it in selected }, label, onToggle, Role.Checkbox)
 
 @Composable
 private fun <T> Chips(
@@ -97,7 +95,7 @@ private fun <T> Chips(
   label: (T) -> String,
   onClick: (T) -> Unit,
   role: Role,
-  modifier: Modifier
+  modifier: Modifier = Modifier
 ) {
   val scheme = MaterialTheme.colorScheme
   val chipColors =
@@ -155,25 +153,13 @@ internal fun ShowStaleSwitch(
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
   description: String
-) {
-  FilterSection("No longer detected", R.drawable.ic_history) {
-    SwitchRow(text = description, checked = checked, onCheckedChange = onCheckedChange)
-  }
-}
-
-@Composable
-private fun SwitchRow(
-  text: String,
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit,
-  modifier: Modifier = Modifier
-) {
+) = FilterSection("No longer detected", R.drawable.ic_history) {
   Row(
-    modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+    Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     verticalAlignment = Alignment.CenterVertically
   ) {
     Text(
-      text,
+      description,
       Modifier.weight(1f),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant
