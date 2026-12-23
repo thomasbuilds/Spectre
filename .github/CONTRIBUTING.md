@@ -6,7 +6,7 @@ Feature requests from the community are equally welcome. If there is something S
 
 ## Building
 
-Building needs the Android SDK with platform 37 and JDK 25. Gradle itself must run on JDK 25 too because lint refuses to run on an older Gradle JVM. Before opening a pull request run the checks CI runs:
+Building needs the Android SDK with platform 37.2 and JDK 25. Gradle itself must run on JDK 25 too because lint refuses to run on an older Gradle JVM. Before opening a pull request run the checks CI runs:
 
 ```
 CI=true ./gradlew spotlessCheck :app:lintDebug :app:assembleRelease
