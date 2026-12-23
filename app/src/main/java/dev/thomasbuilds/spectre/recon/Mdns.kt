@@ -1,9 +1,11 @@
 package dev.thomasbuilds.spectre.recon
 
 import android.content.Context
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -43,8 +45,11 @@ data class MdnsService(
   val type: String
 )
 
-/** Browses for every type once per [passMs], over and over. */
-internal fun Context.mdnsServices(passMs: Long): Flow<MdnsService> =
+/** Browses for every type once per [passMs], over and over. Before Android 13 this can't be limited to [network]. */
+internal fun Context.mdnsServices(
+  network: Network,
+  passMs: Long
+): Flow<MdnsService> =
   channelFlow {
     val nsd = checkNotNull(getSystemService(NsdManager::class.java))
     // Android 12 and some Android 13 phones filter out mDNS answers unless the app holds this.
@@ -52,13 +57,16 @@ internal fun Context.mdnsServices(passMs: Long): Flow<MdnsService> =
     multicastLock?.acquire()
     try {
       val batches = SERVICE_TYPES.chunked(MAX_CONCURRENT_BROWSES)
-      while (true) batches.forEach { batch -> withTimeoutOrNull(passMs / batches.size) { nsd.browse(batch).collect { send(it) } } }
+      while (true) batches.forEach { batch -> withTimeoutOrNull(passMs / batches.size) { nsd.browse(batch, network).collect { send(it) } } }
     } finally {
       multicastLock?.release()
     }
   }
 
-private fun NsdManager.browse(types: List<String>): Flow<MdnsService> =
+private fun NsdManager.browse(
+  types: List<String>,
+  network: Network
+): Flow<MdnsService> =
   callbackFlow {
     val listeners =
       types.associateWith {
@@ -87,7 +95,13 @@ private fun NsdManager.browse(types: List<String>): Flow<MdnsService> =
         }
       }
     try {
-      listeners.forEach { (type, listener) -> discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) }
+      listeners.forEach { (type, listener) ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          discoverServices(type, NsdManager.PROTOCOL_DNS_SD, network, Runnable::run, listener)
+        } else {
+          discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
+        }
+      }
       awaitClose()
     } finally {
       listeners.values.forEach(::stopBrowsing)

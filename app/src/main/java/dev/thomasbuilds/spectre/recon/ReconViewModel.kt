@@ -99,8 +99,8 @@ class ReconViewModel(
 
   private suspend fun discover(target: LocalSubnet) =
     coroutineScope {
-      val mdns =
-        launch { application.mdnsServices(MDNS_PASS_MS).collect { service -> state.update { it.copy(services = it.services + service) } } }
+      val services = application.mdnsServices(target.network, MDNS_PASS_MS)
+      val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
       coroutineScope {
         launch { delay(MDNS_PASS_MS) }
         launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
