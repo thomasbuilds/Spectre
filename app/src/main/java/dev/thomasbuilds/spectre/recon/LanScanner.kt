@@ -33,7 +33,7 @@ private const val PROBE_TIMEOUT_MS = 1_500L
 private const val CONNECTION_REFUSED = "Connection refused"
 private const val MIN_SILENT_SHARE = 0.1
 private const val REVERSE_LOOKUP_TIMEOUT_MS = 500L
-private const val RAW_BANNER_MAX_CHARS = 120
+private const val MAX_SHOWN_CHARS = 200
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
 private val REVERSE_LOOKUPS = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS)
@@ -194,8 +194,11 @@ private suspend fun AsynchronousSocketChannel.banner(
       BannerProbe.HTTP -> "GET / HTTP/1.0\r\nHost: ${address.hostAddress}\r\nUser-Agent: Spectre-Recon\r\nConnection: close\r\n\r\n"
       BannerProbe.RTSP -> "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"
     }
-  return exchange(request).let { fingerprint(it) ?: rawBanner(it) }
+  return exchange(request).let { fingerprint(it) ?: firstLine(it) }?.printable()
 }
+
+/** Text from another device, shortened and without control characters. Null if nothing is left to show. */
+private fun String.printable(): String? = filterNot(Char::isISOControl).trim().take(MAX_SHOWN_CHARS).ifEmpty { null }
 
 /** Reads the headers that answer [request], or a greeting line without one. Keeps what arrived if the rest does not. */
 private suspend fun AsynchronousSocketChannel.exchange(request: String?): String {
@@ -231,15 +234,7 @@ private fun serverHeader(response: String): String? =
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
 
-private fun rawBanner(response: String): String? =
-  response
-    .lineSequence()
-    .firstOrNull()
-    ?.takeUnless { it.startsWith(TLS_ALERT) }
-    ?.filterNot(Char::isISOControl)
-    ?.trim()
-    ?.takeIf { it.isNotEmpty() }
-    ?.take(RAW_BANNER_MAX_CHARS)
+private fun firstLine(response: String): String? = response.lineSequence().first().takeUnless { it.startsWith(TLS_ALERT) }
 
 private suspend fun reverseLookup(host: HostInfo): String? =
   withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
