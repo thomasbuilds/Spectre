@@ -34,7 +34,7 @@ private val SERVICE_TYPES =
     "_afpovertcp._tcp",
     "_workstation._tcp",
     "_device-info._tcp",
-    "_plex._tcp",
+    "_plexmediasvr._tcp",
     "_googlerpc._tcp"
   )
 
