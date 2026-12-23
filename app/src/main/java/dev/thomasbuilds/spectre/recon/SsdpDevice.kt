@@ -38,6 +38,7 @@ internal fun ssdpDevices(): Flow<SsdpDevice> =
     DatagramSocket().use { socket ->
       socket.soTimeout = RECEIVE_SLICE_MS
       val search = DatagramPacket(M_SEARCH, M_SEARCH.size, InetAddress.getByName(MULTICAST_HOST), SSDP_PORT)
+      // Twice, because UDP can lose packets, and apart, because a short disturbance would take both.
       socket.send(search)
       delay(SEARCH_SPACING_MS)
       socket.send(search)

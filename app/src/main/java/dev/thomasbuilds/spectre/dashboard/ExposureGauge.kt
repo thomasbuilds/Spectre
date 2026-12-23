@@ -87,6 +87,7 @@ internal fun ExposureGauge(
         Text("RF exposure", Modifier.offset(y = 84.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
       }
     }
+    // Takes up its line even when empty, so that the cards below don't move.
     Text(
       reading.reason.orEmpty(),
       style = MaterialTheme.typography.bodySmall,

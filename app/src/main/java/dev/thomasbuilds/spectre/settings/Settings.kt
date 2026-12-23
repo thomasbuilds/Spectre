@@ -75,6 +75,7 @@ class SettingsRepository(
     uiMode.setApplicationNightMode(ThemeMode.SYSTEM.nightMode)
   }
 
+  /** Android remembers the mode. This passes on the one chosen before an update from 0.1.3, which drew the theme itself. */
   suspend fun applyStoredNightMode() {
     uiMode.setApplicationNightMode(settings.first().themeMode.nightMode)
   }

@@ -32,6 +32,7 @@ internal class WifiRttRanger(
 
   fun distanceMeters(bssid: String): Double? = readings[bssid]?.meters
 
+  /** Measures as many access points as Android takes at once, the longest waiting first. Returns whether there is a new distance. */
   suspend fun range(
     results: List<ScanResult>,
     freshSinceMs: Long,

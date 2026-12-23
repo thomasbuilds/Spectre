@@ -44,6 +44,8 @@ private const val WATCHDOG_MS = 3_000L
 
 // Android silently ignores a sixth scan start within 30 seconds, so a stalled scan can't be renewed any sooner.
 private const val STALL_MS = 6_000L
+
+// A scan without any result yet may just have nothing around, so it gets more time.
 private const val QUIET_MS = 30_000L
 
 // After 10 minutes (30 before Android 14), a scan only gets what other apps' scans find.
@@ -52,6 +54,8 @@ private const val STALE_AFTER_MS = 30_000L
 private const val MAX_TRACKED_DEVICES = 10_000
 private const val MIN_SAMPLES_FOR_DISTANCE = 3
 private val PLAUSIBLE_RSSI_DBM = -127..-1
+
+// Scanning works without BLUETOOTH_CONNECT. Only cached names, paired devices, and GATT need it.
 private val SCAN_PERMISSIONS = Source.BLUETOOTH.permissions - Manifest.permission.BLUETOOTH_CONNECT
 
 class BluetoothSource(

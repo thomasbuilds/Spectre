@@ -182,6 +182,7 @@ class CellularSource(
           detail: Throwable?
         ) {
           Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
+          // No answer is an answer too: it lets old cells expire.
           onCells(this@SubscriptionMonitor, emptyList())
         }
       }

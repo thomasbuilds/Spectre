@@ -102,6 +102,7 @@ class ReconViewModel(
       val services = application.mdnsServices(target.network, MDNS_PASS_MS)
       val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
       coroutineScope {
+        // One pass of mDNS asks for every service type, so a quick scan waits for it.
         launch { delay(MDNS_PASS_MS) }
         launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
         launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }

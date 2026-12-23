@@ -43,6 +43,7 @@ class Monitor(
   // Stops while another screen is open, and keeps its last value so that the dashboard doesn't start over on the way back.
   val state: StateFlow<ScanState> =
     combine(cellular, wifi, bluetooth, GnssSource(app).states(), app.dataTransport()) { cellular, wifi, bluetooth, gnss, transport ->
+      // Cellular and Wi-Fi can both have a link, but only the one that carries the data is shown as connected.
       ScanState(
         cellular = if (transport == DataTransport.CELLULAR) cellular else cellular.mapSignals { it.copy(isConnected = false) },
         wifi = if (transport == DataTransport.WIFI) wifi else wifi.mapSignals { it.copy(isConnected = false) },

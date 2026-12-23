@@ -171,6 +171,7 @@ class DashboardViewModel(
     filters: Flow<F>,
     build: (List<T>, F) -> ListRows<T>
   ): Flow<ListRows<T>> {
+    // Outside the flow, so that an open row is still in its place when the app comes back from the background.
     var last: Pair<F, ListRows<T>>? = null
     return combine(signals, filters, expandedKey) { latest, filter, expanded ->
       val previous = last?.takeIf { (lastFilter, _) -> lastFilter == filter }?.second

@@ -49,6 +49,7 @@ android {
 
   packaging {
     jniLibs {
+      // The libraries come stripped. Where an NDK is installed, stripping them again would change the APK.
       keepDebugSymbols += "**/*.so"
     }
     resources {

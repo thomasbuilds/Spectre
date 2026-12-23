@@ -58,6 +58,7 @@ enum class Source(
   GNSS("GNSS", LOCATION_PERMISSIONS)
 }
 
+/** The status of a source, checked every few seconds and on every broadcast of [actions]. */
 internal fun Context.statusFlow(
   permissions: List<String>,
   vararg actions: String,

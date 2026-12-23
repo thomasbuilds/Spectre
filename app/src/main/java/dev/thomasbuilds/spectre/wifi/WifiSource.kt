@@ -34,6 +34,8 @@ import java.util.TreeMap
 private const val WARMUP_MS = Long.MAX_VALUE
 private const val FIRST_SCAN_TIMEOUT_MS = 60_000L
 private const val PUBLISH_INTERVAL_MS = 5_000L
+
+// Android lets a foreground app scan four times in two minutes.
 private const val THROTTLING_WINDOW_MS = 120_000L
 private const val THROTTLED_SCAN_INTERVAL_MS = THROTTLING_WINDOW_MS / 4 + 1_000L
 private const val UNTHROTTLED_SCAN_INTERVAL_MS = 5_000L
@@ -210,7 +212,10 @@ private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
 private val WifiManager.scanIntervalMs: Long
   get() = if (isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL_MS else UNTHROTTLED_SCAN_INTERVAL_MS
 
-@SuppressLint("MissingPermission")
+/**
+ * The BSSIDs this phone is connected to, several on Wi-Fi 7, with their RSSI. Android only updates it while the screen
+ * is on, so it's null otherwise.
+ */
 @Suppress("DEPRECATION")
 private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?> {
   val info = connectionInfo ?: return emptyMap()

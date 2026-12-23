@@ -35,7 +35,7 @@ private val SERVICE_TYPES =
     "_smb._tcp",
     "_afpovertcp._tcp",
     "_workstation._tcp",
-    "_device-info._tcp",
+    "_device-info._tcp", // Samba announces it as a service of its own
     "_plexmediasvr._tcp",
     "_googlerpc._tcp"
   )
