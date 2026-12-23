@@ -69,7 +69,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> =
       add(
         PermissionGroup(
           "Local network",
-          "Discover hosts, probe ports, and browse mDNS services on the LAN you're connected to.",
+          "Discover hosts, probe ports, and browse mDNS services on the network you're connected to. Android asks for it together with Nearby devices.",
           listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
         )
       )

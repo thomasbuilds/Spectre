@@ -47,7 +47,7 @@ private const val HELP =
   "Scans the local network you're connected to and lists the devices it finds, with the open ports and services on each. It combines direct port probing with mDNS and UPnP discovery, so it also catches devices that announce themselves, such as AirPlay, Chromecast, printers, and media servers."
 
 private const val INTRO =
-  "Tap Scan to enumerate hosts on the LAN you're connected to.\n\nHost discovery uses TCP connect probes on common ports. mDNS uses Android's NsdManager to list services advertising on the network (AirPlay, Chromecast, IPP printers, Plex, etc.). Scanning is limited to your current LAN. Host names come from your DNS server, which may be outside it."
+  "Tap Scan local network to find the hosts on the network you're connected to.\n\nHost discovery tries common TCP ports on each address and searches for UPnP devices. mDNS lists the services that devices advertise (AirPlay, Chromecast, IPP printers, Plex, etc.). Scanning is limited to your current network. Host names come from your DNS server, which may be outside it."
 
 private const val VPN_QUESTION =
   "Your VPN takes all traffic to this network's addresses, so the scan may reach the far end of the VPN instead of the devices around you."
@@ -81,7 +81,7 @@ fun ReconScreen(
       item(key = "vpn", contentType = "notice") {
         ReconCard(12.dp, Modifier.padding(top = 8.dp)) {
           Text(
-            "A VPN that doesn't allow bypass is active; LAN results may be wrong",
+            "This scan couldn't bypass your VPN, so the results may be wrong",
             Modifier.padding(16.dp),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium
@@ -137,7 +137,9 @@ fun ReconScreen(
       dismissLabel = "Cancel"
     )
   }
-  if (showPermissionDialog) MissingPermissionDialog(onDismiss = { showPermissionDialog = false })
+  if (showPermissionDialog) {
+    MissingPermissionDialog(onDismiss = { showPermissionDialog = false }, hint = "There it's part of Nearby devices.")
+  }
 }
 
 @Composable
@@ -342,6 +344,6 @@ private fun LocalSubnet.scanNote(): String? =
   when {
     !isScannable -> "/$prefixLength subnets are not scanned"
     isScannedInFull -> null
-    gateway == null -> "Scanning $scannedRange, not all of /$prefixLength"
-    else -> "Scanning $scannedRange and the gateway, not all of /$prefixLength"
+    gateway == null -> "Scans only $scannedRange, not all of /$prefixLength"
+    else -> "Scans only $scannedRange and the gateway, not all of /$prefixLength"
   }
