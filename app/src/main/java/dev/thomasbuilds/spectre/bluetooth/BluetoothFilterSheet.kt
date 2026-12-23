@@ -9,7 +9,6 @@ import dev.thomasbuilds.spectre.ui.list.OptionsSheet
 import dev.thomasbuilds.spectre.ui.list.ShowStaleSwitch
 import dev.thomasbuilds.spectre.ui.list.SingleChoice
 import dev.thomasbuilds.spectre.ui.list.TextFilterSection
-import dev.thomasbuilds.spectre.ui.list.toggle
 
 @Composable
 internal fun BluetoothFilterSheet(
@@ -28,7 +27,7 @@ internal fun BluetoothFilterSheet(
         BleAddressType.entries,
         filters.addressTypes,
         label = { it.label },
-        onToggle = { onFiltersChange(filters.copy(addressTypes = filters.addressTypes.toggle(it))) }
+        onChange = { onFiltersChange(filters.copy(addressTypes = it)) }
       )
     }
   }

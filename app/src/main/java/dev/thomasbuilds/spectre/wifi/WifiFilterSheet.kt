@@ -8,7 +8,6 @@ import dev.thomasbuilds.spectre.ui.list.OptionsSheet
 import dev.thomasbuilds.spectre.ui.list.ShowStaleSwitch
 import dev.thomasbuilds.spectre.ui.list.SingleChoice
 import dev.thomasbuilds.spectre.ui.list.TextFilterSection
-import dev.thomasbuilds.spectre.ui.list.toggle
 
 @Composable
 internal fun WifiFilterSheet(
@@ -22,20 +21,10 @@ internal fun WifiFilterSheet(
     SingleChoice(WifiSort.entries, filters.sort, label = { it.label }, onSelect = { onFiltersChange(filters.copy(sort = it)) })
   }
   FilterSection("Band", R.drawable.ic_wifi) {
-    MultiChoice(
-      WifiBand.entries,
-      filters.bands,
-      label = { it.label },
-      onToggle = { onFiltersChange(filters.copy(bands = filters.bands.toggle(it))) }
-    )
+    MultiChoice(WifiBand.entries, filters.bands, label = { it.label }, onChange = { onFiltersChange(filters.copy(bands = it)) })
   }
   FilterSection("Security", R.drawable.ic_lock) {
-    MultiChoice(
-      WifiSecurity.entries,
-      filters.security,
-      label = { it.label },
-      onToggle = { onFiltersChange(filters.copy(security = filters.security.toggle(it))) }
-    )
+    MultiChoice(WifiSecurity.entries, filters.security, label = { it.label }, onChange = { onFiltersChange(filters.copy(security = it)) })
   }
   FilterSection("WPS", R.drawable.ic_key) {
     SingleChoice(WpsFilter.entries, filters.wps, label = { it.label }, onSelect = { onFiltersChange(filters.copy(wps = it)) })

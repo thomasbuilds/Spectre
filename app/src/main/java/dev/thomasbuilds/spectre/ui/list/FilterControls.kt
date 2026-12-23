@@ -85,8 +85,8 @@ internal fun <T> MultiChoice(
   options: List<T>,
   selected: Set<T>,
   label: (T) -> String,
-  onToggle: (T) -> Unit
-) = Chips(options, { it in selected }, label, onToggle, Role.Checkbox)
+  onChange: (Set<T>) -> Unit
+) = Chips(options, { it in selected }, label, { onChange(if (it in selected) selected - it else selected + it) }, Role.Checkbox)
 
 @Composable
 private fun <T> Chips(
@@ -168,5 +168,3 @@ internal fun ShowStaleSwitch(
     Switch(checked = checked, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize())
   }
 }
-
-internal fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
