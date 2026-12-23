@@ -177,7 +177,8 @@ PRERELEASE_FLAG=()
 gh release create "${TAG}" --target "${HEAD_SHA}" \
   --title "Spectre ${TAG}" \
   --notes-file "${NOTES}" --draft "${PRERELEASE_FLAG[@]}" \
-  "${SIGNED}" "${MAPPING}"
+  "${SIGNED}" "${MAPPING}" \
+  || die "the draft may lack a file, delete it before the next run: gh release delete ${TAG}"
 
 echo
 echo "Done: draft ${TAG}"
