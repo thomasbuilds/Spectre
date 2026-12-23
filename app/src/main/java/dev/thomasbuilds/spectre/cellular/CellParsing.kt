@@ -105,13 +105,13 @@ private fun CellInfo.toCellSignal(
       else -> null
     } ?: return null
   // Next to an LTE anchor a 5G cell only adds a carrier, even when the modem calls it primary.
-  val isNsaCarrier = this is CellInfoNr && lteAnchor != null && role != CellRole.NEIGHBOR
+  val isSecondary = role == CellRole.SECONDARY_SERVING || (this is CellInfoNr && lteAnchor != null && role != CellRole.NEIGHBOR)
   return CellSignal(
     key = key,
-    role = if (isNsaCarrier) CellRole.SECONDARY_SERVING else role,
-    // Some modems list an NSA carrier without a name, or as not registered.
-    isConnected = (isRegistered || isNsaCarrier) && context.isActiveDataSubscription,
-    operator = cellIdentity.operatorName ?: lteAnchor?.operatorName.takeIf { isNsaCarrier },
+    role = if (isSecondary) CellRole.SECONDARY_SERVING else role,
+    // Modems list most of the cells that a connection adds without a name and as not registered.
+    isConnected = (isRegistered || isSecondary) && context.isActiveDataSubscription,
+    operator = cellIdentity.operatorName ?: lteAnchor?.operatorName.takeIf { isSecondary },
     simSlot = context.simSlot,
     reading = reading
   )
