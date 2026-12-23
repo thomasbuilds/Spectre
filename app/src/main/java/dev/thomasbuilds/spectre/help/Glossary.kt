@@ -91,7 +91,7 @@ private val GLOSSARY =
         GlossaryTerm("MNC", "Mobile Network Code: identifies the carrier within that country. MCC and MNC together name the carrier."),
         GlossaryTerm(
           "CI / CID / NCI",
-          "Cell Identity, the cell's unique id on the network (on 2G, unique within its LAC). CI is 4G, CID is 3G and 2G, NCI is 5G."
+          "Cell Identity, the cell's unique ID on the network (on 2G, unique within its LAC). CI is 4G, CID is 3G and 2G, NCI is 5G."
         ),
         GlossaryTerm(
           "PCI / PSC",
@@ -270,7 +270,7 @@ private val GLOSSARY =
         ),
         GlossaryTerm("In fix", "Marks a band the phone used in its latest position fix."),
         GlossaryTerm(
-          "Bands (L1, L5, E1...)",
+          "Bands (L1, L5, E1…)",
           "The carrier frequencies the phone receives from the satellite. Using two at once, dual-frequency, sharpens accuracy."
         )
       ),

@@ -111,7 +111,7 @@ class GattInspector(
         when (val result = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connect() }) {
           is ConnectResult.Connected -> result.gatt
           is ConnectResult.Failed -> return GattInspection.Failed(result.reason)
-          null -> return GattInspection.Failed("Connect timed out")
+          null -> return GattInspection.Failed("Connection timed out")
         }
       progress(GattInspection.Discovering)
       val failure = link.discover()

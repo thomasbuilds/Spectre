@@ -206,7 +206,7 @@ private fun GitHubRow() {
 @Composable
 private fun SponsorTiles() {
   Text(
-    "Spectre is free, open-source, and ad-free. If you find it useful, you can support the project and my broader open source work.",
+    "Spectre is free, open-source, and ad-free. If you find it useful, you can support the project and my broader open-source work.",
     Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
     style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.onSurfaceVariant
