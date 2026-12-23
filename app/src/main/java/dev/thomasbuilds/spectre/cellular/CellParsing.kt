@@ -14,7 +14,6 @@ import android.telephony.CellSignalStrengthLte
 import android.telephony.CellSignalStrengthNr
 import android.telephony.SignalStrength
 
-private const val RSRP_CEILING_DBM = -44
 private const val WCDMA_EC_NO_FLOOR_DB = -24
 private const val WCDMA_NEIGHBOR_FLOOR_DBM = -115
 private const val WCDMA_RSCP_ASU_OFFSET_DB = 120
@@ -22,6 +21,7 @@ private const val CSQ_CEILING_DBM = -51
 private const val CSQ_FLOOR_DBM = -113
 private const val GSM_TA_STEP_M = 553.46
 private val GSM_TA_RANGE = 1..219
+private val MEASURED_RSRP_DBM = -139..-45
 
 // Without a value, Samsung modems report 0 and MediaTek modems 1282.
 private val LTE_TA_RANGE = 1..1281
@@ -285,8 +285,8 @@ private fun Int.known(): Int? = takeIf { it != CellInfo.UNAVAILABLE }
 // Some modems report channel 0 when they don't know it. Only on 2G can a cell be on it.
 private fun Int.knownChannel(): Int? = known()?.takeIf { it != 0 }
 
-// Modems fill unmeasured cells with the top of the reporting range, which is more than a receiver can take.
-private fun Int.isMeasuredRsrp(): Boolean = this < RSRP_CEILING_DBM
+// MediaTek modems fill unmeasured cells with the top of the reporting range, Samsung modems with the bottom.
+private fun Int.isMeasuredRsrp(): Boolean = this in MEASURED_RSRP_DBM
 
 // -113 dBm stands for anything weaker. Samsung modems fill unmeasured neighbors with the other end of the range.
 private fun Int.isMeasuredRssi(): Boolean = this != CSQ_FLOOR_DBM && !(this == CSQ_CEILING_DBM && hasSamsungModem)
