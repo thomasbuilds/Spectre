@@ -73,6 +73,15 @@ private val GLOSSARY =
           "Serving / Secondary serving / Neighbor",
           "The serving cell is the one your phone is camped on. A secondary serving cell carries extra data alongside it, as with carrier aggregation or 5G NSA. Neighbor cells are others the modem can also see. Many phones don't say which cells carrier aggregation adds. Those show as Neighbor."
         ),
+        GlossaryTerm("Connected", "Marks the cells that carry your data, so none has it while you're on Wi-Fi."),
+        GlossaryTerm(
+          "Unknown carrier",
+          "A cell whose carrier the modem doesn't name, as with most neighbors. It usually belongs to your own carrier, too."
+        ),
+        GlossaryTerm(
+          "Modem",
+          "The network type Android reports, which follows your carrier's branding. 5G+ is a faster 5G, LTE-CA is 4G on several frequencies at once, and LTE-A Pro is a later version of 4G. It can say 5G NSA as soon as the 4G cell could add 5G, even while it doesn't."
+        ),
         GlossaryTerm(
           "5G NSA",
           "5G Non-Standalone: a 4G anchor cell with a 5G carrier added for speed. If the phone doesn't list the 5G carrier as a cell, its row shows only the signal readings."
@@ -102,7 +111,7 @@ private val GLOSSARY =
           "RSRQ / SS-RSRQ",
           "Reference Signal Received Quality (SS-RSRQ on 5G): the reference signal's share of all power received on the channel, in dB. Spectre uses it to turn RSRP into the channel's full power."
         ),
-        GlossaryTerm("SINR / SS-SINR", "Signal-to-Interference-plus-Noise Ratio. Higher means a cleaner signal."),
+        GlossaryTerm("SS-SINR", "Signal-to-Interference-plus-Noise Ratio of a 5G cell. Higher means a cleaner signal."),
         GlossaryTerm("SS-RSRP / CSI-RSRP", "5G forms of RSRP, measured on the synchronization signal or the CSI reference signal."),
         GlossaryTerm(
           "RSCP",
@@ -112,8 +121,8 @@ private val GLOSSARY =
           "Ec/No",
           "Energy per chip over noise: the 3G pilot's share of the total channel power, in dB. Spectre uses it to turn RSCP into the channel's full power."
         ),
-        GlossaryTerm("SNR", "Signal-to-Noise Ratio of the channel."),
-        GlossaryTerm("CQI", "Channel Quality Indicator, the phone's own rating of the link from 0 to 15."),
+        GlossaryTerm("SNR", "Signal-to-Noise Ratio of a 4G cell. Higher means a cleaner signal."),
+        GlossaryTerm("CQI", "Channel Quality Indicator, the phone's own rating of a 4G link, from 0 (worst) to 15 (best)."),
         GlossaryTerm("RXQUAL", "Received quality of a 2G channel, from 0 (best) to 7 (worst), each a range of bit error rates."),
         GlossaryTerm("BSIC", "Base Station Identity Code: tells apart 2G cells that share a frequency."),
         GlossaryTerm(
@@ -141,18 +150,18 @@ private val GLOSSARY =
         ),
         GlossaryTerm(
           "Distance",
-          "Estimated from signal strength and marked ~ from 1 m up, or measured with FTM where both the access point and your phone support it. Indoors, the real distance is between half and double an estimate about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
+          "Estimated from signal strength, or measured with FTM where both the access point and your phone support it. The row marks an estimate with ~ from 1 m up, and the details show the range from half to double of it. Indoors, the real distance is in that range about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
         ),
         GlossaryTerm("Band", "2.4, 5, or 6 GHz. Higher bands are faster but carry less far."),
         GlossaryTerm("Channel / Width", "Which slice of the band is used and how wide it is, from 20 up to 320 MHz. Wider is faster."),
         GlossaryTerm("Center", "The middle of a channel wider than 20 MHz. A split 80+80 MHz channel has two."),
         GlossaryTerm(
           "Security",
-          "The protection in use. WPA3 is strongest, then WPA2 and the older WPA; OWE encrypts otherwise-open networks; Open and WEP offer no real protection."
+          "The protection in use. WPA3 is strongest, then WPA2 and the older WPA; OWE encrypts otherwise-open networks; WAPI is a Chinese standard; Open and WEP offer no real protection."
         ),
         GlossaryTerm(
           "Cipher",
-          "The encryption in use: CCMP (AES) on WPA2 and WPA3, GCMP-256 on WPA3 high-security, CCMP-256 and GCMP-128 (other AES modes), TKIP (deprecated), SMS4 on WAPI, WEP (broken), Unknown for a cipher Android does not name, or None on an open network."
+          "The encryption in use: CCMP (AES) on WPA2 and WPA3, GCMP-256 on Wi-Fi 7 and WPA3 high-security, CCMP-256 and GCMP-128 (other AES modes), TKIP (deprecated), SMS4 on WAPI, WEP (broken), Unknown for a cipher Android does not name, or None on an open network."
         ),
         GlossaryTerm("PSK / EAP", "How you authenticate: a Pre-Shared Key (a password) or EAP (enterprise login)."),
         GlossaryTerm("WPS", "Wi-Fi Protected Setup, push-button or PIN pairing. Convenient but a well-known weak point."),
@@ -201,11 +210,18 @@ private val GLOSSARY =
           "Address type",
           "Public (a permanent registered address), Random (static, or a rotating private address), or Anonymous (sent without an address). Shown on Android 15+."
         ),
-        GlossaryTerm("PHY", "The LE radio mode: 1M standard, 2M faster, or Coded for long range."),
+        GlossaryTerm(
+          "PHY",
+          "The LE radio mode: 1M standard, 2M faster, or Coded for long range. An advertisement starts on the primary PHY, and an extended one continues on the secondary."
+        ),
         GlossaryTerm("Service UUID", "Identifies a capability the device advertises (a GATT service)."),
         GlossaryTerm(
           "Manufacturer / service data",
           "Maker- or service-specific data in the advertisement. Manufacturer is the brand from the Bluetooth SIG company ID, distinct from Vendor (from the OUI of the address)."
+        ),
+        GlossaryTerm(
+          "Apple / Google / Microsoft type",
+          "The feature an advertisement belongs to, such as AirDrop, Find My, Fast Pair, or Swift Pair."
         ),
         GlossaryTerm(
           "Adv flags",
@@ -225,11 +241,11 @@ private val GLOSSARY =
       listOf(
         GlossaryTerm(
           "Constellation",
-          "The satellite system: GPS (US), GLONASS (Russia), Galileo (EU), BeiDou (China), QZSS (Japan), NavIC (India), or SBAS (accuracy augmentation)."
+          "The satellite system: GPS (US), GLO for GLONASS (Russia), GAL for Galileo (EU), BDS for BeiDou (China), QZS for QZSS (Japan), IRN for NavIC (India), or SBS for SBAS (accuracy augmentation)."
         ),
         GlossaryTerm(
-          "SV / SVID",
-          "Space Vehicle ID, the satellite's number within its constellation. A GLONASS satellite whose slot number is unknown shows FCN instead, its frequency channel from -7 to +6."
+          "SV / FCN",
+          "SV stands for space vehicle and comes before the satellite's number within its constellation. A GLONASS satellite whose slot number is unknown shows FCN instead, its frequency channel from -7 to +6."
         ),
         GlossaryTerm(
           "C/N0 (dB-Hz)",
@@ -273,6 +289,9 @@ private val GLOSSARY =
         GlossaryTerm("Open port", "A TCP port accepting connections, labeled with its usual service such as SSH or HTTP."),
         GlossaryTerm("Banner", "Text a service returns when connected to, often revealing its software and version."),
         GlossaryTerm("mDNS / DNS-SD", "Multicast DNS service discovery (Bonjour): how devices announce services like AirPlay or printers."),
-        GlossaryTerm("SSDP / UPnP", "Discovery for routers, smart TVs, media servers, and similar devices.")
+        GlossaryTerm(
+          "SSDP / UPnP",
+          "Discovery for routers, smart TVs, media servers, and similar devices. A device that answers but has none of the scanned ports open reads UPnP only, and Device XML is the link to its description."
+        )
       )
   )
