@@ -39,7 +39,7 @@ private val hasSamsungModem =
 /** What a subscription knows about its cells besides their list. */
 internal class SubscriptionSnapshot(
   val subId: Int,
-  val simSlot: Int?,
+  val simSlot: Int,
   val isActiveDataSubscription: Boolean,
   signalStrength: SignalStrength?
 ) {
