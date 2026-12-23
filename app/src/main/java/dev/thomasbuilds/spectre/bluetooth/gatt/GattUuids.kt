@@ -1,9 +1,9 @@
 package dev.thomasbuilds.spectre.bluetooth.gatt
 
 import android.content.Context
+import dev.thomasbuilds.spectre.core.nameTable
 import java.util.UUID
 
-private const val ASSET = "gatt.txt"
 private val BASE_UUID = UUID.fromString("00000000-0000-1000-8000-00805f9b34fb")
 
 internal fun uuid16(code: Int): UUID =
@@ -13,20 +13,17 @@ internal fun uuid16(code: Int): UUID =
 internal val UUID.shortCode: Int?
   get() = ((mostSignificantBits ushr Int.SIZE_BITS).toInt() and 0xFFFF).takeIf { this == uuid16(it) }
 
-internal fun shortUuid(uuid: UUID): String = uuid.shortCode?.let { "0x${it.toShort().toHexString()}" } ?: uuid.toString()
+internal fun shortUuid(uuid: UUID): String = uuid.shortCode?.let { "0x${hexCode(it)}" } ?: uuid.toString()
 
-/** Reads a table made by vendor-lists.py with a hex number, a tab and a name on each line. */
-internal fun Context.namesByCode(asset: String): Map<Int, String> =
-  assets.open(asset).bufferedReader().useLines { lines ->
-    lines.associate { it.substringBefore('\t').toInt(16) to it.substringAfter('\t') }
-  }
+/** A 16-bit number the way the Bluetooth SIG writes it, such as 180F. */
+internal fun hexCode(code: Int): String = code.toShort().toHexString(HexFormat.UpperCase)
 
 internal class GattUuidLookup(
   context: Context
 ) {
-  private val standardNames by lazy { context.namesByCode(ASSET) }
+  private val standardNames by lazy { context.nameTable("gatt.txt") }
 
-  fun name(uuid: UUID): String? = VENDOR_NAMES[uuid] ?: standardNames[uuid.shortCode]
+  fun name(uuid: UUID): String? = VENDOR_NAMES[uuid] ?: uuid.shortCode?.let { standardNames[hexCode(it)] }
 }
 
 private val VENDOR_NAMES =

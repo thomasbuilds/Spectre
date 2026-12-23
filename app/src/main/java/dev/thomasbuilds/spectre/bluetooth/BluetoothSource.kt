@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.util.forEach
+import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.core.OuiLookup
 import dev.thomasbuilds.spectre.core.Source
@@ -20,6 +21,7 @@ import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.hasPermission
+import dev.thomasbuilds.spectre.core.nameTable
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
@@ -62,7 +64,7 @@ class BluetoothSource(
 ) {
   private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
   private val power = checkNotNull(context.getSystemService(PowerManager::class.java))
-  private val companies = CompanyIdLookup(context)
+  private val companies by lazy { context.nameTable("cid.txt") }
   private val hasConnectPermission: Boolean get() = context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
 
   fun states(): Flow<SourceState<BluetoothSignal>> =
@@ -255,7 +257,7 @@ class BluetoothSource(
       secondaryPhy = result.secondaryPhy.toBlePhy(),
       serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid) },
       serviceDataCount = record?.serviceData?.size ?: 0,
-      manufacturers = buildList { record?.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies.name(id))) } },
+      manufacturers = buildList { record?.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies[hexCode(id)])) } },
       appleTypes = record?.let(::appleTypes).orEmpty(),
       googleType = record?.let(::googleType),
       microsoftType = record?.let(::microsoftType),

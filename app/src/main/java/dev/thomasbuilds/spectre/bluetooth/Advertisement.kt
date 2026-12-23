@@ -3,6 +3,7 @@ package dev.thomasbuilds.spectre.bluetooth
 import android.bluetooth.le.ScanRecord
 import android.os.ParcelUuid
 import androidx.core.util.forEach
+import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.bluetooth.gatt.toSpacedHex
 import dev.thomasbuilds.spectre.bluetooth.gatt.uuid16
@@ -20,15 +21,8 @@ private val PLAUSIBLE_RSSI_AT_ONE_METER_DBM = -100..-20
 private val FAST_PAIR_UUID = ParcelUuid(uuid16(0xFE2C))
 private val EDDYSTONE_UUID = ParcelUuid(uuid16(0xFEAA))
 private val FIND_HUB_FRAME_TYPES = 0x40..0x41
-private val PREFIXED_HEX =
-  HexFormat {
-    upperCase = true
-    number { prefix = "0x" }
-  }
 
-internal fun Byte.toPrefixedHex(): String = toHexString(PREFIXED_HEX)
-
-internal fun Short.toPrefixedHex(): String = toHexString(PREFIXED_HEX)
+internal fun Byte.toPrefixedHex(): String = "0x${toHexString(HexFormat.UpperCase)}"
 
 internal fun ibeacon(record: ScanRecord): IBeacon? {
   val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return null
@@ -76,12 +70,13 @@ internal fun googleType(record: ScanRecord): String? {
 
 internal fun advertisementHex(
   record: ScanRecord,
-  companies: CompanyIdLookup
+  companies: Map<String, String>
 ): String? =
   buildList {
     record.manufacturerSpecificData?.forEach { id, bytes ->
       if (bytes.isNotEmpty()) {
-        add("Manufacturer ${id.toShort().toPrefixedHex()} (${companies.name(id) ?: "Unknown"}): ${bytes.toSpacedHex()}")
+        val code = hexCode(id)
+        add("Manufacturer 0x$code (${companies[code] ?: "Unknown"}): ${bytes.toSpacedHex()}")
       }
     }
     record.serviceData?.forEach { (uuid, bytes) ->

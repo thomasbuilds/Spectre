@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.bluetooth
 
 import android.bluetooth.BluetoothDevice
 import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.core.Signal
 import java.util.UUID
 
@@ -31,7 +32,7 @@ data class Manufacturer(
   private val id: Int,
   val name: String?
 ) {
-  val idHex: String get() = id.toShort().toPrefixedHex()
+  val idHex: String get() = "0x${hexCode(id)}"
 
   fun matches(token: String): Boolean = (name ?: idHex).contains(token, ignoreCase = true) || idHex.equals(token, ignoreCase = true)
 }
