@@ -106,7 +106,6 @@ internal fun SubScreen(
   title: String,
   onBack: () -> Unit,
   help: String? = null,
-  contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
   content: LazyListScope.() -> Unit
 ) {
   var showHelp by rememberSaveable { mutableStateOf(false) }
@@ -133,7 +132,9 @@ internal fun SubScreen(
       }
       LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues() + contentPadding,
+        contentPadding =
+          insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues() +
+            PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
         content = content
       )
     }

@@ -34,12 +34,12 @@ data class WifiFilters(
     (bands.isEmpty() || signal.band in bands) &&
       (security.isEmpty() || signal.security.any { it in security }) &&
       (wps == WpsFilter.ANY || signal.hasWps == (wps == WpsFilter.ENABLED)) &&
-      vendor.accepts { signal.vendor?.lowercase()?.contains(it) == true }
+      vendor.accepts { signal.vendor?.contains(it, ignoreCase = true) == true }
 
   fun sorted(signals: List<WifiSignal>): List<WifiSignal> =
     when (sort) {
       WifiSort.SIGNAL -> signals.sortedByDescending { it.rssi }
-      WifiSort.NAME -> signals.sortedBy { (it.ssid ?: "Hidden").lowercase() }
+      WifiSort.NAME -> signals.sortedBy { it.displayName.lowercase() }
       WifiSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
     }
 }

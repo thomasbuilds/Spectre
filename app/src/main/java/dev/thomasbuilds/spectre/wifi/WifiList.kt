@@ -76,7 +76,7 @@ internal fun LazyListScope.wifiList(
 private fun WifiHeader(signal: WifiSignal) =
   SignalRowHeader(
     tag = signal.band.label,
-    title = signal.ssid ?: "Hidden",
+    title = signal.displayName,
     subtitle = listOf("${signal.rssi} dBm", signal.distance)
   ) {
     if (signal.isConnected) Tag("Connected", tone = TagTone.POSITIVE)

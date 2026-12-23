@@ -73,4 +73,6 @@ data class BluetoothSignal(
   val address: String get() = device.address
 
   override val key: String get() = address
+
+  val displayName: String get() = name ?: "Unknown"
 }

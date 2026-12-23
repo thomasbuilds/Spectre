@@ -66,4 +66,6 @@ data class WifiSignal(
   override val isStale: Boolean
 ) : Signal {
   override val key: String get() = bssid
+
+  val displayName: String get() = ssid ?: "Hidden"
 }

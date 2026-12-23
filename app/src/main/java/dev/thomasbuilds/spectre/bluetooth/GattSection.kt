@@ -156,7 +156,7 @@ private val GattInspection.Done.summary: String
 private fun GattInspection.Done.export(signal: BluetoothSignal): String =
   buildString {
     appendLine("GATT inspection")
-    appendLine("Device: ${signal.name ?: "Unknown"} (${signal.address})")
+    appendLine("Device: ${signal.displayName} (${signal.address})")
     if (note != null) appendLine("Note: $note")
     appendLine()
     if (!signal.advertisementHex.isNullOrBlank()) {

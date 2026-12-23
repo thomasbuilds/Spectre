@@ -15,7 +15,7 @@ data class TextFilter(
   val text: String = "",
   val mode: FilterMode = FilterMode.INCLUDE
 ) : Serializable {
-  private val tokens = text.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+  private val tokens = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
   val isActive: Boolean get() = tokens.isNotEmpty()
 

@@ -61,7 +61,7 @@ internal fun LazyListScope.bluetoothList(
 private fun BluetoothHeader(signal: BluetoothSignal) =
   SignalRowHeader(
     tag = signal.address.takeLast(5),
-    title = signal.name ?: "Unknown",
+    title = signal.displayName,
     subtitle = listOf("${signal.rssi} dBm", signal.distanceMeters?.let(::formatEstimatedDistance) ?: "Pending")
   ) {
     if (signal.seenConnectable && !signal.isBonded) Tag("Connectable")
@@ -70,7 +70,7 @@ private fun BluetoothHeader(signal: BluetoothSignal) =
 
 private fun BluetoothSignal.details(): List<Detail> =
   detailsOf(
-    "Name" to (name ?: "Unknown"),
+    "Name" to displayName,
     "MAC" to address,
     "Vendor" to vendor,
     "Adv TX power" to txPowerDbm?.let { "$it dBm" },

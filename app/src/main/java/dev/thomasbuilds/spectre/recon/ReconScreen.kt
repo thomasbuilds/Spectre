@@ -125,7 +125,6 @@ fun ReconScreen(
         )
       }
     }
-    item(key = "end", contentType = "spacer") { Spacer(Modifier.height(24.dp)) }
   }
   if (needsVpnConsent) {
     MessageDialog(
