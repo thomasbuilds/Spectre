@@ -17,6 +17,8 @@ import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
+import dev.thomasbuilds.spectre.ui.list.counted
+import dev.thomasbuilds.spectre.ui.list.detailsOf
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
 import dev.thomasbuilds.spectre.ui.list.signalList
 
@@ -70,27 +72,29 @@ private fun BluetoothHeader(signal: BluetoothSignal) =
   }
 
 private fun BluetoothSignal.details(): List<Detail> =
-  buildList {
-    add(Detail("Name", name ?: "Unknown"))
-    add(Detail("MAC", address))
-    if (vendor != null) add(Detail("Vendor", vendor))
-    if (txPowerDbm != null) add(Detail("Adv TX power", "$txPowerDbm dBm"))
-    if (ibeacon != null) {
-      add(Detail("iBeacon UUID", "${ibeacon.uuid}"))
-      add(Detail("iBeacon major", "${ibeacon.major}"))
-      add(Detail("iBeacon minor", "${ibeacon.minor}"))
-      if (ibeacon.rssiAtOneMeterDbm != null) add(Detail("iBeacon RSSI@1m", "${ibeacon.rssiAtOneMeterDbm} dBm"))
-    }
-    val connectable = if (seenNonConnectable) "Sometimes" else "Yes"
-    add(Detail("Connectable", if (seenConnectable) connectable else "No"))
-    if (addressType != null) add(Detail("Address type", addressType.label))
-    if (primaryPhy != null) add(Detail("Primary PHY", primaryPhy.label))
-    if (secondaryPhy != null) add(Detail("Secondary PHY", secondaryPhy.label))
-    if (serviceUuids.isNotEmpty()) add(Detail("Service UUIDs", serviceUuids.joinToString()))
-    if (serviceDataCount > 0) add(Detail("Service data", if (serviceDataCount == 1) "1 entry" else "$serviceDataCount entries"))
-    if (manufacturers.isNotEmpty()) add(Detail("Manufacturer", manufacturers.joinToString { it.name ?: it.idHex }))
-    if (appleTypes.isNotEmpty()) add(Detail("Apple type", appleTypes.joinToString()))
-    if (googleType != null) add(Detail("Google type", googleType))
-    if (microsoftType != null) add(Detail("Microsoft type", microsoftType))
-    if (advertiseFlags != null) add(Detail("Adv flags", advertiseFlags.toByte().toPrefixedHex()))
-  }
+  detailsOf(
+    "Name" to (name ?: "Unknown"),
+    "MAC" to address,
+    "Vendor" to vendor,
+    "Adv TX power" to txPowerDbm?.let { "$it dBm" },
+    "iBeacon UUID" to ibeacon?.uuid,
+    "iBeacon major" to ibeacon?.major,
+    "iBeacon minor" to ibeacon?.minor,
+    "iBeacon RSSI@1m" to ibeacon?.rssiAtOneMeterDbm?.let { "$it dBm" },
+    "Connectable" to
+      when {
+        !seenConnectable -> "No"
+        seenNonConnectable -> "Sometimes"
+        else -> "Yes"
+      },
+    "Address type" to addressType?.label,
+    "Primary PHY" to primaryPhy?.label,
+    "Secondary PHY" to secondaryPhy?.label,
+    "Service UUIDs" to serviceUuids.joinToString().ifEmpty { null },
+    "Service data" to if (serviceDataCount > 0) serviceDataCount.counted("entry", "entries") else null,
+    "Manufacturer" to manufacturers.joinToString { it.name ?: it.idHex }.ifEmpty { null },
+    "Apple type" to appleTypes.joinToString().ifEmpty { null },
+    "Google type" to googleType,
+    "Microsoft type" to microsoftType,
+    "Adv flags" to advertiseFlags?.toByte()?.toPrefixedHex()
+  )

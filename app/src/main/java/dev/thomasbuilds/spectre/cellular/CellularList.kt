@@ -9,6 +9,7 @@ import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
+import dev.thomasbuilds.spectre.ui.list.detailsOf
 import dev.thomasbuilds.spectre.ui.list.signalList
 import java.util.Locale
 
@@ -67,53 +68,26 @@ private val CellReading.distance: String?
     return if (type == CellNetworkType.GSM && timingAdvance == GSM_MAX_TIMING_ADVANCE) "≥ $kilometers" else "~$kilometers"
   }
 
-private fun CellSignal.details(): List<Detail> =
-  listOfNotNull(Detail("Status", role.label), simSlot?.let { Detail("SIM", "$it") }) + reading.details()
+private fun CellSignal.details(): List<Detail> = detailsOf("Status" to role.label, "SIM" to simSlot) + reading.details()
 
 private fun CellReading.details(): List<Detail> {
   val frequency = "Frequency" to downlinkMhz?.let(::formatMhz)
   val physical = type.physicalIdName to physicalId
   val identity =
     when (type) {
-      CellNetworkType.NR -> listOf("NCI" to cellId, physical, "TAC" to areaCode, "NR-ARFCN" to arfcn, frequency)
-      CellNetworkType.LTE -> listOf("CI" to cellId, physical, "TAC" to areaCode, "EARFCN" to arfcn, frequency)
-      CellNetworkType.WCDMA -> listOf("CID" to cellId, physical, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
-      CellNetworkType.GSM -> listOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, physical)
+      CellNetworkType.NR -> detailsOf("NCI" to cellId, physical, "TAC" to areaCode, "NR-ARFCN" to arfcn, frequency)
+      CellNetworkType.LTE -> detailsOf("CI" to cellId, physical, "TAC" to areaCode, "EARFCN" to arfcn, frequency)
+      CellNetworkType.WCDMA -> detailsOf("CID" to cellId, physical, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
+      CellNetworkType.GSM -> detailsOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, physical)
     }
   val carrier =
-    listOf(
+    detailsOf(
       "Bandwidth" to bandwidthKhz?.let { "${(it / 1000.0).toString().removeSuffix(".0")} MHz" },
-      "Bands" to bands.takeIf { it.isNotEmpty() }?.joinToString { if (type == CellNetworkType.NR) "n$it" else "B$it" }
+      "Bands" to bands.joinToString { if (type == CellNetworkType.NR) "n$it" else "B$it" }.ifEmpty { null }
     )
-  val rows = listOf("MCC" to mcc, "MNC" to mnc) + identity + carrier
-  return rows.mapNotNull { (label, value) -> value?.let { Detail(label, "$it") } } +
-    metrics.map { (metric, value) -> metric.detail(value) } +
-    listOfNotNull(timingAdvance?.let { Detail("TA", "$it") })
+  val readings = metrics.map { (metric, value) -> Detail(metric.label, listOfNotNull(value, metric.unit).joinToString(" ")) }
+  return detailsOf("MCC" to mcc, "MNC" to mnc) + identity + carrier + readings + detailsOf("TA" to timingAdvance)
 }
-
-private val CellRole.label: String
-  get() =
-    when (this) {
-      CellRole.SERVING -> "Serving"
-      CellRole.SECONDARY_SERVING -> "Secondary serving"
-      CellRole.NEIGHBOR -> "Neighbor"
-    }
-
-private fun CellMetric.detail(value: Int): Detail =
-  when (this) {
-    CellMetric.RSRP -> Detail("RSRP", "$value dBm")
-    CellMetric.RSRQ -> Detail("RSRQ", "$value dB")
-    CellMetric.SNR -> Detail("SNR", "$value dB")
-    CellMetric.CQI -> Detail("CQI", "$value")
-    CellMetric.SS_RSRP -> Detail("SS-RSRP", "$value dBm")
-    CellMetric.SS_RSRQ -> Detail("SS-RSRQ", "$value dB")
-    CellMetric.SS_SINR -> Detail("SS-SINR", "$value dB")
-    CellMetric.CSI_RSRP -> Detail("CSI-RSRP", "$value dBm")
-    CellMetric.RSCP -> Detail("RSCP", "$value dBm")
-    CellMetric.RSSI -> Detail("RSSI", "$value dBm")
-    CellMetric.EC_NO -> Detail("Ec/No", "$value dB")
-    CellMetric.RX_QUAL -> Detail("RXQUAL", "$value")
-  }
 
 private fun formatMhz(mhz: Double): String = "%.1f MHz".format(Locale.ROOT, mhz)
 

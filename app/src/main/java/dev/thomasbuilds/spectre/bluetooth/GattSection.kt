@@ -34,6 +34,7 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.GattService
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
+import dev.thomasbuilds.spectre.ui.list.counted
 
 @Composable
 internal fun GattSection(
@@ -151,8 +152,6 @@ private val GattInspection.Done.summary: String
     val values = services.sumOf { service -> service.characteristics.count { it.reading is GattReading.Value } }
     return "${services.size.counted("service")} · ${values.counted("value")}"
   }
-
-private fun Int.counted(noun: String): String = if (this == 1) "1 $noun" else "$this ${noun}s"
 
 private fun GattInspection.Done.export(signal: BluetoothSignal): String =
   buildString {

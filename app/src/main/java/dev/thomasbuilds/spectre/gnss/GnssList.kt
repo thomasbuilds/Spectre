@@ -6,6 +6,7 @@ import dev.thomasbuilds.spectre.ui.list.Detail
 import dev.thomasbuilds.spectre.ui.list.DetailTable
 import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
+import dev.thomasbuilds.spectre.ui.list.detailsOf
 import dev.thomasbuilds.spectre.ui.list.signalList
 import kotlin.math.roundToInt
 
@@ -41,13 +42,13 @@ private fun GnssHeader(signal: GnssSignal) {
 }
 
 private fun GnssSignal.details(): List<Detail> =
-  listOf(
-    Detail("Constellation", constellation.label),
-    Detail("Elevation", elevationDeg.formatAngle()),
-    Detail("Azimuth", azimuthDeg.formatAngle()),
-    Detail("Range rate", rangeRateMps.formatRangeRate()),
-    Detail("Ephemeris data", hasEphemeris.formatReported()),
-    Detail("Almanac data", hasAlmanac.formatReported())
+  detailsOf(
+    "Constellation" to constellation.label,
+    "Elevation" to elevationDeg.formatAngle(),
+    "Azimuth" to azimuthDeg.formatAngle(),
+    "Range rate" to rangeRateMps.formatRangeRate(),
+    "Ephemeris data" to hasEphemeris.formatReported(),
+    "Almanac data" to hasAlmanac.formatReported()
   ) + bands.map { it.toDetail() }
 
 private fun GnssBandReading.toDetail(): Detail {

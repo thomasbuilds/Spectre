@@ -13,9 +13,31 @@ enum class CellNetworkType(
   GSM("2G", "BSIC")
 }
 
-enum class CellRole { SERVING, SECONDARY_SERVING, NEIGHBOR }
+enum class CellRole(
+  val label: String
+) {
+  SERVING("Serving"),
+  SECONDARY_SERVING("Secondary serving"),
+  NEIGHBOR("Neighbor")
+}
 
-enum class CellMetric { RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSRP, RSCP, RSSI, EC_NO, RX_QUAL }
+enum class CellMetric(
+  val label: String,
+  val unit: String? = null
+) {
+  RSRP("RSRP", "dBm"),
+  RSRQ("RSRQ", "dB"),
+  SNR("SNR", "dB"),
+  CQI("CQI"),
+  SS_RSRP("SS-RSRP", "dBm"),
+  SS_RSRQ("SS-RSRQ", "dB"),
+  SS_SINR("SS-SINR", "dB"),
+  CSI_RSRP("CSI-RSRP", "dBm"),
+  RSCP("RSCP", "dBm"),
+  RSSI("RSSI", "dBm"),
+  EC_NO("Ec/No", "dB"),
+  RX_QUAL("RXQUAL")
+}
 
 /** The part of a cell that every radio technology reports in its own way. */
 data class CellReading(

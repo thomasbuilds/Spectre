@@ -21,6 +21,7 @@ import dev.thomasbuilds.spectre.ui.list.ListRows
 import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
+import dev.thomasbuilds.spectre.ui.list.detailsOf
 import dev.thomasbuilds.spectre.ui.list.formatDistance
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedRange
@@ -88,22 +89,22 @@ private val WifiSignal.distance: String
   get() = measuredDistanceMeters?.let(::formatDistance) ?: formatEstimatedDistance(estimatedDistanceMeters)
 
 private fun WifiSignal.details(): List<Detail> =
-  buildList {
-    add(Detail("BSSID", bssid))
-    if (vendor != null) add(Detail("Vendor", vendor))
-    add(Detail("Signal", if (isRssiLive) "$rssi dBm (live)" else "$rssi dBm"))
-    add(Detail("Distance", if (measuredDistanceMeters == null) formatEstimatedRange(estimatedDistanceMeters) else "$distance (measured)"))
-    add(Detail("Frequency", "$frequencyMhz MHz"))
-    if (channel != null) add(Detail("Channel", "$channel"))
-    add(Detail("Width", "$widthMhz MHz"))
-    if (centerFrequenciesMhz.isNotEmpty()) add(Detail("Center", "${centerFrequenciesMhz.joinToString(" + ")} MHz"))
-    add(Detail("Security", security.joinToString(" / ") { it.label }.ifEmpty { "—" }))
-    add(Detail("Cipher", ciphers.joinToString(" / ").ifEmpty { "None" }))
-    add(Detail("WPS", if (hasWps) "Yes" else "No"))
-    add(Detail("MFP (802.11w)", managementFrameProtection.label))
-    add(Detail("FTM responder", if (isFtmResponder) "Yes" else "No"))
-    if (isPasspoint) add(Detail("Passpoint", "Yes"))
-  }
+  detailsOf(
+    "BSSID" to bssid,
+    "Vendor" to vendor,
+    "Signal" to if (isRssiLive) "$rssi dBm (live)" else "$rssi dBm",
+    "Distance" to if (measuredDistanceMeters == null) formatEstimatedRange(estimatedDistanceMeters) else "$distance (measured)",
+    "Frequency" to "$frequencyMhz MHz",
+    "Channel" to channel,
+    "Width" to "$widthMhz MHz",
+    "Center" to if (centerFrequenciesMhz.isEmpty()) null else "${centerFrequenciesMhz.joinToString(" + ")} MHz",
+    "Security" to security.joinToString(" / ") { it.label }.ifEmpty { "—" },
+    "Cipher" to ciphers.joinToString(" / ").ifEmpty { "None" },
+    "WPS" to if (hasWps) "Yes" else "No",
+    "MFP (802.11w)" to managementFrameProtection.label,
+    "FTM responder" to if (isFtmResponder) "Yes" else "No",
+    "Passpoint" to if (isPasspoint) "Yes" else null
+  )
 
 private val THROTTLING_HELP =
   HelpText(

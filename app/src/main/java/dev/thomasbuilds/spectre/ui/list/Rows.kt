@@ -42,6 +42,10 @@ data class Detail(
   val value: String
 )
 
+/** One detail per row, without the rows whose value is null. */
+internal fun detailsOf(vararg rows: Pair<String, Any?>): List<Detail> =
+  rows.mapNotNull { (label, value) -> value?.let { Detail(label, "$it") } }
+
 enum class TagTone { BADGE, NEUTRAL, POSITIVE, OUTLINED, EMPHASIZED }
 
 @Composable
