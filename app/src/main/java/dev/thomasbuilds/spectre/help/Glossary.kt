@@ -88,7 +88,7 @@ private val GLOSSARY =
         ),
         GlossaryTerm("5G SA", "5G Standalone: pure 5G with no 4G anchor, so the serving cell and its reading are 5G."),
         GlossaryTerm("MCC", "Mobile Country Code: identifies the carrier's country."),
-        GlossaryTerm("MNC", "Mobile Network Code: identifies the carrier within that country. MCC and MNC together name the operator."),
+        GlossaryTerm("MNC", "Mobile Network Code: identifies the carrier within that country. MCC and MNC together name the carrier."),
         GlossaryTerm(
           "CI / CID / NCI",
           "Cell Identity, the cell's unique id on the network (on 2G, unique within its LAC). CI is 4G, CID is 3G and 2G, NCI is 5G."

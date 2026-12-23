@@ -10,16 +10,16 @@
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/dev.thomasbuilds.spectre)
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/thomasbuilds/Spectre)
 
-It's good practice to verify the APK's signing certificate against the [CERT.sha256](CERT.sha256) fingerprint before installing. Once Spectre is installed, grant the permissions it requests - they power the scanners, the GATT inspector, the local-network scan, and the monitoring notification, and nothing else. The app has no ads, trackers, or analytics.
+It's good practice to verify the APK's signing certificate against the [CERT.sha256](CERT.sha256) fingerprint before installing. Once Spectre is installed, grant the permissions it requests - they power the scanners, the GATT inspector, the local network scan, and the monitoring notification, and nothing else. The app has no ads, trackers, or analytics.
 
 ## Features
 
 - **RF exposure:** One live dBm figure for the combined strength of the cellular, Wi-Fi, and Bluetooth signals around you, shown on a gauge and in the monitoring notification once all three are measuring.
-- **Cellular:** Serving and neighbor cells on 5G, 4G, 3G, and 2G with operator, identifiers, bands, reference measurements, and a rough timing-advance distance on 4G and 2G where available, across every active SIM.
+- **Cellular:** Serving and neighbor cells on 5G, 4G, 3G, and 2G with carrier name, identifiers, bands, reference measurements, and a rough timing-advance distance on 4G and 2G where available, across every active SIM.
 - **Wi-Fi:** Access points on the 2.4, 5, and 6 GHz bands with vendor, security, cipher, channel, width, and distance: measured by FTM ranging (802.11mc, plus 802.11az on Android 15+) where the hardware supports it, estimated from signal strength otherwise.
 - **Bluetooth LE:** Advertising devices with name, MAC, vendor, RSSI, a rough distance, address type (Android 15+), PHY, service UUIDs, and decoded manufacturer data, including the UUID, major, and minor of iBeacons.
 - **GNSS:** Multi-constellation tracking with dual-frequency support, carrier-to-noise, elevation, azimuth, range rate, and used-in-fix status.
-- **Local-network scan:** Host discovery via TCP-connect probes and SSDP / UPnP, with banner grabbing, service fingerprinting, and reverse DNS, plus mDNS / DNS-SD service discovery.
+- **Local network scan:** Host discovery via TCP-connect probes and SSDP / UPnP, with banner grabbing, service fingerprinting, and reverse DNS, plus mDNS / DNS-SD service discovery.
 - **GATT inspector:** Connect to a BLE device, enumerate its services and characteristics, and read and decode their values. Inspection is read-only, though a protected value can make Android ask to pair.
 - **Filter and sort:** Narrow the Wi-Fi list by band, security, WPS, or vendor and the Bluetooth list by manufacturer or address type (Android 15+). Sort both by signal strength or detection order, Wi-Fi also by name and Bluetooth by MAC address.
 - **Theme:** Light, dark, or follow the system.

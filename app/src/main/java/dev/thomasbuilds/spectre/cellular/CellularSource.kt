@@ -262,8 +262,8 @@ private fun nrLabel(overrideNetworkType: Int): String =
 
 private fun lteLabel(overrideNetworkType: Int): String =
   when (overrideNetworkType) {
-    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED -> "5G+ NSA (LTE anchor)"
-    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA -> "5G NSA (LTE anchor)"
+    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED -> "5G+ NSA (4G anchor)"
+    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA -> "5G NSA (4G anchor)"
     TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_LTE_ADVANCED_PRO -> "4G LTE-A Pro"
     TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_LTE_CA -> "4G LTE-CA"
     else -> "4G LTE"
