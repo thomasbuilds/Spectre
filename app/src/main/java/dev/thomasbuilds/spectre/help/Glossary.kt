@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.help
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +36,14 @@ internal fun LazyListScope.glossary() {
       ) {
         terms.forEachIndexed { index, (term, definition) ->
           if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-          Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 12.dp)) {
+          // Focusable, so that a keyboard can scroll the list.
+          Column(
+            Modifier
+              .fillMaxWidth()
+              .focusable()
+              .semantics(mergeDescendants = true) {}
+              .padding(vertical = 12.dp)
+          ) {
             Text(term, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(3.dp))
             Text(definition, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
