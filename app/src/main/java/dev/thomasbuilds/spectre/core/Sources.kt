@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
@@ -89,6 +91,10 @@ private fun Context.grants(permissions: List<String>): Flow<Unit> =
     emit(Unit)
   }.flowWithLifecycle(ProcessLifecycleOwner.get().lifecycle, Lifecycle.State.RESUMED)
 
+/**
+ * Runs a [session] while the status is OK. The status checks and the sessions of a source share one thread at a time,
+ * so a session that takes its callbacks through [callbackExecutor] needs no locks.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Signal> Flow<SourceStatus>.whileOk(
   source: Source,
@@ -101,7 +107,7 @@ internal fun <T : Signal> Flow<SourceStatus>.whileOk(
     } else {
       flowOf(SourceState(status = status, ready = true))
     }
-  }.conflate()
+  }.conflate().flowOn(Dispatchers.IO.limitedParallelism(1))
 
 /** A source is ready from its first data on, or once the warm-up is over. After that, an empty result means that nothing is there. */
 private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmupMs: Long): Flow<SourceState<T>> {

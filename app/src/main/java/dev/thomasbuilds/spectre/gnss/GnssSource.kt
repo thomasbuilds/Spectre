@@ -17,11 +17,9 @@ import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 private const val WARMUP_MS = 45_000L
@@ -38,13 +36,11 @@ class GnssSource(
   private val context: Context
 ) {
   private val locationManager = checkNotNull(context.getSystemService(LocationManager::class.java))
-  private val lane = Dispatchers.IO.limitedParallelism(1)
 
   fun states(): Flow<SourceState<GnssSignal>> =
     context
       .statusFlow(Source.GNSS.permissions) { radioStatus() }
       .whileOk(Source.GNSS, WARMUP_MS) { session() }
-      .flowOn(lane)
 
   private fun radioStatus(): SourceStatus =
     if (locationManager.hasProvider(LocationManager.GPS_PROVIDER)) SourceStatus.OK else SourceStatus.UNSUPPORTED

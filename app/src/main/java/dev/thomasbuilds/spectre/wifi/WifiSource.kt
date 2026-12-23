@@ -19,14 +19,12 @@ import dev.thomasbuilds.spectre.core.delayRealtime
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.util.TreeMap
 
@@ -56,7 +54,6 @@ class WifiSource(
       .getSystemService(WifiRttManager::class.java)
       ?.takeIf { context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_RTT) }
   private val power = checkNotNull(context.getSystemService(PowerManager::class.java))
-  private val lane = Dispatchers.IO.limitedParallelism(1)
 
   fun states(): Flow<SourceState<WifiSignal>> =
     flow {
@@ -66,7 +63,7 @@ class WifiSource(
           .statusFlow(Source.WIFI.permissions, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { radioStatus() }
           .whileOk(Source.WIFI, WARMUP_MS) { session(checkNotNull(wifi), history) }
       )
-    }.flowOn(lane)
+    }
 
   private fun radioStatus(): SourceStatus =
     when {

@@ -40,14 +40,12 @@ class CellularSource(
 ) {
   private val telephony: TelephonyManager? = context.getSystemService(TelephonyManager::class.java)
   private val subscriptions: SubscriptionManager? = context.getSystemService(SubscriptionManager::class.java)
-  private val lane = Dispatchers.IO.limitedParallelism(1)
   private val hasTelephony = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
   fun states(): Flow<SourceState<CellSignal>> =
     context
       .statusFlow(Source.CELLULAR.permissions, Intent.ACTION_AIRPLANE_MODE_CHANGED) { radioStatus() }
       .whileOk(Source.CELLULAR, WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
-      .flowOn(lane)
 
   @SuppressLint("MissingPermission")
   private fun activeSubscriptions(): List<SubscriptionInfo> = subscriptions?.activeSubscriptionInfoList.orEmpty()

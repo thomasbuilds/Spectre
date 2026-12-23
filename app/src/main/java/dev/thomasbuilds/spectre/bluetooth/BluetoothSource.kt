@@ -23,7 +23,6 @@ import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -32,7 +31,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -65,7 +63,6 @@ class BluetoothSource(
   private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
   private val power = checkNotNull(context.getSystemService(PowerManager::class.java))
   private val companies = CompanyIdLookup(context)
-  private val lane = Dispatchers.IO.limitedParallelism(1)
   private val hasConnectPermission: Boolean get() = context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
 
   fun states(): Flow<SourceState<BluetoothSignal>> =
@@ -76,7 +73,7 @@ class BluetoothSource(
           .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
           .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history, okSinceMs = SystemClock.elapsedRealtime()) }
       )
-    }.flowOn(lane)
+    }
 
   private fun radioStatus(): SourceStatus =
     when {
