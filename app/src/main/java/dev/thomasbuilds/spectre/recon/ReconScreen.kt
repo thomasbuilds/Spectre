@@ -182,7 +182,7 @@ private fun ScanControls(
       if (scanning) {
         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         Spacer(Modifier.width(8.dp))
-        Text("Scanning…")
+        Text("Scanning…", color = MaterialTheme.colorScheme.onSurfaceVariant)
       } else {
         Text("Scan local network")
       }

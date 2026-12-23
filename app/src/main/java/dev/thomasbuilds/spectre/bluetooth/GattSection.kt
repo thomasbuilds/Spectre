@@ -47,7 +47,7 @@ internal fun GattSection(
   Column(Modifier.padding(top = 8.dp)) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
       OutlinedButton(onClick = onInspect, enabled = enabled, border = border) {
-        Text(inspection.buttonLabel)
+        Text(inspection.buttonLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
       if (inspection is GattInspection.Failed) SmallText(inspection.reason, color = MaterialTheme.colorScheme.error)
       if (inspection is GattInspection.Done) {
