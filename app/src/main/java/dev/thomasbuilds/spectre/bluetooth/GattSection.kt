@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
@@ -93,7 +94,7 @@ private fun GattServices(services: List<GattService>) {
 
 @Composable
 private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
-  Column(Modifier.padding(top = 6.dp, start = 6.dp)) {
+  Column(Modifier.semantics(mergeDescendants = true) {}.padding(top = 6.dp, start = 6.dp)) {
     Text(characteristic.name ?: shortUuid(characteristic.uuid), style = MaterialTheme.typography.bodySmall)
     val reading = characteristic.reading
     if (reading is GattReading.Value) {

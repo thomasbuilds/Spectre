@@ -265,7 +265,7 @@ private fun HostDetails(host: HostInfo) {
       )
     }
     host.ports.forEach { port ->
-      Column(Modifier.fillMaxWidth()) {
+      Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
           Text("${port.service.port}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
           Text(port.service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
