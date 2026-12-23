@@ -14,7 +14,7 @@ enum class Constellation(
   QZSS("QZSS", "QZS"),
   IRNSS("NavIC", "IRN"),
   SBAS("SBAS", "SBS"),
-  UNKNOWN("?", "?")
+  UNKNOWN("Unknown", "?")
 }
 
 data class GnssBandReading(
