@@ -18,7 +18,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -85,21 +85,15 @@ class GattInspector(
   private val uuids = GattUuidLookup(context)
 
   fun inspect(device: BluetoothDevice): Flow<GattInspection> =
-    channelFlow {
-      val events = Channel<GattEvent>(Channel.UNLIMITED)
-      val session = Session(device, EventCallback(events), events)
-      try {
-        send(session.execute { send(it) })
-      } finally {
-        session.close()
-      }
+    flow {
+      Session(device).use { session -> emit(session.execute(progress = ::emit)) }
     }.flowOn(Dispatchers.Main.immediate)
 
   private inner class Session(
-    private val device: BluetoothDevice,
-    private val callback: EventCallback,
-    private val events: Channel<GattEvent>
-  ) {
+    private val device: BluetoothDevice
+  ) : AutoCloseable {
+    private val events = Channel<GattEvent>(Channel.UNLIMITED)
+    private val callback = EventCallback(events)
     private var gatt: BluetoothGatt? = null
 
     suspend fun execute(progress: suspend (GattInspection) -> Unit): GattInspection {
@@ -200,7 +194,7 @@ class GattInspector(
       withContext(Dispatchers.IO) { GattInspection.Done(services.map { it.toService(readings) }, note) }
 
     @SuppressLint("MissingPermission")
-    fun close() {
+    override fun close() {
       callback.current = null
       gatt?.run {
         disconnect()
