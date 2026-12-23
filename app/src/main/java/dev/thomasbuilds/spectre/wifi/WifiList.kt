@@ -57,7 +57,7 @@ internal fun LazyListScope.wifiList(
     if (it.isConnected) {
       OutlinedButton(
         onClick = onOpenRecon,
-        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+        modifier = Modifier.padding(top = 8.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
       ) {
         Text("Scan local network")
