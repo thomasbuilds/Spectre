@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 
 /** Colors that carry a meaning the Material scheme has no role for. */
 @Immutable
@@ -142,7 +144,11 @@ private val LightColors =
 @Composable
 fun SpectreTheme(content: @Composable () -> Unit) {
   val isDark = isSystemInDarkTheme()
-  CompositionLocalProvider(LocalStatusColors provides if (isDark) DarkStatusColors else LightStatusColors) {
+  CompositionLocalProvider(
+    LocalStatusColors provides if (isDark) DarkStatusColors else LightStatusColors,
+    // All text is in English, and a right-to-left layout turns "-41 dBm" into "dBm 41-".
+    LocalLayoutDirection provides LayoutDirection.Ltr
+  ) {
     MaterialTheme(colorScheme = if (isDark) DarkColors else LightColors, content = content)
   }
 }
