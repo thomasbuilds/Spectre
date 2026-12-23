@@ -77,7 +77,7 @@ class WifiSource(
     val result: ScanResult,
     val firstSeenMs: Long
   ) {
-    val capabilities = parseCapabilities(result.capabilities.orEmpty())
+    val capabilities = result.parseCapabilities()
     var isStale = false
   }
 
