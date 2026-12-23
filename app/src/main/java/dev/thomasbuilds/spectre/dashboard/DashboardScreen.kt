@@ -185,7 +185,7 @@ private fun itemsOfOpenList(
           state.cellular.ready,
           expandedKey,
           onToggle = viewModel::toggleRow,
-          modemLabel = state.cellular.label,
+          modemLabel = state.cellular.modemLabel,
           onShowHelp = { onShow(ListOverlay.Help(it)) }
         )
       }

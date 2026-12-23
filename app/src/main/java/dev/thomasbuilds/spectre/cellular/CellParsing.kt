@@ -17,8 +17,8 @@ import android.telephony.SignalStrength
 private const val WCDMA_EC_NO_FLOOR_DB = -24
 private const val WCDMA_NEIGHBOR_FLOOR_DBM = -115
 private const val WCDMA_RSCP_ASU_OFFSET_DB = 120
-private const val CSQ_CEILING_DBM = -51
-private const val CSQ_FLOOR_DBM = -113
+private const val RSSI_CEILING_DBM = -51
+private const val RSSI_FLOOR_DBM = -113
 private const val GSM_TA_STEP_M = 553.46
 private val GSM_TA_RANGE = 1..219
 private val MEASURED_RSRP_DBM = -139..-45
@@ -37,7 +37,7 @@ private val hasSamsungModem =
   Build.SOC_MANUFACTURER == "Samsung" || Build.SOC_MODEL in setOf("Tensor", "GS201", "Tensor G3", "Tensor G4", "Tensor G5")
 
 /** What a subscription knows about its cells besides their list. */
-internal class CellContext(
+internal class SubscriptionSnapshot(
   val subId: Int,
   val simSlot: Int?,
   val isActiveDataSubscription: Boolean,
@@ -49,21 +49,21 @@ internal class CellContext(
     signalStrength?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull { it.ssRsrp.isMeasuredRsrp() }
 }
 
-internal fun List<CellInfo>.toCellSignals(context: CellContext): List<CellSignal> {
+internal fun List<CellInfo>.toCellSignals(subscription: SubscriptionSnapshot): List<CellSignal> {
   val lteAnchor = lteAnchor()
   val lteBandwidthsKhz = lteBandwidthsKhz()
-  val signals = mapNotNull { it.toCellSignal(context, lteAnchor, lteBandwidthsKhz) }
-  if (lteAnchor == null || context.nrStrength == null || signals.any { it.reading.type == CellNetworkType.NR }) return signals
+  val signals = mapNotNull { it.toCellSignal(subscription, lteAnchor, lteBandwidthsKhz) }
+  if (lteAnchor == null || subscription.nrStrength == null || signals.any { it.reading.type == CellNetworkType.NR }) return signals
   // Many modems list an NSA connection's 5G carrier without its strength, or not at all.
   val carrier = filterIsInstance<CellInfoNr>().singleOrNull { !it.identity.isPlaceholder }
   return signals +
     CellSignal(
-      key = carrier?.identityKey(context.subId, lteAnchor) ?: "${context.subId}:NR-NSA",
+      key = carrier?.identityKey(subscription.subId, lteAnchor) ?: "${subscription.subId}:NR-NSA",
       role = CellRole.SECONDARY_SERVING,
-      isConnected = context.isActiveDataSubscription,
+      isConnected = subscription.isActiveDataSubscription,
       operator = lteAnchor.operatorName,
-      simSlot = context.simSlot,
-      reading = nrReading(context.nrStrength, carrier?.identity, lteAnchor)
+      simSlot = subscription.simSlot,
+      reading = nrReading(subscription.nrStrength, carrier?.identity, lteAnchor)
     )
 }
 
@@ -88,18 +88,18 @@ private fun CellInfo.identityKey(
   }?.let { "$subId:$it" }
 
 private fun CellInfo.toCellSignal(
-  context: CellContext,
+  subscription: SubscriptionSnapshot,
   lteAnchor: CellIdentityLte?,
   lteBandwidthsKhz: Map<Int, Int>
 ): CellSignal? {
-  val key = identityKey(context.subId, lteAnchor) ?: return null
+  val key = identityKey(subscription.subId, lteAnchor) ?: return null
   val role = role()
   val isServing = role == CellRole.SERVING
   // Tensor and some Qualcomm modems list a serving cell without its strength, which SignalStrength still has.
   val reading =
     when (this) {
-      is CellInfoNr -> nrReading(context.nrStrength.takeIf { isServing }, lteAnchor)
-      is CellInfoLte -> lteReading(context.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
+      is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor)
+      is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
       is CellInfoWcdma -> wcdmaReading()
       is CellInfoGsm -> gsmReading()
       else -> null
@@ -110,9 +110,9 @@ private fun CellInfo.toCellSignal(
     key = key,
     role = if (isSecondary) CellRole.SECONDARY_SERVING else role,
     // Modems list most of the cells that a connection adds without a name and as not registered.
-    isConnected = (isRegistered || isSecondary) && context.isActiveDataSubscription,
+    isConnected = (isRegistered || isSecondary) && subscription.isActiveDataSubscription,
     operator = cellIdentity.operatorName ?: lteAnchor?.operatorName.takeIf { isSecondary },
-    simSlot = context.simSlot,
+    simSlot = subscription.simSlot,
     reading = reading
   )
 }
@@ -289,7 +289,7 @@ private fun Int.knownChannel(): Int? = known()?.takeIf { it != 0 }
 private fun Int.isMeasuredRsrp(): Boolean = this in MEASURED_RSRP_DBM
 
 // -113 dBm stands for anything weaker. Samsung modems fill unmeasured neighbors with the other end of the range.
-private fun Int.isMeasuredRssi(): Boolean = this != CSQ_FLOOR_DBM && !(this == CSQ_CEILING_DBM && hasSamsungModem)
+private fun Int.isMeasuredRssi(): Boolean = this != RSSI_FLOOR_DBM && !(this == RSSI_CEILING_DBM && hasSamsungModem)
 
 // A share of the received power is below 0 dB. Some modems report 0 when they have none.
 private fun Int.validShare(): Int? = takeIf { it < 0 }

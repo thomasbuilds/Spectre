@@ -17,9 +17,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
-import dev.thomasbuilds.spectre.core.broadcasts
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.isLocationEnabled
+import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
 import dev.thomasbuilds.spectre.monitor.ExposureReading
 import dev.thomasbuilds.spectre.monitor.headline
 import dev.thomasbuilds.spectre.monitor.reason
@@ -37,8 +37,10 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "MonitorService"
 private const val NOTIFICATION_ID = 1
-private const val QUIET_CHANNEL = "spectre_quiet"
-private const val VISIBLE_CHANNEL = "spectre_visible"
+
+// Android keeps the user's settings for a channel by its ID, so these can't change.
+private const val FOREGROUND_CHANNEL = "spectre_quiet"
+private const val BACKGROUND_CHANNEL = "spectre_visible"
 private const val ACTION_STOP = "dev.thomasbuilds.spectre.action.SHUTDOWN"
 private const val REFRESH_INTERVAL_MS = 5_000L
 
@@ -69,7 +71,7 @@ class MonitorService : Service() {
   private val isBackgroundNotificationShown: Boolean
     get() =
       notifications.areNotificationsEnabled() &&
-        notifications.getNotificationChannel(VISIBLE_CHANNEL).importance != NotificationManager.IMPORTANCE_NONE
+        notifications.getNotificationChannel(BACKGROUND_CHANNEL).importance != NotificationManager.IMPORTANCE_NONE
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -77,8 +79,8 @@ class MonitorService : Service() {
     super.onCreate()
     notifications.createNotificationChannels(
       listOf(
-        channel(QUIET_CHANNEL, "Monitoring while Spectre is open", NotificationManager.IMPORTANCE_LOW),
-        channel(VISIBLE_CHANNEL, "Monitoring in the background", NotificationManager.IMPORTANCE_DEFAULT)
+        channel(FOREGROUND_CHANNEL, "Monitoring while Spectre is open", NotificationManager.IMPORTANCE_LOW),
+        channel(BACKGROUND_CHANNEL, "Monitoring in the background", NotificationManager.IMPORTANCE_DEFAULT)
       )
     )
   }
@@ -128,12 +130,15 @@ class MonitorService : Service() {
         .lifecycle.currentStateFlow
         .map { it.isAtLeast(Lifecycle.State.STARTED) }
         .distinctUntilChanged(),
-      broadcasts(NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED, NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED)
+      nowAndOnBroadcast(
+        NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED,
+        NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED
+      )
     ) { exposure, appVisible, _ -> NotificationContent(exposure, appVisible) }
 
   private fun notification(content: NotificationContent): Notification =
     NotificationCompat
-      .Builder(this, if (content.appVisible) QUIET_CHANNEL else VISIBLE_CHANNEL)
+      .Builder(this, if (content.appVisible) FOREGROUND_CHANNEL else BACKGROUND_CHANNEL)
       .setSmallIcon(R.drawable.ic_notification)
       .setContentTitle(content.exposure.headline)
       .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { canSwipeAway }).joinToString(" · "))

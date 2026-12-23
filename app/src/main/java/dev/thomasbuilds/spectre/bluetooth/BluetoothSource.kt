@@ -115,13 +115,13 @@ class BluetoothSource(
       bonded: Set<String>,
       freshSinceMs: Long
     ): List<BluetoothSignal> =
-      devices.map { (address, device) -> device.signal(isBonded = address in bonded, isStale = device.lastSeenMs < freshSinceMs) }
+      devices.map { (address, device) -> device.currentSignal(isBonded = address in bonded, isStale = device.lastSeenMs < freshSinceMs) }
 
-    private fun Device.signal(
+    private fun Device.currentSignal(
       isBonded: Boolean,
       isStale: Boolean
     ): BluetoothSignal =
-      built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: toSignal(isBonded, isStale).also { built = it }
+      built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: buildSignal(isBonded, isStale).also { built = it }
 
     private fun ScanResult.toDevice(previous: Device?): Device {
       val now = SystemClock.elapsedRealtime()
@@ -231,7 +231,7 @@ class BluetoothSource(
   private fun BluetoothAdapter.bondedAddresses(): Set<String> =
     if (hasConnectPermission) bondedDevices.orEmpty().mapTo(HashSet()) { it.address } else emptySet()
 
-  private fun Device.toSignal(
+  private fun Device.buildSignal(
     isBonded: Boolean,
     isStale: Boolean
   ): BluetoothSignal {

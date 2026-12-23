@@ -37,7 +37,7 @@ internal suspend fun delayRealtime(durationMs: Long) {
   while (SystemClock.elapsedRealtime() < untilMs) delay(REALTIME_CHECK_MS)
 }
 
-internal fun Context.broadcasts(vararg actions: String): Flow<Unit> =
+internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> =
   callbackFlow {
     val receiver =
       object : BroadcastReceiver() {
@@ -49,7 +49,7 @@ internal fun Context.broadcasts(vararg actions: String): Flow<Unit> =
         }
       }
     val filter = IntentFilter().apply { actions.forEach(::addAction) }
-    ContextCompat.registerReceiver(this@broadcasts, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    ContextCompat.registerReceiver(this@nowAndOnBroadcast, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     trySend(Unit)
     awaitClose { unregisterReceiver(receiver) }
   }

@@ -25,7 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 private const val CONNECT_TIMEOUT_MS = 12_000L
-private const val RESPONSE_WATCHDOG_MS = 60_000L
+private const val RESPONSE_TIMEOUT_MS = 60_000L
 private const val CONNECT_RETRY_DELAY_MS = 600L
 private const val CONNECT_ATTEMPTS = 3
 private const val LINK_LOSS_GRACE_MS = 1_000L
@@ -157,7 +157,7 @@ class GattInspector(
       started: Boolean,
       isReply: (GattEvent) -> Boolean
     ): GattEvent? =
-      withTimeoutOrNull(if (started) RESPONSE_WATCHDOG_MS else LINK_LOSS_GRACE_MS) {
+      withTimeoutOrNull(if (started) RESPONSE_TIMEOUT_MS else LINK_LOSS_GRACE_MS) {
         events.next<GattEvent> { isReply(it) || it.isLinkLoss }
       }
 

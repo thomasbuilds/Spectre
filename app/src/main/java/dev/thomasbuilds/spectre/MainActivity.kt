@@ -24,8 +24,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspector
-import dev.thomasbuilds.spectre.core.broadcasts
 import dev.thomasbuilds.spectre.core.hasPermission
+import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
 import dev.thomasbuilds.spectre.dashboard.DashboardScreen
 import dev.thomasbuilds.spectre.dashboard.DashboardViewModel
 import dev.thomasbuilds.spectre.help.HelpScreen
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(onboarded) {
           if (!onboarded) return@LaunchedEffect
           lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            broadcasts(LocationManager.MODE_CHANGED_ACTION).collect { startMonitoring() }
+            nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION).collect { startMonitoring() }
           }
         }
 

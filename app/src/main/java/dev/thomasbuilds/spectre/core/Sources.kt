@@ -44,7 +44,7 @@ data class SourceState<out T : Signal>(
   val status: SourceStatus = SourceStatus.OK,
   val ready: Boolean = false,
   val signals: List<T> = emptyList(),
-  val label: String? = null,
+  val modemLabel: String? = null,
   val isThrottled: Boolean = false
 )
 
@@ -63,7 +63,7 @@ internal fun Context.statusFlow(
   vararg actions: String,
   radioStatus: () -> SourceStatus
 ): Flow<SourceStatus> =
-  merge(ticker(STATUS_POLL_MS), broadcasts(LocationManager.MODE_CHANGED_ACTION, *actions), grants(permissions))
+  merge(ticker(STATUS_POLL_MS), nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION, *actions), grants(permissions))
     .map {
       when {
         !isLocationEnabled -> SourceStatus.LOCATION_OFF

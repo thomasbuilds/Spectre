@@ -32,7 +32,7 @@ import java.util.concurrent.Executor
 
 private const val TAG = "CellularSource"
 private const val WARMUP_MS = 8_000L
-private const val HEARTBEAT_MS = 5_000L
+private const val REFRESH_INTERVAL_MS = 5_000L
 private const val EXPIRE_AFTER_MS = 20_000L
 
 class CellularSource(
@@ -87,14 +87,14 @@ class CellularSource(
       val monitors = HashMap<Int, SubscriptionMonitor>()
       val cells = HashMap<String, SeenCell>()
 
-      fun label(): String? {
+      fun modemLabel(): String? {
         val dataSubId = SubscriptionManager.getDefaultDataSubscriptionId()
         val displayInfo = (monitors[SubscriptionManager.getActiveDataSubscriptionId()] ?: monitors[dataSubId])?.displayInfo ?: return null
         return modemLabel(displayInfo, dataEnabled = monitors[dataSubId]?.dataEnabled != false)
       }
 
       fun publish() {
-        trySend(SourceState(signals = cells.values.map { it.signal }, label = label()))
+        trySend(SourceState(signals = cells.values.map { it.signal }, modemLabel = modemLabel()))
       }
 
       fun ingest(
@@ -103,8 +103,8 @@ class CellularSource(
       ) {
         if (monitors[monitor.subId] !== monitor) return
         val now = SystemClock.elapsedRealtime()
-        val context =
-          CellContext(
+        val subscription =
+          SubscriptionSnapshot(
             subId = monitor.subId,
             simSlot = monitor.simSlot.takeIf { monitors.size > 1 },
             isActiveDataSubscription = monitor.subId == SubscriptionManager.getActiveDataSubscriptionId(),
@@ -114,7 +114,7 @@ class CellularSource(
         val signals =
           infos
             .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
-            .toCellSignals(context)
+            .toCellSignals(subscription)
         // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
         cells.values.removeIf { it.subId == monitor.subId && now - it.seenAtMs > EXPIRE_AFTER_MS }
         if (signals.any { it.role == CellRole.SERVING }) {
@@ -148,7 +148,7 @@ class CellularSource(
       }
       launch {
         sync()
-        ticker(HEARTBEAT_MS).collect { monitors.values.forEach { it.requestRefresh() } }
+        ticker(REFRESH_INTERVAL_MS).collect { monitors.values.forEach { it.requestRefresh() } }
       }
       awaitClose { monitors.values.forEach { it.unregister() } }
     }
