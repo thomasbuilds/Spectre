@@ -30,37 +30,40 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.core.Source
+import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.monitor.ScanState
+import dev.thomasbuilds.spectre.ui.list.counted
 import kotlin.math.roundToInt
-
-private const val NO_READING = "—"
 
 // A click can't do anything about these.
 private val DEAD_ENDS = setOf(SourceStatus.NO_SIM, SourceStatus.UNSUPPORTED, SourceStatus.FAILED)
 
 private data class SourceSummary(
+  @DrawableRes val icon: Int,
   val status: SourceStatus,
   val ready: Boolean,
-  val count: Int,
+  val count: String,
   val reading: String
 )
 
-private class SourceLabel(
-  @DrawableRes val icon: Int,
-  val unit: String
-)
+private fun ScanState.summary(source: Source): SourceSummary =
+  when (source) {
+    Source.CELLULAR -> summaryOf(R.drawable.ic_signal_cellular_alt, cellular, "cell", exposure.cellularDbm, "dBm")
+    Source.WIFI -> summaryOf(R.drawable.ic_wifi, wifi, "AP", exposure.wifiDbm, "dBm")
+    Source.BLUETOOTH -> summaryOf(R.drawable.ic_bluetooth, bluetooth, "device", exposure.bluetoothDbm, "dBm")
+    Source.GNSS -> summaryOf(R.drawable.ic_satellite_alt, gnss, "satellite", gnss.signals.maxOfOrNull { it.cn0DbHz }?.roundToInt(), "dB-Hz")
+  }
 
-private fun ScanState.summary(source: Source): SourceSummary {
-  val (count, reading) =
-    when (source) {
-      Source.CELLULAR -> cellular.signals.size to dbmReading(exposure.cellularDbm)
-      Source.WIFI -> wifi.signals.count { !it.isStale } to dbmReading(exposure.wifiDbm)
-      Source.BLUETOOTH -> bluetooth.signals.count { !it.isStale } to dbmReading(exposure.bluetoothDbm)
-      Source.GNSS -> gnss.signals.size to (gnss.signals.maxOfOrNull { it.cn0DbHz }?.let { "${it.roundToInt()} dB-Hz" } ?: NO_READING)
-    }
-  val state = this[source]
-  return SourceSummary(state.status, state.ready, count, reading)
+private fun summaryOf(
+  @DrawableRes icon: Int,
+  state: SourceState<*>,
+  noun: String,
+  level: Int?,
+  unit: String
+): SourceSummary {
+  val count = state.signals.count { !it.isStale }.counted(noun)
+  return SourceSummary(icon, state.status, state.ready, count, reading = if (level == null) "—" else "$level $unit")
 }
 
 @Composable
@@ -99,7 +102,6 @@ private fun SourceCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val label = source.label()
   val colors = MaterialTheme.colorScheme
   Card(
     onClick = onClick,
@@ -116,7 +118,7 @@ private fun SourceCard(
   ) {
     Column(Modifier.padding(14.dp).fillMaxSize()) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(label.icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(painterResource(summary.icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Text(source.title, style = MaterialTheme.typography.titleMedium)
       }
@@ -139,23 +141,13 @@ private fun SourceCard(
         }
 
         else -> {
-          Text("${summary.count} ${label.unit}${if (summary.count == 1) "" else "s"}")
+          Text(summary.count)
           Text(summary.reading, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
       }
     }
   }
 }
-
-private fun dbmReading(dbm: Int?): String = dbm?.let { "$it dBm" } ?: NO_READING
-
-private fun Source.label(): SourceLabel =
-  when (this) {
-    Source.CELLULAR -> SourceLabel(R.drawable.ic_signal_cellular_alt, "cell")
-    Source.WIFI -> SourceLabel(R.drawable.ic_wifi, "AP")
-    Source.BLUETOOTH -> SourceLabel(R.drawable.ic_bluetooth, "device")
-    Source.GNSS -> SourceLabel(R.drawable.ic_satellite_alt, "satellite")
-  }
 
 private val SourceStatus.message: String?
   get() =
