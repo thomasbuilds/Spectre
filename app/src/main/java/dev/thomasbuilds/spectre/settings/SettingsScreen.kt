@@ -83,7 +83,7 @@ fun SettingsScreen(
           Column(Modifier.weight(1f)) {
             Text("Help & glossary", style = MaterialTheme.typography.bodyLarge)
             Text(
-              "What every screen / metric / heuristic means",
+              "What the labels, acronyms, and readings mean",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )

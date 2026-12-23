@@ -31,7 +31,7 @@ private fun EnableWifiDialog(onDismiss: () -> Unit) {
   val context = LocalContext.current
   MessageDialog(
     title = "Enable Wi-Fi?",
-    text = "Spectre needs Wi-Fi turned on to scan for access points.\n\nTap Enable to open the Wi-Fi panel.",
+    text = "Spectre needs Wi-Fi turned on to scan for access points.\n\nTap Enable to open the Internet panel, where you can turn it on.",
     onDismiss = onDismiss,
     confirmLabel = "Enable",
     onConfirm = {
@@ -50,8 +50,8 @@ private fun EnableWifiDialog(onDismiss: () -> Unit) {
 private fun EnableLocationDialog(onDismiss: () -> Unit) {
   val context = LocalContext.current
   MessageDialog(
-    title = "Enable Location",
-    text = "Android requires precise location enabled for apps to scan cellular, Wi-Fi, Bluetooth, and GNSS.",
+    title = "Enable Location?",
+    text = "Android only lets Spectre scan for cellular, Wi-Fi, Bluetooth, and GNSS signals while Location is on.",
     onDismiss = onDismiss,
     confirmLabel = "Open Settings",
     onConfirm = {

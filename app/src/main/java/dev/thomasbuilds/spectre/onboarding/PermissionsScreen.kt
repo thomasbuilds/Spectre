@@ -45,14 +45,14 @@ private val PERMISSION_GROUPS: List<PermissionGroup> =
     add(
       PermissionGroup(
         "Precise location",
-        "Required by Android to enumerate Wi-Fi access points, GNSS satellites, Bluetooth devices, and cellular cell IDs. Location data stays on your device.",
+        "Required by Android to list Wi-Fi access points, GNSS satellites, Bluetooth devices, and cells. Location data stays on your device.",
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
       )
     )
     add(
       PermissionGroup(
         "Nearby devices",
-        "Discover BLE advertising devices nearby and connect to the ones you inspect.",
+        "Discover nearby Bluetooth LE devices and connect to the ones you inspect.",
         listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
       )
     )

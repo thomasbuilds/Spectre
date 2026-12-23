@@ -162,7 +162,7 @@ private val SourceStatus.message: String?
     when (this) {
       SourceStatus.NO_PERMISSION -> "Tap to grant permission"
       SourceStatus.RADIO_OFF -> "Tap to turn on"
-      SourceStatus.NO_SIM -> "No SIM card"
+      SourceStatus.NO_SIM -> "No active SIM"
       SourceStatus.UNSUPPORTED -> "Not supported"
       SourceStatus.FAILED -> "Scan failed, retrying"
       SourceStatus.LOCATION_OFF -> "Location is off"

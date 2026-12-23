@@ -100,7 +100,7 @@ private fun SourceStatus.reason(sources: List<Source>): String? {
     SourceStatus.NO_PERMISSION -> "No permission for $names"
     SourceStatus.UNSUPPORTED -> "$names $are not supported"
     SourceStatus.RADIO_OFF -> "$names $are off"
-    SourceStatus.NO_SIM -> "No SIM card"
+    SourceStatus.NO_SIM -> "No active SIM"
     SourceStatus.FAILED -> "$names $are not responding"
     SourceStatus.OK -> null
   }

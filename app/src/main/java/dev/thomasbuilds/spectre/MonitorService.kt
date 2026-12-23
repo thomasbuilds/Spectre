@@ -139,7 +139,7 @@ class MonitorService : Service() {
       .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { canSwipeAway }).joinToString(" · "))
       .setContentIntent(openApp)
       .setDeleteIntent(stop)
-      .apply { if (!canSwipeAway) addAction(0, "Stop measuring", stop) }
+      .apply { if (!canSwipeAway) addAction(0, "Close app", stop) }
       .setShowWhen(false)
       .setSilent(true)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
