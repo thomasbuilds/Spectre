@@ -55,7 +55,7 @@ internal fun ScanResult.parseCapabilities(): WifiCapabilities {
   if ("ESS" in groups && (security.isEmpty() || "OWE_TRANSITION" in capabilities)) security += WifiSecurity.OPEN
   return WifiCapabilities(
     security = security,
-    ciphers = CIPHERS.filter { it in groupCiphers } + listOfNotNull("Unknown".takeIf { "?" in groupCiphers }),
+    ciphers = CIPHERS.filter { it in groupCiphers } + listOfNotNull("Unknown".takeIf { "?" in groupCiphers || "None" in groupCiphers }),
     hasWps = "WPS]" in capabilities,
     managementFrameProtection =
       when {
