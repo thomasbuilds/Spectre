@@ -5,12 +5,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -46,23 +45,22 @@ internal fun GattSection(
   val enabled = inspection !is GattInspection.Busy
   val border = if (enabled) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else ButtonDefaults.outlinedButtonBorder(enabled = false)
   Column(Modifier.padding(top = 8.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
       OutlinedButton(onClick = onInspect, enabled = enabled, border = border) {
         Text(inspection.buttonLabel)
       }
-      Spacer(Modifier.width(8.dp))
-      if (inspection is GattInspection.Failed) {
-        SmallText(inspection.reason, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.error)
-      }
+      if (inspection is GattInspection.Failed) SmallText(inspection.reason, color = MaterialTheme.colorScheme.error)
       if (inspection is GattInspection.Done) {
-        SmallText(inspection.summary, Modifier.weight(1f, fill = false))
-        IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }, modifier = Modifier.size(32.dp)) {
-          Icon(
-            painterResource(R.drawable.ic_content_copy),
-            "Copy GATT output",
-            Modifier.size(16.dp),
-            MaterialTheme.colorScheme.onSurfaceVariant
-          )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          SmallText(inspection.summary, Modifier.weight(1f, fill = false))
+          IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }, modifier = Modifier.size(32.dp)) {
+            Icon(
+              painterResource(R.drawable.ic_content_copy),
+              "Copy GATT output",
+              Modifier.size(16.dp),
+              MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
         }
       }
     }
