@@ -106,9 +106,8 @@ fun ReconScreen(
     }
     if (target != null && !foundNothing) {
       item(key = "hosts", contentType = "label") { SectionLabel("Hosts on ${target.range} (${hosts.size})") }
-      items(hosts, key = { it.address.hostAddress.orEmpty() }, contentType = { "host" }) { host ->
-        val address = host.address.hostAddress.orEmpty()
-        HostRow(host, address, expanded = expandedHost == address) { expandedHost = if (expandedHost == address) null else address }
+      items(hosts, key = { it.ip }, contentType = { "host" }) { host ->
+        HostRow(host, expanded = expandedHost == host.ip, onToggle = { expandedHost = host.ip.takeIf { it != expandedHost } })
       }
       item(key = "hosts-end", contentType = "spacer") { Spacer(Modifier.height(16.dp)) }
     }
@@ -193,15 +192,14 @@ private fun ScanControls(
 @Composable
 private fun HostRow(
   host: HostInfo,
-  address: String,
   expanded: Boolean,
-  onClick: () -> Unit
+  onToggle: () -> Unit
 ) {
   ReconCard(10.dp, Modifier.padding(vertical = 4.dp)) {
     ExpandableRow(
       expanded = expanded,
-      onToggle = onClick,
-      header = { HostHeader(host, address) },
+      onToggle = onToggle,
+      header = { HostHeader(host) },
       horizontalPadding = 12.dp,
       verticalPadding = 10.dp
     ) {
@@ -211,13 +209,10 @@ private fun HostRow(
 }
 
 @Composable
-private fun HostHeader(
-  host: HostInfo,
-  address: String
-) {
+private fun HostHeader(host: HostInfo) {
   Column {
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-      Text(address, Modifier.padding(end = 8.dp), fontFamily = FontFamily.Monospace)
+      Text(host.ip, Modifier.padding(end = 8.dp), fontFamily = FontFamily.Monospace)
       Text(
         when {
           host.ports.isNotEmpty() -> "${host.ports.size} open"

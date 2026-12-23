@@ -90,7 +90,9 @@ data class HostInfo(
   val hostname: String? = null,
   val ports: List<OpenPort> = emptyList(),
   val upnp: SsdpDevice? = null
-)
+) {
+  val ip: String get() = address.hostAddress.orEmpty()
+}
 
 private sealed interface Answer {
   data class Open(
