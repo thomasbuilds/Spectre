@@ -316,7 +316,12 @@ private fun InfoRow(
     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 3.dp),
     horizontalArrangement = Arrangement.SpaceBetween
   ) {
-    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+      label,
+      Modifier.padding(end = 8.dp),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
   }
 }

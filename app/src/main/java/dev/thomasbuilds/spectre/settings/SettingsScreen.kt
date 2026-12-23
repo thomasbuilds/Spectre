@@ -80,7 +80,7 @@ fun SettingsScreen(
     item(key = "help", contentType = "section") {
       SettingsSection("Help", R.drawable.ic_help) {
         SettingsRow(Modifier.clickable(onClick = onOpenHelp), verticalPadding = 12.dp) {
-          Column {
+          Column(Modifier.weight(1f)) {
             Text("Help & glossary", style = MaterialTheme.typography.bodyLarge)
             Text(
               "What every screen / metric / heuristic means",
@@ -173,7 +173,7 @@ private fun InfoRow(
   value: String
 ) {
   SettingsRow(Modifier.semantics(mergeDescendants = true) {}) {
-    Text(label, style = MaterialTheme.typography.bodyLarge)
+    Text(label, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
     Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
