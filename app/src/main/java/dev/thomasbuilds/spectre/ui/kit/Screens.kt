@@ -50,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -141,6 +142,15 @@ internal fun SubScreen(
   }
   if (showHelp && help != null) MessageDialog(title = title, text = help, onDismiss = { showHelp = false })
 }
+
+/** For what matters less than the text next to it. */
+@Composable
+internal fun SmallText(
+  text: String,
+  modifier: Modifier = Modifier,
+  color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+  fontFamily: FontFamily? = null
+) = Text(text, modifier, color = color, fontFamily = fontFamily, style = MaterialTheme.typography.bodySmall)
 
 @Composable
 internal fun SectionHeader(

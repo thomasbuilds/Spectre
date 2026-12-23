@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
 import dev.thomasbuilds.spectre.ui.kit.MissingPermissionDialog
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
 import dev.thomasbuilds.spectre.ui.list.ExpandableRow
@@ -158,14 +159,7 @@ private fun SubnetCard(subnet: LocalSubnet?) {
         InfoRow("Gateway", subnet.gateway?.hostAddress ?: "—")
         InfoRow("CIDR", "/${subnet.prefixLength}")
         subnet.interfaceName?.let { InfoRow("Interface", it) }
-        subnet.scanNote()?.let {
-          Text(
-            it,
-            Modifier.padding(top = 4.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-          )
-        }
+        subnet.scanNote()?.let { SmallText(it, Modifier.padding(top = 4.dp)) }
       }
     }
   }
@@ -234,15 +228,14 @@ private fun HostHeader(
         color = MaterialTheme.colorScheme.primary
       )
     }
-    host.hostname?.let {
-      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    host.hostname?.let { SmallText(it) }
     host.upnp?.server?.let {
       Text(
         "UPnP · $it",
         Modifier.padding(top = 4.dp),
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+        fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.bodySmall
       )
     }
   }
@@ -252,31 +245,22 @@ private fun HostHeader(
 private fun HostDetails(host: HostInfo) {
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     if (host.ports.isEmpty() && host.upnp == null) {
-      Text(
-        "None of the ${TcpService.entries.size} scanned ports is open",
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodySmall
-      )
+      SmallText("None of the ${TcpService.entries.size} scanned ports is open")
     }
-    host.upnp?.location?.let {
-      Text(
-        "Device XML: $it",
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-      )
-    }
+    host.upnp?.location?.let { SmallText("Device XML: $it", fontFamily = FontFamily.Monospace) }
     host.ports.forEach { port ->
       Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
           Text("${port.service.port}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-          Text(port.service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          SmallText(port.service.label)
         }
         port.banner?.let {
           Text(
             it,
             Modifier.padding(start = 12.dp, top = 1.dp),
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall
           )
         }
       }
@@ -317,12 +301,7 @@ private fun InfoRow(
     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 3.dp),
     horizontalArrangement = Arrangement.SpaceBetween
   ) {
-    Text(
-      label,
-      Modifier.padding(end = 8.dp),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    SmallText(label, Modifier.padding(end = 8.dp))
     Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
   }
 }

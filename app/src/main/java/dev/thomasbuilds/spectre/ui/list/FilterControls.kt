@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.SectionHeader
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,25 +128,21 @@ internal fun TextFilterSection(
   onFilterChange: (TextFilter) -> Unit,
   placeholder: String,
   hint: String
-) {
-  val colors = MaterialTheme.colorScheme
-  val typography = MaterialTheme.typography
-  FilterSection(title, R.drawable.ic_filter_alt) {
-    SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
-    val state = rememberTextFieldState(filter.text)
-    val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
-    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnChange(it) } }
-    OutlinedTextField(
-      state,
-      Modifier.fillMaxWidth(),
-      labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = true),
-      label = { Text(title) },
-      placeholder = { Text(placeholder) },
-      lineLimits = TextFieldLineLimits.SingleLine,
-      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
-    )
-    Text(hint, Modifier.padding(start = 4.dp, top = 2.dp), style = typography.bodySmall, color = colors.onSurfaceVariant)
-  }
+) = FilterSection(title, R.drawable.ic_filter_alt) {
+  SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
+  val state = rememberTextFieldState(filter.text)
+  val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
+  LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnChange(it) } }
+  OutlinedTextField(
+    state,
+    Modifier.fillMaxWidth(),
+    labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = true),
+    label = { Text(title) },
+    placeholder = { Text(placeholder) },
+    lineLimits = TextFieldLineLimits.SingleLine,
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
+  )
+  SmallText(hint, Modifier.padding(start = 4.dp, top = 2.dp))
 }
 
 @Composable
@@ -158,12 +155,7 @@ internal fun ShowStaleSwitch(
     Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     verticalAlignment = Alignment.CenterVertically
   ) {
-    Text(
-      description,
-      Modifier.weight(1f),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    SmallText(description, Modifier.weight(1f))
     Spacer(Modifier.width(12.dp))
     Switch(checked = checked, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize())
   }

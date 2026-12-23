@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.ui.kit.InfoButton
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 
 private val TOP_CORNERS = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
 private val BOTTOM_CORNERS = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
@@ -65,18 +66,13 @@ internal fun <T : Signal> LazyListScope.signalList(
       }
       HorizontalDivider(Modifier.padding(vertical = 10.dp))
       if (rows.isFiltered) {
-        Text(
-          "Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}",
-          Modifier.padding(bottom = 8.dp),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        SmallText("Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}", Modifier.padding(bottom = 8.dp))
       }
     }
   }
   if (rows.signals.isEmpty()) {
     item(key = "list-empty", contentType = "listEmpty") {
-      Text(
+      SmallText(
         when {
           rows.detected > 0 -> "Nothing matches the current filter"
           ready -> "Nothing detected"
@@ -85,9 +81,7 @@ internal fun <T : Signal> LazyListScope.signalList(
         Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface, BOTTOM_CORNERS)
-          .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+          .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
       )
     }
     return

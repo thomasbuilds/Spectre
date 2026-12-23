@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.theme.LocalStatusColors
 
 private const val DIMMED_ALPHA = 0.5f
@@ -91,12 +92,7 @@ private fun LabeledValue(
   value: String
 ) {
   Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
-    Text(
-      label,
-      Modifier.padding(end = 8.dp),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    SmallText(label, Modifier.padding(end = 8.dp))
     Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
   }
 }
@@ -130,11 +126,9 @@ internal fun SignalRowHeader(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
       Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.bodyMedium)
-        Text(
+        SmallText(
           // A line may break between two values, but not between a value and its unit.
-          subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') },
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
+          subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') }
         )
       }
       content()

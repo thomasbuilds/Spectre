@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +32,7 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.GattReading
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattService
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.core.hasPermission
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
 import dev.thomasbuilds.spectre.ui.list.counted
 
@@ -115,14 +115,6 @@ private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
     if (characteristic.propertiesLine.isNotEmpty()) SmallText(characteristic.propertiesLine, fontFamily = FontFamily.Monospace)
   }
 }
-
-@Composable
-private fun SmallText(
-  text: String,
-  modifier: Modifier = Modifier,
-  color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-  fontFamily: FontFamily? = null
-) = Text(text, modifier, color = color, fontFamily = fontFamily, style = MaterialTheme.typography.bodySmall)
 
 private val GattInspection?.buttonLabel: String
   get() =

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.SectionHeader
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
 
@@ -81,11 +82,7 @@ fun SettingsScreen(
         SettingsRow(Modifier.clickable(onClick = onOpenHelp), verticalPadding = 12.dp) {
           Column(Modifier.weight(1f)) {
             Text("Help & glossary", style = MaterialTheme.typography.bodyLarge)
-            Text(
-              "What the labels, acronyms, and readings mean",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            SmallText("What the labels, acronyms, and readings mean")
           }
           Text(
             "›",
@@ -104,11 +101,9 @@ fun SettingsScreen(
         GitHubRow()
         InfoRow("Version", version)
         InfoRow("Package", context.packageName)
-        Text(
+        SmallText(
           "Spectre is a radio frequency and local network scanner. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
-          Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
+          Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
           TextButton(onClick = viewModel::reset) { Text("Reset to defaults") }
@@ -203,11 +198,9 @@ private fun GitHubRow() {
 
 @Composable
 private fun SponsorTiles() {
-  Text(
+  SmallText(
     "Spectre is free, open-source, and ad-free. If you find it useful, you can support the project and my broader open-source work.",
-    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant
+    Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
   )
   Column(
     Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 10.dp),

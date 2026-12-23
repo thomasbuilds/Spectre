@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 
 private class PermissionGroup(
   val title: String,
@@ -131,6 +132,6 @@ private fun PermissionRow(
 ) {
   Column(Modifier.semantics(mergeDescendants = true) {}.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
-    Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SmallText(description)
   }
 }

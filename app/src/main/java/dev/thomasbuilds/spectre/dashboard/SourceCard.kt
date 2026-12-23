@@ -33,6 +33,7 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.monitor.ScanState
+import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.list.counted
 import kotlin.math.roundToInt
 
@@ -126,9 +127,8 @@ private fun SourceCard(
       val message = summary.status.message
       when {
         message != null -> {
-          Text(
+          SmallText(
             message,
-            style = MaterialTheme.typography.bodySmall,
             color = if (summary.status == SourceStatus.NO_PERMISSION) colors.error else colors.onSurfaceVariant
           )
         }
@@ -142,7 +142,7 @@ private fun SourceCard(
 
         else -> {
           Text(summary.count)
-          Text(summary.reading, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+          SmallText(summary.reading)
         }
       }
     }
