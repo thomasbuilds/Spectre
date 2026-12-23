@@ -32,23 +32,21 @@ internal fun Context.copyToClipboard(
   }
 }
 
-@IgnorableReturnValue
-internal fun Context.startFirstAvailable(vararg intents: Intent): Boolean =
-  intents.any { intent ->
+/** Starts the first of [intents] that the phone has an app for. */
+internal fun Context.startFirstAvailable(vararg intents: Intent) {
+  for (intent in intents) {
     try {
       startActivity(intent)
-      true
+      return
     } catch (_: ActivityNotFoundException) {
-      false
     }
   }
-
-private fun Context.openAppSettings() {
-  startFirstAvailable(
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-  )
 }
+
+internal fun settingsIntent(
+  action: String,
+  data: Uri? = null
+): Intent = Intent(action, data).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /** Asks for permissions. [onBlocked] runs when Android may not ask for them again, which leaves only the app settings. */
 @Composable
@@ -86,7 +84,7 @@ internal fun rememberPermissionRequest(
 @Composable
 internal fun MissingPermissionDialog(
   onDismiss: () -> Unit,
-  hint: String? = null
+  hint: String?
 ) {
   val context = LocalContext.current
   MessageDialog(
@@ -96,7 +94,9 @@ internal fun MissingPermissionDialog(
     confirmLabel = "Open Settings",
     onConfirm = {
       onDismiss()
-      context.openAppSettings()
+      context.startFirstAvailable(
+        settingsIntent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+      )
     },
     dismissLabel = "Cancel"
   )

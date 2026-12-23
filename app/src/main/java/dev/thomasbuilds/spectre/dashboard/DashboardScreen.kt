@@ -50,6 +50,7 @@ import dev.thomasbuilds.spectre.ui.kit.HelpText
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
 import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
+import dev.thomasbuilds.spectre.ui.kit.settingsIntent
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 import dev.thomasbuilds.spectre.wifi.WifiFilterSheet
 import dev.thomasbuilds.spectre.wifi.wifiList

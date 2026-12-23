@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
 import dev.thomasbuilds.spectre.ui.kit.MissingPermissionDialog
+import dev.thomasbuilds.spectre.ui.kit.settingsIntent
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 
 internal enum class EnableDialog { WIFI, LOCATION, PERMISSION }
@@ -77,11 +78,9 @@ internal fun rememberBluetoothRequest(): () -> Unit {
     try {
       launcher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
     } catch (_: ActivityNotFoundException) {
-      context.startFirstAvailable(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+      context.startFirstAvailable(settingsIntent(Settings.ACTION_BLUETOOTH_SETTINGS))
     } catch (_: SecurityException) {
-      context.startFirstAvailable(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+      context.startFirstAvailable(settingsIntent(Settings.ACTION_BLUETOOTH_SETTINGS))
     }
   }
 }
-
-internal fun settingsIntent(action: String): Intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

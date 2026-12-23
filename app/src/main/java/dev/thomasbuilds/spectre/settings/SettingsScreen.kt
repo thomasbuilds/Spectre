@@ -1,5 +1,6 @@
 package dev.thomasbuilds.spectre.settings
 
+import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,23 +31,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.SectionHeader
 import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
+import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 
 private const val GITHUB_REPO_URL = "https://github.com/thomasbuilds/Spectre"
 private const val BTC_ADDRESS = "bc1qphgd8leqsf06qlm6jjxpuw2rtq9f9hdjnhfluh"
@@ -173,17 +173,10 @@ private fun InfoRow(
 
 @Composable
 private fun GitHubRow() {
-  val uriHandler = LocalUriHandler.current
-  SettingsRow(
-    Modifier.clickable {
-      try {
-        uriHandler.openUri(GITHUB_REPO_URL)
-      } catch (_: IllegalArgumentException) {
-      }
-    }
-  ) {
+  val context = LocalContext.current
+  SettingsRow(Modifier.clickable { context.startFirstAvailable(Intent(Intent.ACTION_VIEW, GITHUB_REPO_URL.toUri())) }) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Icon(ImageVector.vectorResource(R.drawable.ic_github), contentDescription = null, modifier = Modifier.size(20.dp))
+      Icon(painterResource(R.drawable.ic_github), contentDescription = null, modifier = Modifier.size(20.dp))
       Spacer(Modifier.width(12.dp))
       Text("GitHub repo", style = MaterialTheme.typography.bodyLarge)
     }
