@@ -1,164 +1,114 @@
 package dev.thomasbuilds.spectre
 
 import android.Manifest
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
+import android.location.LocationManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.repeatOnLifecycle
-import dev.thomasbuilds.spectre.service.RFMonitorService
-import dev.thomasbuilds.spectre.settings.Settings
-import dev.thomasbuilds.spectre.settings.SettingsRepository
-import dev.thomasbuilds.spectre.ui.DashboardScreen
-import dev.thomasbuilds.spectre.ui.HelpScreen
-import dev.thomasbuilds.spectre.ui.PermissionsScreen
-import dev.thomasbuilds.spectre.ui.ReconScreen
-import dev.thomasbuilds.spectre.ui.SettingsScreen
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspector
+import dev.thomasbuilds.spectre.core.hasPermission
+import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
+import dev.thomasbuilds.spectre.dashboard.DashboardScreen
+import dev.thomasbuilds.spectre.dashboard.DashboardViewModel
+import dev.thomasbuilds.spectre.help.HelpScreen
+import dev.thomasbuilds.spectre.onboarding.PermissionsScreen
+import dev.thomasbuilds.spectre.recon.ReconScreen
+import dev.thomasbuilds.spectre.recon.ReconViewModel
+import dev.thomasbuilds.spectre.settings.SettingsScreen
+import dev.thomasbuilds.spectre.settings.SettingsViewModel
 import dev.thomasbuilds.spectre.ui.theme.SpectreTheme
-import dev.thomasbuilds.spectre.viewmodel.SpectreViewModel
 
-enum class Screen { DASHBOARD, SETTINGS, RECON, HELP }
+private enum class Screen(val parent: Screen?) {
+  DASHBOARD(null),
+  SETTINGS(DASHBOARD),
+  HELP(SETTINGS),
+  RECON(DASHBOARD)
+}
 
 class MainActivity : ComponentActivity() {
-  private val viewModel: SpectreViewModel by viewModels()
-  private lateinit var settingsRepository: SettingsRepository
+  private val app: SpectreApp get() = application as SpectreApp
 
-  private val shutdownReceiver =
-    object : BroadcastReceiver() {
-      override fun onReceive(
-        context: Context?,
-        intent: Intent?
-      ) {
-        finishAndRemoveTask()
-      }
+  private val dashboardViewModel: DashboardViewModel by viewModels {
+    viewModelFactory {
+      initializer { DashboardViewModel(app.monitor, app.settingsRepository, GattInspector(app), createSavedStateHandle()) }
     }
+  }
 
-  private val requiredPermissions: Array<String> =
-    buildList {
-      add(Manifest.permission.READ_PHONE_STATE)
-      add(Manifest.permission.ACCESS_FINE_LOCATION)
-      add(Manifest.permission.ACCESS_COARSE_LOCATION)
-      add(Manifest.permission.BLUETOOTH_SCAN)
-      add(Manifest.permission.BLUETOOTH_CONNECT)
-      add(Manifest.permission.BLUETOOTH_ADVERTISE)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        add(Manifest.permission.POST_NOTIFICATIONS)
-      }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-        add(Manifest.permission.ACCESS_LOCAL_NETWORK)
-      }
-    }.toTypedArray()
+  private val settingsViewModel: SettingsViewModel by viewModels {
+    viewModelFactory { initializer { SettingsViewModel(app.settingsRepository) } }
+  }
+
+  private val reconViewModel: ReconViewModel by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    ContextCompat.registerReceiver(
-      this,
-      shutdownReceiver,
-      IntentFilter(RFMonitorService.ACTION_APP_SHUTDOWN),
-      ContextCompat.RECEIVER_NOT_EXPORTED
-    )
-    settingsRepository = SettingsRepository(applicationContext)
-    val versionName =
-      runCatching {
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
-      }.getOrDefault("1.0")
-
     setContent {
-      val settings by settingsRepository.settings
-        .collectAsStateWithLifecycle(initialValue = Settings.DEFAULTS)
-
-      SpectreTheme(mode = settings.themeMode) {
-        var permissionsRequested by remember { mutableStateOf(hasEssentialPermissions()) }
-        var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
-
-        val launcher =
-          rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions()
-          ) {
-            permissionsRequested = true
-          }
-
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(permissionsRequested) {
-          if (!permissionsRequested) return@LaunchedEffect
-          lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            viewModel.locationEnabled.collect { locOn ->
-              if (locOn) viewModel.ensureServiceRunning()
-            }
-          }
-        }
-
-        BackHandler(enabled = permissionsRequested && screen != Screen.DASHBOARD) {
-          screen = Screen.DASHBOARD
-        }
-
-        when {
-          !permissionsRequested -> {
-            PermissionsScreen(
-              onContinue = { launcher.launch(requiredPermissions) }
-            )
-          }
-
-          screen == Screen.SETTINGS -> {
-            SettingsScreen(
-              repository = settingsRepository,
-              appVersion = versionName,
-              onBack = { screen = Screen.DASHBOARD },
-              onOpenHelp = { screen = Screen.HELP }
-            )
-          }
-
-          screen == Screen.RECON -> {
-            ReconScreen(
-              onBack = { screen = Screen.DASHBOARD }
-            )
-          }
-
-          screen == Screen.HELP -> {
-            HelpScreen(
-              onBack = { screen = Screen.SETTINGS }
-            )
-          }
-
-          else -> {
-            DashboardScreen(
-              viewModel = viewModel,
-              settingsRepository = settingsRepository,
-              onOpenSettings = { screen = Screen.SETTINGS },
-              onOpenRecon = { screen = Screen.RECON }
-            )
-          }
-        }
+      SpectreTheme {
+        var onboarded by rememberSaveable { mutableStateOf(hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) }
+        if (onboarded) Screens() else PermissionsScreen(onDone = { onboarded = true })
       }
     }
   }
 
-  override fun onDestroy() {
-    runCatching { unregisterReceiver(shutdownReceiver) }
-    super.onDestroy()
-  }
+  @Composable
+  private fun Screens() {
+    LaunchedEffect(Unit) {
+      repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION).collect { startMonitoring() }
+      }
+    }
 
-  private fun hasEssentialPermissions(): Boolean = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+    var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
+    val states = rememberSaveableStateHolder()
+
+    fun navigateUp() {
+      val parent = screen.parent ?: return
+      if (screen == Screen.RECON) reconViewModel.clear()
+      states.removeState(screen)
+      screen = parent
+    }
+
+    BackHandler(enabled = screen.parent != null, onBack = ::navigateUp)
+    states.SaveableStateProvider(screen) {
+      when (screen) {
+        Screen.DASHBOARD -> {
+          DashboardScreen(
+            dashboardViewModel,
+            onOpenSettings = { screen = Screen.SETTINGS },
+            onOpenRecon = { screen = Screen.RECON }
+          )
+        }
+
+        Screen.SETTINGS -> {
+          SettingsScreen(settingsViewModel, onBack = ::navigateUp, onOpenHelp = { screen = Screen.HELP })
+        }
+
+        Screen.HELP -> {
+          HelpScreen(onBack = ::navigateUp)
+        }
+
+        Screen.RECON -> {
+          ReconScreen(reconViewModel, onBack = ::navigateUp)
+        }
+      }
+    }
+  }
 }

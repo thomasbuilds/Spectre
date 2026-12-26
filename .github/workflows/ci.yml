@@ -44,6 +44,21 @@ jobs:
       - name: Assemble release APK (R8)
         run: ./gradlew :app:assembleRelease
 
+      - name: Record the APK checksum
+        shell: bash
+        run: |
+          sha256sum app/build/outputs/apk/release/spectre-release-unsigned.apk | cut -d' ' -f1 | tee apk.sha256
+
+      - name: Upload the checksum for the release script
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-sha256
+          path: apk.sha256
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+
       - name: Upload Lint reports on failure
         if: failure() && steps.lint.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
