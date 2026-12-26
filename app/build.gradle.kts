@@ -15,7 +15,7 @@ android {
     targetSdk = 37
     versionCode = 103999
     versionName = "0.1.3"
-    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
   }
 
   buildTypes {
