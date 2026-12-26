@@ -6,6 +6,7 @@ import android.content.Context
 internal fun Context.nameTable(asset: String): Map<String, String> {
   // Many lines share a name, so each name is kept only once.
   val names = HashMap<String, String>()
+
   return assets.open(asset).bufferedReader().useLines { lines ->
     lines.associate { line ->
       val name = line.substringAfter('\t')

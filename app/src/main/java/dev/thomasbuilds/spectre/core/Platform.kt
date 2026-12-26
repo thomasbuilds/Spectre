@@ -45,6 +45,7 @@ internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> = cal
       trySend(Unit)
     }
   }
+
   val filter = IntentFilter().apply { actions.forEach(::addAction) }
   ContextCompat.registerReceiver(this@nowAndOnBroadcast, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
   trySend(Unit)

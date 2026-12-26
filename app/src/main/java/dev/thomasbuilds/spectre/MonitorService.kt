@@ -41,9 +41,9 @@ private const val NOTIFICATION_ID = 1
 // Android keeps the user's settings for a channel by its ID, so these can't change.
 private const val FOREGROUND_CHANNEL = "spectre_quiet"
 private const val BACKGROUND_CHANNEL = "spectre_visible"
+
 private const val ACTION_STOP = "dev.thomasbuilds.spectre.action.SHUTDOWN"
 private const val REFRESH_INTERVAL_MS = 5_000L
-
 private val canSwipeAway = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 private data class NotificationContent(val exposure: ExposureReading, val appVisible: Boolean)
@@ -53,6 +53,7 @@ class MonitorService : Service() {
   private var updates: Job? = null
   private var current = NotificationContent(ExposureReading.WarmingUp, appVisible = true)
   private val notifications by lazy { checkNotNull(getSystemService(NotificationManager::class.java)) }
+
   private val openApp by lazy {
     PendingIntent.getActivity(
       this,
@@ -61,6 +62,7 @@ class MonitorService : Service() {
       PendingIntent.FLAG_IMMUTABLE
     )
   }
+
   private val stop by lazy {
     PendingIntent.getService(this, 1, Intent(this, MonitorService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
   }
@@ -89,6 +91,7 @@ class MonitorService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
+
     startForeground(NOTIFICATION_ID, notification(current), foregroundServiceType())
     if (updates == null) {
       updates = scope.launch {
@@ -102,6 +105,7 @@ class MonitorService : Service() {
         }
       }
     }
+
     return START_NOT_STICKY
   }
 
@@ -168,11 +172,13 @@ private fun foregroundServiceType(): Int = if (Build.VERSION.SDK_INT >= Build.VE
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun Flow<ExposureReading>.throttleTotals(): Flow<ExposureReading> {
   var nextTotalMs = 0L
+
   return transformLatest {
     if (it is ExposureReading.Measured) {
       delay(nextTotalMs - SystemClock.uptimeMillis())
       nextTotalMs = SystemClock.uptimeMillis() + REFRESH_INTERVAL_MS
     }
+
     emit(it)
   }
 }

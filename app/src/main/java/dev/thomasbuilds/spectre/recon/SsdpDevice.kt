@@ -23,6 +23,7 @@ private const val SEARCH_SPACING_MS = 200L
 private const val RECEIVE_SLICE_MS = 250
 private const val LISTEN_WINDOW_MS = 4_000L
 private const val MAX_DATAGRAM_BYTES = 2048
+
 private val M_SEARCH = "M-SEARCH * HTTP/1.1\r\nHOST: $MULTICAST_HOST:$SSDP_PORT\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: ssdp:all\r\n\r\n"
   .toByteArray(Charsets.US_ASCII)
 
@@ -32,6 +33,7 @@ internal fun ssdpDevices(): Flow<SsdpDevice> = flow {
   DatagramSocket().use { socket ->
     socket.soTimeout = RECEIVE_SLICE_MS
     val search = DatagramPacket(M_SEARCH, M_SEARCH.size, InetAddress.getByName(MULTICAST_HOST), SSDP_PORT)
+
     // Twice, because UDP can lose packets, and apart, because a short disturbance would take both.
     socket.send(search)
     delay(SEARCH_SPACING_MS)
@@ -39,6 +41,7 @@ internal fun ssdpDevices(): Flow<SsdpDevice> = flow {
     val seen = HashMap<InetAddress, SsdpDevice>()
     val deadline = SystemClock.elapsedRealtime() + LISTEN_WINDOW_MS
     val packet = DatagramPacket(ByteArray(MAX_DATAGRAM_BYTES), MAX_DATAGRAM_BYTES)
+
     while (SystemClock.elapsedRealtime() < deadline) {
       currentCoroutineContext().ensureActive()
       try {
@@ -46,9 +49,11 @@ internal fun ssdpDevices(): Flow<SsdpDevice> = flow {
       } catch (_: SocketTimeoutException) {
         continue
       }
+
       val response = parseSearchResponse(String(packet.data, 0, packet.length, Charsets.UTF_8), packet.address) ?: continue
       val previous = seen[response.address]
       val device = response.copy(location = response.location ?: previous?.location, server = response.server ?: previous?.server)
+
       if (device != previous) {
         seen[device.address] = device
         emit(device)
@@ -67,5 +72,6 @@ private fun parseSearchResponse(raw: String, address: InetAddress): SsdpDevice? 
     .drop(1)
     .filter { ':' in it }
     .associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':') }
+
   return SsdpDevice(address, location = headers["location"]?.printable(), server = headers["server"]?.printable())
 }

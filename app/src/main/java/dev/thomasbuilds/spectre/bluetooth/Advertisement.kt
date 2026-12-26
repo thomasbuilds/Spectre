@@ -28,6 +28,7 @@ internal fun ibeacon(record: ScanRecord): IBeacon? {
   val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return null
   if (data.size < IBEACON_SIZE || data[0].toInt() != IBEACON_TYPE || data[1].toInt() != IBEACON_LENGTH) return null
   val content = ByteBuffer.wrap(data, 2, IBEACON_LENGTH)
+
   return IBeacon(
     uuid = UUID(content.getLong(), content.getLong()),
     major = content.getShort().toInt() and 0xFFFF,
@@ -38,11 +39,14 @@ internal fun ibeacon(record: ScanRecord): IBeacon? {
 
 internal fun appleTypes(record: ScanRecord): List<String> {
   val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptyList()
+
   return buildList {
     var index = 0
+
     while (index + 1 < data.size) {
       val type = data[index]
       add(APPLE_TYPES[type.toInt() and 0xFF] ?: "Continuity ${type.toPrefixedHex()}")
+
       // The one type without a length byte: a 16-byte mask follows it.
       index += if (type.toInt() == BACKGROUND_SERVICES_TYPE) BACKGROUND_SERVICES_SIZE else 2 + (data[index + 1].toInt() and 0xFF)
     }
@@ -60,6 +64,7 @@ internal fun microsoftType(record: ScanRecord): String? =
 
 internal fun googleType(record: ScanRecord): String? {
   val eddystoneFrame = record.getServiceData(EDDYSTONE_UUID)?.firstOrNull()?.let { it.toInt() and 0xFF }
+
   return when {
     eddystoneFrame in FIND_HUB_FRAME_TYPES -> "Find Hub network"
     eddystoneFrame != null -> "Eddystone"
@@ -75,6 +80,7 @@ internal fun advertisementHex(record: ScanRecord, companies: Map<String, String>
       add("Manufacturer 0x$code (${companies[code] ?: "Unknown"}): ${bytes.toSpacedHex()}")
     }
   }
+
   record.serviceData?.forEach { (uuid, bytes) ->
     if (bytes.isNotEmpty()) add("Service ${shortUuid(uuid.uuid)}: ${bytes.toSpacedHex()}")
   }

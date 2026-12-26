@@ -32,6 +32,7 @@ private const val GRANT_POLL_MS = 500L
 
 // Android refuses a sixth Bluetooth scan start within 30 seconds, so retries can't come any faster.
 private const val SESSION_RETRY_MS = 6_000L
+
 private const val TAG = "Source"
 private val LOCATION_PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
@@ -106,6 +107,7 @@ private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmupMs: Long): Flow<S
     delay(warmupMs)
     emit(true)
   }
+
   return onStart { emit(SourceState()) }
     .combine(warmedUp) { state, isWarm -> state.copy(ready = state.ready || isWarm || state.signals.any { !it.isStale }) }
     .runningReduce { previous, latest -> latest.copy(ready = previous.ready || latest.ready) }
@@ -117,6 +119,7 @@ private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmupMs: Long): Flow<S
  */
 private fun <T : Signal> Flow<SourceState<T>>.restarting(source: Source): Flow<SourceState<T>> = flow {
   var failures = 0
+
   emitAll(
     this@restarting
       .onEach { if (it.ready) failures = 0 }

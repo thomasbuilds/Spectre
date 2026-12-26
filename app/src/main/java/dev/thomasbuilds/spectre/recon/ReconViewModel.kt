@@ -45,18 +45,22 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
     SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
     null
   )
+
   val state: StateFlow<ReconState>
     field = MutableStateFlow(ReconState())
+
   val needsVpnConsent: StateFlow<Boolean>
     field = MutableStateFlow(false)
 
   fun scan(throughVpn: Boolean = false) = replaceScan {
     val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
     val pinnedToLan = connectivity.bindProcessToNetwork(target.network)
+
     if (!pinnedToLan && !throughVpn && connectivity.vpnCarries(target.address)) {
       needsVpnConsent.value = true
       return@replaceScan
     }
+
     state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = pinnedToLan)
     try {
       discoverWhileOn(target)
@@ -73,6 +77,7 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
   /** Ends the current scan or question first, off the main thread because a scan has about a thousand connections open. */
   private fun replaceScan(next: suspend () -> Unit) {
     val current = scanJob
+
     scanJob = viewModelScope.launch {
       withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
       needsVpnConsent.value = false
@@ -86,6 +91,7 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
       subnet.first { it?.network != target.network }
       discovery.cancel()
     }
+
     discovery.join()
     networkWatch.cancel()
   }
@@ -93,12 +99,14 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
   private suspend fun discover(target: LocalSubnet) = coroutineScope {
     val services = application.mdnsServices(target.network, MDNS_PASS_MS)
     val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
+
     coroutineScope {
       // One pass of mDNS asks for every service type, so a quick scan waits for it.
       launch { delay(MDNS_PASS_MS) }
       launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
       launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }
     }
+
     mdns.cancel()
   }
 

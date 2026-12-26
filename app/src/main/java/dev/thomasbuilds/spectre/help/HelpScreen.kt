@@ -18,5 +18,6 @@ fun HelpScreen(onBack: () -> Unit) = SubScreen(title = "Help & Glossary", onBack
       color = MaterialTheme.colorScheme.onSurfaceVariant
     )
   }
+
   glossary()
 }

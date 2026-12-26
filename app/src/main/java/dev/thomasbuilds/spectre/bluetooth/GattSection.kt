@@ -42,11 +42,13 @@ internal fun GattSection(signal: BluetoothSignal, inspection: GattInspection?, o
   if (!signal.seenConnectable || !context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return
   val enabled = inspection !is GattInspection.Busy
   val border = if (enabled) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else ButtonDefaults.outlinedButtonBorder(enabled = false)
+
   Column(Modifier.padding(top = 8.dp)) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
       OutlinedButton(onClick = onInspect, enabled = enabled, border = border) {
         Text(inspection.buttonLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
+
       if (inspection is GattInspection.Failed) SmallText(inspection.reason, color = MaterialTheme.colorScheme.error)
       if (inspection is GattInspection.Done) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -62,6 +64,7 @@ internal fun GattSection(signal: BluetoothSignal, inspection: GattInspection?, o
         }
       }
     }
+
     if (inspection is GattInspection.Done) {
       if (inspection.note != null) SmallText(inspection.note, Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.error)
       GattServices(inspection.services)
@@ -94,6 +97,7 @@ private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
   Column(Modifier.semantics(mergeDescendants = true) {}.padding(top = 6.dp, start = 6.dp)) {
     Text(characteristic.name ?: shortUuid(characteristic.uuid), style = MaterialTheme.typography.bodySmall)
     val reading = characteristic.reading
+
     if (reading is GattReading.Value) {
       if (reading.text != null) {
         Text(
@@ -104,10 +108,12 @@ private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
           style = MaterialTheme.typography.bodyMedium
         )
       }
+
       if (reading.hex.isNotEmpty()) SmallText("0x ${reading.hex}", Modifier.padding(start = 8.dp), fontFamily = FontFamily.Monospace)
     } else if (reading != null) {
       SmallText(reading.description, Modifier.padding(start = 8.dp))
     }
+
     if (characteristic.propertiesLine.isNotEmpty()) SmallText(characteristic.propertiesLine, fontFamily = FontFamily.Monospace)
   }
 }
@@ -130,7 +136,6 @@ private val GattReading.description: String
   }
 
 private val GattCharacteristic.propertyLabels: String get() = properties.joinToString(",") { it.label }
-
 private val GattCharacteristic.propertiesLine: String get() = if (name == null) propertyLabels else "${shortUuid(uuid)} · $propertyLabels"
 
 private val GattInspection.Done.summary: String
@@ -149,6 +154,7 @@ private fun GattInspection.Done.export(signal: BluetoothSignal): String = buildS
     signal.advertisementHex.lines().forEach { appendLine("  $it") }
     appendLine()
   }
+
   services.forEach { service ->
     appendLine(listOfNotNull(service.name, service.uuid).joinToString(" / "))
     service.characteristics.forEach { characteristic ->
@@ -156,6 +162,7 @@ private fun GattInspection.Done.export(signal: BluetoothSignal): String = buildS
       if (characteristic.properties.isNotEmpty()) appendLine("    properties: ${characteristic.propertyLabels}")
       characteristic.reading?.let { appendLine("    value: ${it.description}") }
     }
+
     appendLine()
   }
 }.trimEnd()

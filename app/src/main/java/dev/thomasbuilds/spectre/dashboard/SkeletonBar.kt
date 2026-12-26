@@ -25,6 +25,7 @@ internal fun SkeletonBar(width: Dp, height: Dp, cornerRadius: Dp = 4.dp) {
     animationSpec = infiniteRepeatable(tween(durationMillis = 1_000), RepeatMode.Reverse),
     label = "skeleton-alpha"
   )
+
   Box(
     Modifier
       .size(width, height)

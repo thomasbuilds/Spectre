@@ -45,6 +45,7 @@ internal class SubscriptionSnapshot(
 ) {
   val lteStrength: CellSignalStrengthLte? =
     signalStrength?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.firstOrNull { it.rsrp.isMeasuredRsrp() }
+
   val nrStrength: CellSignalStrengthNr? =
     signalStrength?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull { it.ssRsrp.isMeasuredRsrp() }
 }
@@ -54,8 +55,10 @@ internal fun List<CellInfo>.toCellSignals(subscription: SubscriptionSnapshot): L
   val lteBandwidthsKhz = lteBandwidthsKhz()
   val signals = mapNotNull { it.toCellSignal(subscription, lteAnchor, lteBandwidthsKhz) }
   if (lteAnchor == null || subscription.nrStrength == null || signals.any { it.reading.type == CellNetworkType.NR }) return signals
+
   // Many modems list an NSA connection's 5G carrier without its strength, or not at all.
   val carrier = filterIsInstance<CellInfoNr>().singleOrNull { !it.identity.isPlaceholder }
+
   return signals +
     CellSignal(
       key = carrier?.identityKey(subscription.subId, lteAnchor) ?: "${subscription.subId}:NR-NSA",
@@ -91,6 +94,7 @@ private fun CellInfo.toCellSignal(
   val key = identityKey(subscription.subId, lteAnchor) ?: return null
   val role = role()
   val isServing = role == CellRole.SERVING
+
   // Tensor and some Qualcomm modems list a serving cell without its strength, which SignalStrength still has.
   val reading = when (this) {
     is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor)
@@ -99,8 +103,10 @@ private fun CellInfo.toCellSignal(
     is CellInfoGsm -> gsmReading()
     else -> null
   } ?: return null
+
   // Next to an LTE anchor a 5G cell only adds a carrier, even when the modem calls it primary.
   val isSecondary = role == CellRole.SECONDARY_SERVING || (this is CellInfoNr && lteAnchor != null && role != CellRole.NEIGHBOR)
+
   return CellSignal(
     key = key,
     role = if (isSecondary) CellRole.SECONDARY_SERVING else role,
@@ -135,6 +141,7 @@ private fun nrReading(strength: CellSignalStrengthNr, identity: CellIdentityNr?,
   val arfcn = identity?.nrarfcn?.knownChannel()
   val downlinkMhz = arfcn?.let(::nrArfcnToMhz)
   val bands = identity?.bands?.toList().orEmpty()
+
   return CellReading(
     type = CellNetworkType.NR,
     power = nrPower(strength.ssRsrp, ssRsrq, downlinkMhz, bands),
@@ -165,6 +172,7 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?, c
   val arfcn = identity.earfcn.knownChannel()
   val bandwidthKhz = identity.bandwidthKhz
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
+
   return CellReading(
     type = CellNetworkType.LTE,
     power = ltePower(strength.rsrp, rsrq, bandwidthKhz ?: channelBandwidthsKhz[arfcn]),
@@ -195,12 +203,15 @@ private fun CellInfoWcdma.wcdmaReading(): CellReading? {
   if (identity.isPlaceholder) return null
   val dbm = strength.dbm.known() ?: return null
   val ecNo = strength.ecNo.validShare()
+
   // getRscp() and getRssi() are hidden, but only an RSCP has this ASU level.
   val isRscp = strength.asuLevel == dbm + WCDMA_RSCP_ASU_OFFSET_DB
+
   // Some modems pad the list with unmeasured neighbors at -116 dBm and an Ec/No of -24 dB.
   val isPadding = if (isRscp) dbm <= WCDMA_NEIGHBOR_FLOOR_DBM else !dbm.isMeasuredRssi()
   if (!isRegistered && (isPadding || (ecNo != null && ecNo <= WCDMA_EC_NO_FLOOR_DB))) return null
   val arfcn = identity.uarfcn.knownChannel()
+
   return CellReading(
     type = CellNetworkType.WCDMA,
     power = if (isRscp) wcdmaPower(dbm, ecNo) else rssiPower(dbm),
@@ -222,6 +233,7 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
   if (!isRegistered && !rssi.isMeasuredRssi()) return null
   val arfcn = identity.arfcn.known()
   val timingAdvance = strength.timingAdvance.takeIf { isRegistered && it in GSM_TA_RANGE }
+
   return CellReading(
     type = CellNetworkType.GSM,
     power = rssiPower(rssi),

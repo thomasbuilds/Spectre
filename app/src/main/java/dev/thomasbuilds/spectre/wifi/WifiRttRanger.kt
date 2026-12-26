@@ -35,6 +35,7 @@ internal class WifiRttRanger(private val rtt: WifiRttManager) {
       .filter { it.isFtmResponder }
       .sortedBy { attemptedAtMs[it.BSSID] ?: 0L }
       .take(RangingRequest.getMaxPeers())
+
     if (targets.isEmpty()) return false
     val now = SystemClock.elapsedRealtime()
     targets.forEach { attemptedAtMs[it.BSSID] = now }
@@ -55,6 +56,7 @@ internal class WifiRttRanger(private val rtt: WifiRttManager) {
           continuation.resume(emptyList())
         }
       }
+
       try {
         rtt.startRanging(RangingRequest.Builder().addAccessPoints(targets).build(), executor, callback)
       } catch (e: RuntimeException) {

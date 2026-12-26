@@ -21,6 +21,7 @@ internal fun BluetoothFilterSheet(
   FilterSection("Sort by", R.drawable.ic_swap_vert) {
     SingleChoice(BluetoothSort.entries, filters.sort, label = { it.label }, onSelect = { onFiltersChange(filters.copy(sort = it)) })
   }
+
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
     FilterSection("Address type", R.drawable.ic_fingerprint) {
       MultiChoice(
@@ -31,6 +32,7 @@ internal fun BluetoothFilterSheet(
       )
     }
   }
+
   TextFilterSection(
     title = "Manufacturer filter",
     filter = filters.manufacturer,
@@ -38,6 +40,7 @@ internal fun BluetoothFilterSheet(
     placeholder = "apple, google, microsoft",
     hint = "Use commas to filter several manufacturers at once. Matches manufacturer name (e.g. Apple) or company ID (e.g. 0x004C)."
   )
+
   ShowStaleSwitch(
     checked = showStale,
     onCheckedChange = onShowStaleChange,

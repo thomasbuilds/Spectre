@@ -40,6 +40,7 @@ internal fun exposureOf(
   val bluetoothMw = bluetoothPowerMw(bluetooth.signals)
   val states = mapOf(Source.CELLULAR to cellular, Source.WIFI to wifi, Source.BLUETOOTH to bluetooth)
   val blocked = states.filterValues { it.status != SourceStatus.OK }
+
   return Exposure(
     total = when {
       blocked.isNotEmpty() -> ExposureReading.Blocked(blocked.entries.groupBy({ it.value.status }, { it.key }))
@@ -87,6 +88,7 @@ internal val ExposureReading.reason: String?
 private fun SourceStatus.reason(sources: List<Source>): String? {
   val names = ListFormatter.getInstance(Locale.US).format(sources.map { it.title })
   val are = if (sources.size == 1) "is" else "are"
+
   return when (this) {
     SourceStatus.LOCATION_OFF -> "Location is off"
     SourceStatus.NO_PERMISSION -> "No permission for $names"

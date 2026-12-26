@@ -34,6 +34,7 @@ internal fun LazyListScope.glossary() {
       ) {
         terms.forEachIndexed { index, (term, definition) ->
           if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
           // Focusable, so that a keyboard can scroll the list.
           Column(
             Modifier

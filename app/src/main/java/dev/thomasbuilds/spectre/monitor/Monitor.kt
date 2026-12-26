@@ -65,6 +65,7 @@ private fun Context.dataTransport(): Flow<DataTransport?> = callbackFlow {
       trySend(null)
     }
   }
+
   trySend(connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.dataTransport)
   connectivity.registerDefaultNetworkCallback(callback)
   awaitClose { connectivity.unregisterNetworkCallback(callback) }

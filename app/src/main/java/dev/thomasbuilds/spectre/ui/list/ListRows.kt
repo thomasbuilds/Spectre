@@ -15,6 +15,7 @@ internal fun <T : Signal> ListRows<T>.heldInPlace(previous: ListRows<T>?, expand
   if (previous == null || (previous.signals + signals).none { it.key == expandedKey }) return this
   val live = signals.associateBy { it.key }
   val heldKeys = previous.signals.mapTo(LinkedHashSet()) { it.key }
+
   return copy(
     signals = previous.signals.map { live[it.key] ?: it } + signals.filterNot { it.key in heldKeys },
     departed = heldKeys - live.keys

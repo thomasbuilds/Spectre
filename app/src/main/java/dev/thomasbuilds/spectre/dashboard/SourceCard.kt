@@ -91,6 +91,7 @@ internal fun SourceCards(
 @Composable
 private fun SourceCard(source: Source, summary: SourceSummary, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme
+
   Card(
     onClick = onClick,
     modifier = modifier.semantics { selected = isOpen },
@@ -109,8 +110,10 @@ private fun SourceCard(source: Source, summary: SourceSummary, isOpen: Boolean, 
         Spacer(Modifier.width(6.dp))
         Text(source.title, style = MaterialTheme.typography.titleMedium)
       }
+
       Spacer(Modifier.weight(1f))
       val message = summary.status.message
+
       when {
         message != null -> {
           SmallText(

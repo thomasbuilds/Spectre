@@ -50,6 +50,7 @@ private const val QUIET_MS = 30_000L
 
 // After 10 minutes (30 before Android 14), a scan only gets what other apps' scans find.
 private const val RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS = 9 * 60_000L
+
 private const val STALE_AFTER_MS = 30_000L
 private const val MAX_TRACKED_DEVICES = 10_000
 private const val MIN_SAMPLES_FOR_DISTANCE = 3
@@ -66,6 +67,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
 
   fun states(): Flow<SourceState<BluetoothSignal>> = flow {
     val history = History()
+
     emitAll(
       context
         .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
@@ -114,6 +116,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
 
     private fun ScanResult.toDevice(previous: Device?): Device {
       val now = SystemClock.elapsedRealtime()
+
       return Device(
         result = this,
         name = advertisedName ?: if (previous != null) previous.name else device.cachedName(),
@@ -166,6 +169,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     }
 
     start()
+
     // The first tick is skipped, because devices from before a failure would make a scan that keeps failing look ready.
     launch { ticker(PUBLISH_INTERVAL_MS).drop(1).collect { publish() } }
     launch {
@@ -175,15 +179,18 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
         delay(ARRIVAL_PUBLISH_SPACING_MS)
       }
     }
+
     launch {
       ticker(WATCHDOG_MS).collect {
         val now = SystemClock.elapsedRealtime()
         val age = now - startedAtMs
         val isSilent = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
+
         // Android pauses the scan while the screen is off.
         if (power.isInteractive && (isSilent || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS)) start()
       }
     }
+
     awaitClose {
       try {
         scanner.stopScan(callback)
@@ -213,6 +220,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
   private fun Device.buildSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal {
     val record = result.scanRecord
     val addressType = result.device.bleAddressType()
+
     return BluetoothSignal(
       device = result.device,
       name = name,

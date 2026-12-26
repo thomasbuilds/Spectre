@@ -37,6 +37,7 @@ private val TEXT_CHARACTERISTICS =
 internal fun decodeGattValue(uuid: UUID, bytes: ByteArray): String? {
   if (bytes.isEmpty()) return "(empty)"
   val value = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+
   return when (uuid.shortCode) {
     0x2A01 if bytes.size >= 2 -> appearance(value.uint16(0))
     0x2A04 if bytes.size >= 8 -> connectionParameters(value)
@@ -74,6 +75,7 @@ private fun ByteArray.textOrNull(): String? {
   } catch (_: CharacterCodingException) {
     return null
   }
+
   return text.trim { it.isWhitespace() || it == '\u0000' }.takeIf { it.isNotEmpty() && it.none(Char::isISOControl) }
 }
 

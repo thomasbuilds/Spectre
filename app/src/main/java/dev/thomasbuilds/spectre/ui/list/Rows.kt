@@ -57,6 +57,7 @@ internal fun Tag(text: String, tone: TagTone = TagTone.NEUTRAL, onClick: (() -> 
     TagTone.OUTLINED -> Modifier.border(1.dp, colors.primary, shape)
     TagTone.NEUTRAL, TagTone.EMPHASIZED, TagTone.BADGE -> Modifier.background(colors.surfaceVariant, shape)
   }
+
   Text(
     text,
     (if (onClick == null) Modifier else Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick))
@@ -113,6 +114,7 @@ internal fun SignalRowHeader(tag: String, title: String, subtitle: List<String>,
           subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') }
         )
       }
+
       content()
     }
   }
@@ -130,6 +132,7 @@ internal fun ExpandableRow(
   details: @Composable ColumnScope.() -> Unit
 ) {
   val expansion = if (expanded) "Expanded" else "Collapsed"
+
   Column(modifier.fillMaxWidth().alpha(if (dimmed) DIMMED_ALPHA else 1f)) {
     Box(
       Modifier
@@ -139,6 +142,7 @@ internal fun ExpandableRow(
     ) {
       header()
     }
+
     AnimatedVisibility(visible = expanded) {
       Column(Modifier.padding(start = horizontalPadding, end = horizontalPadding, bottom = verticalPadding), content = details)
     }

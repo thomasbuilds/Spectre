@@ -25,6 +25,15 @@ Every feature has its own package, such as `wifi`, `recon`, or `settings`. Code 
 - What counts toward the exposure total is decided only in `monitor/Exposure.kt`. After changing it or a conversion, also check the list's help text, the glossary, and "Android limitations" in the README.
 - To add a radio, create its package, add it to the `Source` enum, and follow the compile errors. The compiler won't remind you of `Monitor`, the glossary, the onboarding permissions, or the manifest.
 
+## Code style
+
+The code follows the [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html) with an indentation of 2 spaces. `./gradlew spotlessApply` formats it that way, and *Reformat Code* in Android Studio does the same. Neither knows which lines belong together, so use blank lines inside classes and functions like this:
+
+- One-line properties and constants stay together, longer ones stand alone. Private and public ones are separate groups.
+- A comment above properties or constants covers everything up to the next blank line.
+- In a function, put a blank line after every statement that spans several lines, before a comment, and around a local function.
+- Variables come first, then a blank line, then the work or the result if that spans several lines.
+
 ## Commit messages
 
 Write the summary line in the imperative, starting with an uppercase letter, and make it ~50 characters.

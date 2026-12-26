@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "Mdns"
 private const val MAX_CONCURRENT_BROWSES = 10
+
 private val SERVICE_TYPES = listOf(
   "_http._tcp",
   "_https._tcp",
@@ -44,6 +45,7 @@ data class MdnsService(val name: String, val type: String)
 /** Browses for every type once per [passMs], over and over. Before Android 13 this can't be limited to [network]. */
 internal fun Context.mdnsServices(network: Network, passMs: Long): Flow<MdnsService> = channelFlow {
   val nsd = checkNotNull(getSystemService(NsdManager::class.java))
+
   // Android 12 and some Android 13 phones filter out mDNS answers unless the app holds this.
   val multicastLock = getSystemService(WifiManager::class.java)?.createMulticastLock(TAG)
   multicastLock?.acquire()
@@ -75,6 +77,7 @@ private fun NsdManager.browse(types: List<String>, network: Network): Flow<MdnsS
       override fun onServiceLost(info: NsdServiceInfo) = Unit
     }
   }
+
   try {
     listeners.forEach { (type, listener) ->
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -83,6 +86,7 @@ private fun NsdManager.browse(types: List<String>, network: Network): Flow<MdnsS
         discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
       }
     }
+
     awaitClose()
   } finally {
     listeners.values.forEach(::stopBrowsing)

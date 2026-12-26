@@ -135,6 +135,7 @@ private val LightColors = lightColorScheme(
 @Composable
 fun SpectreTheme(content: @Composable () -> Unit) {
   val isDark = isSystemInDarkTheme()
+
   CompositionLocalProvider(
     LocalStatusColors provides if (isDark) DarkStatusColors else LightStatusColors,
     // All text is in English, and a right-to-left layout turns "-41 dBm" into "dBm 41-".

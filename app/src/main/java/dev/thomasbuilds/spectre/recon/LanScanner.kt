@@ -29,6 +29,7 @@ import kotlin.coroutines.resumeWithException
 
 // More connections at once can fail with ENOBUFS.
 private const val MAX_OPEN_SOCKETS = 1_024
+
 private const val PROBE_TIMEOUT_MS = 1_500L
 private const val CONNECTION_REFUSED = "Connection refused"
 private const val MIN_SILENT_SHARE = 0.1
@@ -43,6 +44,7 @@ private val PORTLESS_LOOKUPS = REVERSE_LOOKUPS.limitedParallelism(REVERSE_LOOKUP
 
 // The first byte of a TLS server's answer to plain HTTP.
 private const val TLS_ALERT = '\u0015'
+
 private val SSH_BANNER = Regex("(?m)^SSH-\\d[\\d.]*-(\\S+)")
 private val VNC_BANNER = Regex("^RFB (\\d{3}\\.\\d{3})")
 
@@ -58,6 +60,7 @@ enum class TcpService(val port: Int, val label: String, val probe: BannerProbe =
 
   // LPD and JetDirect must not get a probe, because printers print whatever they receive there.
   LPD(515, "LPD"),
+
   AFP(548, "AFP"),
   RTSP(554, "RTSP", BannerProbe.RTSP),
   IPP(631, "IPP", BannerProbe.HTTP),
@@ -96,6 +99,7 @@ private sealed interface Answer {
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
   val addresses = subnet.hostAddresses()
+
   return probes(addresses)
     // The phone answers its own probes, so it only counts with an open port.
     .filterNot { it?.address == subnet.address && it.ports.isEmpty() }
@@ -112,6 +116,7 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> = flow {
   val group = AsynchronousChannelGroup.withFixedThreadPool(1, Executors.defaultThreadFactory())
+
   try {
     emitAll(
       addresses.asFlow().flatMapMerge(MAX_OPEN_SOCKETS / TcpService.entries.size) { address ->
@@ -130,12 +135,14 @@ private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> = flow {
 private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> = flow {
   val refusing = mutableListOf<HostInfo>()
   var silent = 0
+
   collect { host ->
     when {
       host == null -> silent++
       host.ports.isEmpty() -> refusing += host
       else -> emit(host)
     }
+
     if (silent > addressCount * MIN_SILENT_SHARE) {
       refusing.forEach { emit(it) }
       refusing.clear()
@@ -146,6 +153,7 @@ private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> =
 private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): HostInfo? {
   val answers = coroutineScope { TcpService.entries.map { async { answer(address, it) } }.awaitAll() }
   val ports = answers.filterIsInstance<Answer.Open>().map { it.port }
+
   // A few refusals prove nothing: a firewall that rejects with ICMP may only do so once a second, for any address.
   val refuses = answers.count { it == Answer.Refused } >= answers.size / 2
   return if (ports.isNotEmpty() || refuses) HostInfo(address, ports = ports) else null
@@ -176,6 +184,7 @@ private suspend fun AsynchronousSocketChannel.banner(probe: BannerProbe, address
     BannerProbe.HTTP -> "GET / HTTP/1.0\r\nHost: ${address.hostAddress}\r\nUser-Agent: Spectre-Recon\r\nConnection: close\r\n\r\n"
     BannerProbe.RTSP -> "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"
   }
+
   return exchange(request).let { fingerprint(it) ?: firstLine(it) }?.printable()
 }
 
@@ -187,6 +196,7 @@ private suspend fun AsynchronousSocketChannel.exchange(request: String?): String
   val end = if (request == null) "\n" else "\r\n\r\n"
   val buffer = ByteBuffer.allocate(MAX_RESPONSE_BYTES)
   var response = ""
+
   try {
     withTimeoutOrNull(PROBE_TIMEOUT_MS) {
       if (request != null) await<Int> { write(ByteBuffer.wrap(request.toByteArray(Charsets.US_ASCII)), null, it) }
@@ -196,12 +206,14 @@ private suspend fun AsynchronousSocketChannel.exchange(request: String?): String
     }
   } catch (_: IOException) {
   }
+
   return response
 }
 
 private fun fingerprint(response: String): String? {
   val protocol = response.substringBefore('/').lowercase()
   if (protocol == "http" || protocol == "rtsp") return listOfNotNull(protocol, serverHeader(response)).joinToString(" · ")
+
   return SSH_BANNER.find(response)?.let { "ssh · ${it.groupValues[1]}" }
     ?: VNC_BANNER.find(response)?.let { "vnc · ${it.groupValues[1]}" }
 }
@@ -220,6 +232,7 @@ private fun firstLine(response: String): String? = response.lineSequence().first
 private suspend fun reverseLookup(host: HostInfo): String? = withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
   suspendCancellableCoroutine { continuation ->
     val lookups = if (host.ports.isEmpty()) PORTLESS_LOOKUPS else REVERSE_LOOKUPS
+
     lookups.asExecutor().execute {
       if (continuation.isActive) continuation.resume(host.address.canonicalHostName.takeIf { it != host.address.hostAddress })
     }

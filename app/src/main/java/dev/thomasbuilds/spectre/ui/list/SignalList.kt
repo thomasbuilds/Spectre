@@ -54,8 +54,10 @@ internal fun <T : Signal> LazyListScope.signalList(
           Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
           if (onHelp != null) InfoButton(title = title, onClick = onHelp, buttonSize = 20.dp, iconSize = 14.dp)
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
       }
+
       if (subtitle != null) {
         Text(
           subtitle,
@@ -64,12 +66,14 @@ internal fun <T : Signal> LazyListScope.signalList(
           color = MaterialTheme.colorScheme.primary
         )
       }
+
       HorizontalDivider(Modifier.padding(vertical = 10.dp))
       if (rows.isFiltered) {
         SmallText("Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}", Modifier.padding(bottom = 8.dp))
       }
     }
   }
+
   if (rows.signals.isEmpty()) {
     item(key = "list-empty", contentType = "listEmpty") {
       SmallText(
@@ -84,8 +88,10 @@ internal fun <T : Signal> LazyListScope.signalList(
           .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
       )
     }
+
     return
   }
+
   items(rows.signals, key = { it.key }, contentType = { "listRow" }) { row ->
     ExpandableRow(
       expanded = expandedKey == row.key,
@@ -96,6 +102,7 @@ internal fun <T : Signal> LazyListScope.signalList(
       details = { details(row) }
     )
   }
+
   item(key = "list-footer", contentType = "listFooter") {
     Box(Modifier.fillMaxWidth().height(16.dp).background(MaterialTheme.colorScheme.surface, BOTTOM_CORNERS))
   }

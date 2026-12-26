@@ -76,6 +76,7 @@ internal fun ScreenSurface(title: String, content: @Composable () -> Unit) {
   val background = MaterialTheme.colorScheme.background
   val insets = WindowInsets.safeDrawing
   val density = LocalDensity.current
+
   Surface(Modifier.fillMaxSize().semantics { paneTitle = title }, color = background) {
     Box {
       CompositionLocalProvider(LocalBringIntoViewSpec provides remember(insets, density) { ClearOfBars(insets, density) }, content)
@@ -93,6 +94,7 @@ internal fun ScreenSurface(title: String, content: @Composable () -> Unit) {
 internal fun SubScreen(title: String, onBack: () -> Unit, help: String? = null, content: LazyListScope.() -> Unit) {
   var showHelp by rememberSaveable { mutableStateOf(false) }
   val insets = WindowInsets.safeDrawing
+
   ScreenSurface(title) {
     Column {
       Row(
@@ -105,14 +107,17 @@ internal fun SubScreen(title: String, onBack: () -> Unit, help: String? = null, 
         IconButton(onClick = onBack) {
           Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
         }
+
         Text(
           title,
           Modifier.weight(1f).semantics { heading() },
           style = MaterialTheme.typography.titleLarge,
           fontWeight = FontWeight.Medium
         )
+
         if (help != null) InfoButton(title = title, onClick = { showHelp = true })
       }
+
       LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues() +
@@ -121,6 +126,7 @@ internal fun SubScreen(title: String, onBack: () -> Unit, help: String? = null, 
       )
     }
   }
+
   if (showHelp && help != null) MessageDialog(title = title, text = help, onDismiss = { showHelp = false })
 }
 
@@ -140,6 +146,7 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, @Drawab
       Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
       Spacer(Modifier.width(8.dp))
     }
+
     Text(
       title,
       Modifier.semantics { heading() },

@@ -74,11 +74,13 @@ internal fun Context.localSubnets(): Flow<LocalSubnet?> = callbackFlow {
       trySend(null)
     }
   }
+
   val request = NetworkRequest
     .Builder()
     .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
     .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
     .build()
+
   trySend(null)
   connectivity.registerBestMatchingNetworkCallback(request, callback, Handler(Looper.getMainLooper()))
   awaitClose { connectivity.unregisterNetworkCallback(callback) }
@@ -86,6 +88,7 @@ internal fun Context.localSubnets(): Flow<LocalSubnet?> = callbackFlow {
 
 private fun LinkProperties.toLocalSubnet(network: Network): LocalSubnet? {
   val ipv4 = linkAddresses.firstOrNull { it.address is Inet4Address } ?: return null
+
   return LocalSubnet(
     network = network,
     address = ipv4.address as Inet4Address,
@@ -101,6 +104,7 @@ internal fun ConnectivityManager.vpnCarries(address: InetAddress): Boolean {
   if (getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) != true) return false
   val routes = getLinkProperties(network)?.routes.orEmpty().filter { it.matches(address) }
   val route = routes.maxByOrNull { it.destination.prefixLength } ?: return false
+
   // Since Android 13 a VPN can also have routes for what it leaves out.
   return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || route.type == RouteInfo.RTN_UNICAST
 }

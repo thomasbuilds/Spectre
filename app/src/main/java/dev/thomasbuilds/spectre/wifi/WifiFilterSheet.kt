@@ -20,15 +20,19 @@ internal fun WifiFilterSheet(
   FilterSection("Sort by", R.drawable.ic_swap_vert) {
     SingleChoice(WifiSort.entries, filters.sort, label = { it.label }, onSelect = { onFiltersChange(filters.copy(sort = it)) })
   }
+
   FilterSection("Band", R.drawable.ic_wifi) {
     MultiChoice(WifiBand.entries, filters.bands, label = { it.label }, onChange = { onFiltersChange(filters.copy(bands = it)) })
   }
+
   FilterSection("Security", R.drawable.ic_lock) {
     MultiChoice(WifiSecurity.entries, filters.security, label = { it.label }, onChange = { onFiltersChange(filters.copy(security = it)) })
   }
+
   FilterSection("WPS", R.drawable.ic_key) {
     SingleChoice(WpsFilter.entries, filters.wps, label = { it.label }, onSelect = { onFiltersChange(filters.copy(wps = it)) })
   }
+
   TextFilterSection(
     title = "Vendor filter",
     filter = filters.vendor,
@@ -36,6 +40,7 @@ internal fun WifiFilterSheet(
     placeholder = "cisco, netgear, tp-link",
     hint = "Use commas to filter several vendors at once. Matches the access point maker from its BSSID (e.g. Cisco, Ubiquiti)."
   )
+
   ShowStaleSwitch(
     checked = showStale,
     onCheckedChange = onShowStaleChange,

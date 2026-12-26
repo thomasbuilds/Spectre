@@ -91,9 +91,11 @@ private fun <T> Chips(
     selectedContainerColor = scheme.primary,
     selectedLabelColor = scheme.onPrimary
   )
+
   FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     options.forEach { option ->
       val selected = isSelected(option)
+
       FilterChip(
         selected = selected,
         onClick = { onClick(option) },
@@ -122,6 +124,7 @@ internal fun TextFilterSection(title: String, filter: TextFilter, onFilterChange
       lineLimits = TextFieldLineLimits.SingleLine,
       keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
     )
+
     SmallText(hint, Modifier.padding(start = 4.dp, top = 2.dp))
   }
 

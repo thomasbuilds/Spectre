@@ -70,8 +70,10 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
       .entries
       .sortedBy { it.key }
   }
+
   val foundNothing = hosts.isEmpty() && serviceGroups.isEmpty()
   val scanning = state.phase == ReconPhase.SCANNING
+
   SubScreen("Local network scan", onBack, help = HELP) {
     item(key = "subnet", contentType = "subnet") { SubnetCard(subnet) }
     if (!state.pinnedToLan) {
@@ -86,6 +88,7 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
         }
       }
     }
+
     item(key = "controls", contentType = "controls") {
       ScanControls(
         scanning = scanning,
@@ -100,17 +103,21 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
         onStop = viewModel::stop
       )
     }
+
     if (target != null && !foundNothing) {
       item(key = "hosts", contentType = "label") { SectionLabel("Hosts on ${target.range} (${hosts.size})") }
       items(hosts, key = { it.ip }, contentType = { "host" }) { host ->
         HostRow(host, expanded = expandedHost == host.ip, onToggle = { expandedHost = host.ip.takeIf { it != expandedHost } })
       }
+
       item(key = "hosts-end", contentType = "spacer") { Spacer(Modifier.height(16.dp)) }
     }
+
     if (serviceGroups.isNotEmpty()) {
       item(key = "services", contentType = "label") { SectionLabel("mDNS services (${state.services.size})") }
       items(serviceGroups, key = { it.key }, contentType = { "services" }) { (type, services) -> MdnsGroup(type, services) }
     }
+
     if (!scanning && foundNothing) {
       item(key = "empty", contentType = "message") {
         Text(
@@ -122,6 +129,7 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
       }
     }
   }
+
   if (needsVpnConsent) {
     MessageDialog(
       title = "Scan through the VPN?",
@@ -132,6 +140,7 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
       dismissLabel = "Cancel"
     )
   }
+
   if (showPermissionDialog) {
     MissingPermissionDialog(onDismiss = { showPermissionDialog = false }, hint = "There it's part of Nearby devices.")
   }
@@ -172,6 +181,7 @@ private fun ScanControls(scanning: Boolean, canScan: Boolean, onScan: () -> Unit
         Text("Scan local network")
       }
     }
+
     if (scanning) {
       OutlinedButton(onClick = onStop, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Text("Stop")
@@ -210,6 +220,7 @@ private fun HostHeader(host: HostInfo) {
         color = MaterialTheme.colorScheme.primary
       )
     }
+
     host.hostname?.let { SmallText(it) }
     host.upnp?.server?.let {
       Text(
@@ -229,6 +240,7 @@ private fun HostDetails(host: HostInfo) {
     if (host.ports.isEmpty() && host.upnp == null) {
       SmallText("None of the ${TcpService.entries.size} scanned ports is open")
     }
+
     host.upnp?.location?.let { SmallText("Device XML: $it", fontFamily = FontFamily.Monospace) }
     host.ports.forEach { port ->
       Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
@@ -236,6 +248,7 @@ private fun HostDetails(host: HostInfo) {
           Text("${port.service.port}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
           SmallText(port.service.label)
         }
+
         port.banner?.let {
           Text(
             it,

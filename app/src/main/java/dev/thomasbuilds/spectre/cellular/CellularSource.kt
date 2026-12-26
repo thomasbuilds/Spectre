@@ -53,6 +53,7 @@ class CellularSource(private val context: Context) {
   @SuppressLint("MissingPermission")
   private fun subscriptionStatus(telephony: TelephonyManager): SourceStatus = try {
     val active = activeSubscriptions()
+
     when {
       active.isEmpty() -> SourceStatus.NO_SIM
 
@@ -97,10 +98,12 @@ class CellularSource(private val context: Context) {
         publish()
       }
     }
+
     launch {
       sync()
       ticker(REFRESH_INTERVAL_MS).collect { monitors.values.forEach { it.requestRefresh() } }
     }
+
     awaitClose { monitors.values.forEach { it.unregister() } }
   }
 
@@ -121,16 +124,21 @@ class CellularSource(private val context: Context) {
     private val simSlot = info.simSlotIndex + 1
     private val cells = HashMap<String, SeenCell>()
     private var signalStrength: SignalStrength? = null
+
     val signals: List<CellSignal> get() = cells.values.map { it.signal }
+
     var displayInfo: TelephonyDisplayInfo? = null
       private set
+
     var dataEnabled: Boolean? = null
       private set
+
     private val refreshCallback = object : TelephonyManager.CellInfoCallback() {
       override fun onCellInfo(cellInfo: List<CellInfo>) = ingest(cellInfo)
 
       override fun onError(errorCode: Int, detail: Throwable?) {
         Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
+
         // No answer is an answer too: it lets old cells expire.
         ingest(emptyList())
       }
@@ -168,10 +176,12 @@ class CellularSource(private val context: Context) {
     private fun ingest(infos: List<CellInfo>) {
       val now = SystemClock.elapsedRealtime()
       val isActiveDataSubscription = subId == SubscriptionManager.getActiveDataSubscriptionId()
+
       // A new listener first gets the last known list again, which can be old. Some modems leave the timestamp at 0.
       val latest = infos
         .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
         .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
+
       // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
       cells.values.removeAll { now - it.atMs > EXPIRE_AFTER_MS }
       if (latest.any { it.role == CellRole.SERVING }) {
@@ -179,6 +189,7 @@ class CellularSource(private val context: Context) {
         val listed = infos.servingKeys(subId)
         cells.values.removeAll { it.signal.role != CellRole.NEIGHBOR && it.signal.key !in listed }
       }
+
       // Modems leave cells they still receive out of some lists, so the others stay until they expire.
       latest.forEach { cells[it.key] = SeenCell(it, now) }
       onChange()
@@ -193,6 +204,7 @@ private fun SubscriptionManager.changes(): Flow<Unit> = callbackFlow {
       trySend(Unit)
     }
   }
+
   addOnSubscriptionsChangedListener(Runnable::run, listener)
   awaitClose { removeOnSubscriptionsChangedListener(listener) }
 }.flowOn(Dispatchers.Main)
@@ -217,6 +229,7 @@ private fun modemLabel(info: TelephonyDisplayInfo, dataEnabled: Boolean): String
 
     else -> "Unknown"
   }
+
   return if (dataEnabled) network else "$network · data off"
 }
 

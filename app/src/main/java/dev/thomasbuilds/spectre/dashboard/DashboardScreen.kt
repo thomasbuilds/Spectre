@@ -100,9 +100,11 @@ fun DashboardScreen(viewModel: DashboardViewModel, onOpenSettings: () -> Unit, o
       if (state.isLocationOff) {
         item(key = "location", contentType = "location") { LocationButton(onClick = { enableDialog = EnableDialog.LOCATION }) }
       }
+
       listItems()
     }
   }
+
   listOverlay?.let { ListOverlayContent(it, viewModel, onDismiss = { listOverlay = null }) }
   enableDialog?.let { EnableDialogContent(it, onDismiss = { enableDialog = null }) }
 }
@@ -117,9 +119,11 @@ private fun TopBar(onOpenRecon: () -> Unit, onOpenSettings: () -> Unit) {
       style = MaterialTheme.typography.headlineSmall,
       fontWeight = FontWeight.SemiBold
     )
+
     IconButton(onClick = onOpenRecon) {
       Icon(painterResource(R.drawable.ic_lan), contentDescription = "Local network scan")
     }
+
     IconButton(onClick = onOpenSettings) {
       Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
     }
@@ -137,6 +141,7 @@ private fun Overview(state: ScanState, openSource: Source?, onCardClick: (Source
   } else {
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
       ExposureGauge(state.exposure.total, Modifier.weight(1f))
+
       // Two rows of cards are as tall as the gauge.
       SourceCards(state, openSource, onCardClick, minCardHeight = 114.dp, modifier = Modifier.weight(1f))
     }
@@ -163,6 +168,7 @@ private fun itemsOfOpenList(
   val openList by viewModel.openList.collectAsStateWithLifecycle()
   val expandedKey by viewModel.expandedKey.collectAsStateWithLifecycle()
   val inspection by viewModel.inspection.collectAsStateWithLifecycle()
+
   return {
     when (val list = openList) {
       is OpenList.Cellular -> {
@@ -215,6 +221,7 @@ private fun ListOverlayContent(overlay: ListOverlay, viewModel: DashboardViewMod
   val settings by viewModel.settings.collectAsStateWithLifecycle()
   val wifiFilters by viewModel.wifiFilters.collectAsStateWithLifecycle()
   val bluetoothFilters by viewModel.bluetoothFilters.collectAsStateWithLifecycle()
+
   when (overlay) {
     is ListOverlay.Help -> {
       MessageDialog(overlay.help.title, overlay.help.text, onDismiss)

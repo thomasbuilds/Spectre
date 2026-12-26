@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 private const val TAG = "Settings"
-
 private val THEME_MODE = stringPreferencesKey("theme_mode")
 private val SHOW_STALE_WIFI = booleanPreferencesKey("show_stale_wifi")
 private val SHOW_STALE_BLUETOOTH = booleanPreferencesKey("show_stale_bluetooth")

@@ -62,6 +62,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
       .versionName
       .orEmpty()
   }
+
   SubScreen(title = "Settings", onBack = onBack) {
     item(key = "appearance", contentType = "section") {
       SettingsSection("Appearance", R.drawable.ic_brightness_6) {
@@ -72,6 +73,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
         }
       }
     }
+
     item(key = "help", contentType = "section") {
       SettingsSection("Help", R.drawable.ic_help) {
         SettingsRow(Modifier.clickable(onClick = onOpenHelp), verticalPadding = 12.dp) {
@@ -79,6 +81,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
             Text("Help & glossary", style = MaterialTheme.typography.bodyLarge)
             SmallText("What the labels, acronyms, and readings mean")
           }
+
           Text(
             "›",
             Modifier.clearAndSetSemantics {},
@@ -88,9 +91,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
         }
       }
     }
+
     item(key = "sponsor", contentType = "section") {
       SettingsSection("Sponsor", R.drawable.ic_favorite) { SponsorTiles() }
     }
+
     item(key = "about", contentType = "section") {
       SettingsSection("About", R.drawable.ic_info) {
         GitHubRow()
@@ -100,6 +105,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
           "Spectre is a radio frequency and local network scanner. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
           Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
+
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
           TextButton(onClick = viewModel::reset) { Text("Reset to defaults") }
         }
@@ -154,12 +160,14 @@ private fun InfoRow(label: String, value: String) {
 @Composable
 private fun GitHubRow() {
   val context = LocalContext.current
+
   SettingsRow(Modifier.clickable { context.startFirstAvailable(Intent(Intent.ACTION_VIEW, GITHUB_REPO_URL.toUri())) }) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(painterResource(R.drawable.ic_github), contentDescription = null, modifier = Modifier.size(20.dp))
       Spacer(Modifier.width(12.dp))
       Text("GitHub repo", style = MaterialTheme.typography.bodyLarge)
     }
+
     Icon(
       painterResource(R.drawable.ic_open_in_new),
       contentDescription = "Opens in browser",
@@ -175,6 +183,7 @@ private fun SponsorTiles() {
     "Spectre is free, open-source, and ad-free. If you find it useful, you can support the project and my broader open-source work.",
     Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
   )
+
   Column(
     Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 10.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -187,6 +196,7 @@ private fun SponsorTiles() {
 @Composable
 private fun SponsorTile(coin: String, address: String) {
   val context = LocalContext.current
+
   Column(
     Modifier
       .fillMaxWidth()
@@ -199,6 +209,7 @@ private fun SponsorTile(coin: String, address: String) {
       Text(coin, style = MaterialTheme.typography.labelMedium)
       Text("  · tap to copy", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+
     Text(
       address,
       Modifier.padding(top = 4.dp),

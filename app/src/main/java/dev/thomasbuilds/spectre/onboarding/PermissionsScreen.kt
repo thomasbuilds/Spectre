@@ -40,6 +40,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
       listOf(Manifest.permission.READ_PHONE_STATE)
     )
   )
+
   add(
     PermissionGroup(
       "Precise location",
@@ -47,6 +48,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
       listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     )
   )
+
   add(
     PermissionGroup(
       "Nearby devices",
@@ -54,6 +56,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
       listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
     )
   )
+
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
     add(
       PermissionGroup(
@@ -63,6 +66,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
       )
     )
   }
+
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
     add(
       PermissionGroup(
@@ -78,6 +82,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
 @Composable
 fun PermissionsScreen(onDone: () -> Unit) {
   val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
+
   ScreenSurface("Permissions") {
     Column(
       Modifier
@@ -94,11 +99,13 @@ fun PermissionsScreen(onDone: () -> Unit) {
         Icon(painterResource(R.drawable.ic_logo), contentDescription = null)
         Text("Spectre", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
       }
+
       Text(
         "Radio frequency and local network scanner",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
+
       Spacer(Modifier.height(36.dp))
       Text(
         "Permissions",
@@ -106,6 +113,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
+
       Spacer(Modifier.height(12.dp))
       PERMISSION_GROUPS.forEach { PermissionRow(it.title, it.description) }
       Spacer(Modifier.height(36.dp))
@@ -115,6 +123,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
       ) {
         Text("Grant permissions")
       }
+
       Spacer(Modifier.height(24.dp))
     }
   }

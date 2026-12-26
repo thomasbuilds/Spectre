@@ -27,6 +27,7 @@ internal fun EnableDialogContent(dialog: EnableDialog, onDismiss: () -> Unit) = 
 @Composable
 private fun EnableWifiDialog(onDismiss: () -> Unit) {
   val context = LocalContext.current
+
   MessageDialog(
     title = "Enable Wi-Fi?",
     text = "Spectre needs Wi-Fi turned on to scan for access points.\n\nTap Enable to open the Internet panel, where you can turn it on.",
@@ -47,6 +48,7 @@ private fun EnableWifiDialog(onDismiss: () -> Unit) {
 @Composable
 private fun EnableLocationDialog(onDismiss: () -> Unit) {
   val context = LocalContext.current
+
   MessageDialog(
     title = "Enable Location?",
     text = "Android only lets Spectre scan for cellular, Wi-Fi, Bluetooth, and GNSS signals while Location is on.",
@@ -71,6 +73,7 @@ private fun EnablePermissionDialog(onDismiss: () -> Unit) {
 internal fun rememberBluetoothRequest(): () -> Unit {
   val context = LocalContext.current
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
   return {
     try {
       launcher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))

@@ -51,6 +51,7 @@ private fun CellHeader(cell: CellSignal) {
 private fun CellSignal.subtitle(): List<String> {
   val strength = "${reading.power.cellDbm} dBm"
   val frequency = reading.downlinkMhz?.let(::formatMhz)
+
   return when (role) {
     CellRole.SERVING -> listOfNotNull(strength, reading.distance)
 
@@ -78,10 +79,12 @@ private fun CellReading.details(): List<Detail> {
     CellNetworkType.WCDMA -> detailsOf("CID" to cellId, physical, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
     CellNetworkType.GSM -> detailsOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, physical)
   }
+
   val carrier = detailsOf(
     "Bandwidth" to bandwidthKhz?.let { "${(it / 1000.0).toString().removeSuffix(".0")} MHz" },
     "Bands" to bands.joinToString { if (type == CellNetworkType.NR) "n$it" else "B$it" }.ifEmpty { null }
   )
+
   val readings = metrics.map { (metric, value) -> Detail(metric.label, listOfNotNull(value, metric.unit).joinToString(" ")) }
   return detailsOf("MCC" to mcc, "MNC" to mnc) + identity + carrier + readings + detailsOf("TA" to timingAdvance)
 }

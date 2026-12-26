@@ -51,6 +51,7 @@ internal fun rememberPermissionRequest(onBlocked: () -> Unit, onGranted: () -> U
   var rationaleBefore by rememberSaveable { mutableStateOf(emptySet<String>()) }
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
     val denied = results.filterValues { !it }.keys
+
     when {
       results.isNotEmpty() && denied.isEmpty() -> currentOnGranted()
 
@@ -58,9 +59,11 @@ internal fun rememberPermissionRequest(onBlocked: () -> Unit, onGranted: () -> U
       denied.any { it !in rationaleBefore && !activity.shouldShowRequestPermissionRationale(it) } -> currentOnBlocked()
     }
   }
+
   return remember(activity, launcher) {
     { permissions ->
       val missing = permissions.filterNot(activity::hasPermission)
+
       if (missing.isEmpty()) {
         currentOnGranted()
       } else {
@@ -74,6 +77,7 @@ internal fun rememberPermissionRequest(onBlocked: () -> Unit, onGranted: () -> U
 @Composable
 internal fun MissingPermissionDialog(onDismiss: () -> Unit, hint: String?) {
   val context = LocalContext.current
+
   MessageDialog(
     title = "Permission still missing",
     text = listOfNotNull("Android may not ask again, but you can allow it in the app settings.", hint).joinToString(" "),

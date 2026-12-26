@@ -43,14 +43,17 @@ private enum class Screen(val parent: Screen?) {
 
 class MainActivity : ComponentActivity() {
   private val app: SpectreApp get() = application as SpectreApp
+
   private val dashboardViewModel: DashboardViewModel by viewModels {
     viewModelFactory {
       initializer { DashboardViewModel(app.monitor, app.settingsRepository, GattInspector(app), createSavedStateHandle()) }
     }
   }
+
   private val settingsViewModel: SettingsViewModel by viewModels {
     viewModelFactory { initializer { SettingsViewModel(app.settingsRepository) } }
   }
+
   private val reconViewModel: ReconViewModel by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,6 +75,7 @@ class MainActivity : ComponentActivity() {
         nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION).collect { startMonitoring() }
       }
     }
+
     var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
     val states = rememberSaveableStateHolder()
 
@@ -81,6 +85,7 @@ class MainActivity : ComponentActivity() {
       states.removeState(screen)
       screen = parent
     }
+
     BackHandler(enabled = screen.parent != null, onBack = ::navigateUp)
     states.SaveableStateProvider(screen) {
       when (screen) {

@@ -71,27 +71,33 @@ class DashboardViewModel(
   private var inspectionJob: Job? = null
 
   val state: StateFlow<ScanState> = monitor.state
+
   val settings: StateFlow<AppSettings> = repository.settings.stateIn(
     viewModelScope,
     SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
     AppSettings()
   )
+
   val openSource: StateFlow<Source?> = saved.getStateFlow(OPEN_SOURCE, null)
   val expandedKey: StateFlow<String?> = saved.getStateFlow(EXPANDED_KEY, null)
   val wifiFilters: StateFlow<WifiFilters> = saved.getStateFlow(WIFI_FILTERS, WifiFilters())
   val bluetoothFilters: StateFlow<BluetoothFilters> = saved.getStateFlow(BLUETOOTH_FILTERS, BluetoothFilters())
+
   val inspection: StateFlow<DeviceInspection?>
     field = MutableStateFlow(null)
 
   private val cellular = rows(state.signalsOf { it.cellular }, flowOf(Unit)) { signals, _ -> cellularRows(signals) }
+
   private val wifi =
     rows(state.signalsOf { it.wifi }, combine(wifiFilters, settings.map { it.showStaleWifi }, ::Pair)) { signals, (filters, showStale) ->
       wifiRows(signals, filters, showStale)
     }
+
   private val bluetooth = rows(
     state.signalsOf { it.bluetooth },
     combine(bluetoothFilters, settings.map { it.showStaleBluetooth }, ::Pair)
   ) { signals, (filters, showStale) -> bluetoothRows(signals, filters, showStale) }
+
   private val gnss = rows(state.signalsOf { it.gnss }, flowOf(Unit)) { signals, _ -> gnssRows(signals) }
 
   /** A list closes when its source stops working. */
@@ -159,6 +165,7 @@ class DashboardViewModel(
   private fun <T : Signal, F> rows(signals: Flow<List<T>>, filters: Flow<F>, build: (List<T>, F) -> ListRows<T>): Flow<ListRows<T>> {
     // Outside the flow, so that an open row is still in its place when the app comes back from the background.
     var last: Pair<F, ListRows<T>>? = null
+
     return combine(signals, filters, expandedKey) { latest, filter, expanded ->
       val previous = last?.takeIf { (lastFilter, _) -> lastFilter == filter }?.second
       build(latest, filter).heldInPlace(previous, expanded).also { last = filter to it }

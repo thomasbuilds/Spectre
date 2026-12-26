@@ -50,6 +50,7 @@ internal fun ExposureGauge(reading: ExposureReading, modifier: Modifier = Modifi
   val band by remember(statusColors) { derivedStateOf { statusColors.band(animatedDbm.value) } }
   val colors = MaterialTheme.colorScheme
   val color by animateColorAsState(if (dbm != null) band else colors.onSurfaceVariant, tween(ANIMATION_MS), label = "color")
+
   Column(
     modifier.clearAndSetSemantics { contentDescription = listOfNotNull(reading.headline, reading.reason).joinToString(", ") },
     horizontalAlignment = Alignment.CenterHorizontally
@@ -75,15 +76,18 @@ internal fun ExposureGauge(reading: ExposureReading, modifier: Modifier = Modifi
         is ExposureReading.Measured -> {
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$shownDbm", style = MaterialTheme.typography.displayLarge, color = color)
+
             // On a light background this color is too faint for small text.
             Text("dBm", style = MaterialTheme.typography.titleMedium, color = if (isSystemInDarkTheme()) color else Color.Unspecified)
           }
         }
       }
+
       if (reading != ExposureReading.WarmingUp) {
         Text("RF exposure", Modifier.offset(y = 84.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
       }
     }
+
     // Takes up its line even when empty, so that the cards below don't move.
     Text(
       reading.reason.orEmpty(),
@@ -97,6 +101,7 @@ internal fun ExposureGauge(reading: ExposureReading, modifier: Modifier = Modifi
 @Composable
 private fun Arc(color: Color, fraction: () -> Float?) {
   val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+
   Canvas(Modifier.fillMaxSize()) {
     val stroke = Stroke(18.dp.toPx(), cap = StrokeCap.Round)
     val inset = stroke.width / 2
@@ -110,6 +115,7 @@ private fun Arc(color: Color, fraction: () -> Float?) {
       size = Size(size.width - stroke.width, size.height - stroke.width),
       style = stroke
     )
+
     arc(track, SWEEP_DEGREES)
     fraction()?.let { arc(color, SWEEP_DEGREES * it) }
   }

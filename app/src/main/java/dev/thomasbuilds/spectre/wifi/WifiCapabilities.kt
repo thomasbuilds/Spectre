@@ -23,14 +23,17 @@ internal class WifiCapabilities(
 
 internal fun ScanResult.parseCapabilities(): WifiCapabilities {
   val capabilities = capabilities.orEmpty()
+
   // Android 16 renamed CCMP to CCMP-128. RSNO is only a flag: the override it stands for has its own RSN group.
   val groups = capabilities.replace("CCMP-128", "CCMP").split('[', ']').filter { it.isNotEmpty() && it != "RSNO" }
   val groupCiphers = groups.flatMap { it.split(PART_SEPARATOR).last().split('+') }
+
   // Android 12 and 13 leave MFPR and MFPC out for most access points.
   val rsnFlags = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && "[RSN" in capabilities) rsnFlags() else 0
   val mfpRequired = "MFPR" in capabilities || rsnFlags and RSN_MFP_REQUIRED != 0
   val mfpCapable = "MFPC" in capabilities || rsnFlags and RSN_MFP_CAPABLE != 0
   val security = EnumSet.noneOf(WifiSecurity::class.java)
+
   for (group in groups) {
     when {
       group.startsWith("WPA-") -> {
@@ -52,7 +55,9 @@ internal fun ScanResult.parseCapabilities(): WifiCapabilities {
       }
     }
   }
+
   if ("ESS" in groups && (security.isEmpty() || "OWE_TRANSITION" in capabilities)) security += WifiSecurity.OPEN
+
   return WifiCapabilities(
     security = security,
     ciphers = CIPHERS.filter { it in groupCiphers } + listOfNotNull("Unknown".takeIf { "?" in groupCiphers || "None" in groupCiphers }),
@@ -77,6 +82,7 @@ private fun rsnSecurity(group: String, mfpRequired: Boolean, mfpCapable: Boolean
     add(WifiSecurity.EAP)
     if (!suiteB && !wpa3EnterpriseOnly) add(WifiSecurity.WPA2)
   }
+
   if (isEmpty()) add(WifiSecurity.WPA2)
 }
 

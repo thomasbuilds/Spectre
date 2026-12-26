@@ -61,9 +61,11 @@ class GnssSource(private val context: Context) {
         publish()
       }
     }
+
     // The fixes are ignored, but without a request for them the chip may never mark a satellite as used in one.
     val locationListener = LocationListener { }
     val request = LocationRequest.Builder(GPS_INTERVAL_MS).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
+
     try {
       locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
       locationManager.registerGnssStatusCallback(executor, statusCallback)
@@ -94,6 +96,7 @@ class GnssSource(private val context: Context) {
       if (!clock.hasDriftNanosPerSecond()) return
       val driftMps = clock.driftNanosPerSecond * 1e-9 * SPEED_OF_LIGHT_MPS
       val now = SystemClock.elapsedRealtime()
+
       event.measurements
         .filter { it.pseudorangeRateUncertaintyMetersPerSecond < UNKNOWN_RATE_UNCERTAINTY_MPS }
         .forEach {
@@ -112,8 +115,10 @@ class GnssSource(private val context: Context) {
     .groupBy { SatelliteId(constellationOf(getConstellationType(it)), getSvid(it)) }
     .map { (id, indices) ->
       val strongestFirst = indices.sortedByDescending(::getCn0DbHz)
+
       // Exactly (0°, 0°) means the satellite's position is not known yet.
       val locatedIndex = strongestFirst.firstOrNull { getElevationDegrees(it) != 0f || getAzimuthDegrees(it) != 0f }
+
       GnssSignal(
         constellation = id.constellation,
         svid = id.svid,
@@ -129,6 +134,7 @@ class GnssSource(private val context: Context) {
 
   private fun GnssStatus.band(id: SatelliteId, index: Int): GnssBandReading {
     val carrierMhz = if (hasCarrierFrequencyHz(index)) getCarrierFrequencyHz(index) / 1e6 else null
+
     return GnssBandReading(
       name = carrierMhz?.let { bandName(id.constellation, id.svid, it) },
       carrierMhz = carrierMhz?.toFloat(),

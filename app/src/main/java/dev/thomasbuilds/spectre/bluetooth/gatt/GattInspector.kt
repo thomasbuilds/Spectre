@@ -45,6 +45,7 @@ private val RESTRICTED_SERVICES = buildSet {
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
     listOf(0x1843, 0x1844, 0x1845, 0x1846, 0x184E, 0x184F, 0x1850, 0x1854).mapTo(this, ::uuid16) // LE Audio
   }
+
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
     add(UUID.fromString("109b862f-50e3-45cc-8ea1-ac62de4846d1")) // Android head tracker
   }
@@ -81,12 +82,14 @@ class GattInspector(private val context: Context) {
       if (!context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
         return GattInspection.Failed("Nearby devices permission is not granted")
       }
+
       progress(GattInspection.Connecting)
       val link = when (val result = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connect() }) {
         is ConnectResult.Connected -> result.gatt
         is ConnectResult.Failed -> return GattInspection.Failed(result.reason)
         null -> return GattInspection.Failed("Connection timed out")
       }
+
       progress(GattInspection.Discovering)
       val failure = link.discover()
       if (failure != null) return GattInspection.Failed(failure)
@@ -97,6 +100,7 @@ class GattInspector(private val context: Context) {
     @Suppress("DEPRECATION")
     private suspend fun connect(): ConnectResult {
       var attempt = 1
+
       while (true) {
         gatt?.close()
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)
@@ -107,6 +111,7 @@ class GattInspector(private val context: Context) {
         if (outcome.status == BluetoothGatt.GATT_SUCCESS || attempt == CONNECT_ATTEMPTS) {
           return ConnectResult.Failed("Disconnected (status ${outcome.status})")
         }
+
         attempt++
         callback.current = null
         delay(CONNECT_RETRY_DELAY_MS)
@@ -117,6 +122,7 @@ class GattInspector(private val context: Context) {
     @SuppressLint("MissingPermission")
     private suspend fun BluetoothGatt.discover(): String? {
       val started = discoverServices()
+
       return when (val reply = awaitReply(started) { it is GattEvent.Discovered }) {
         is GattEvent.Discovered if reply.status == BluetoothGatt.GATT_SUCCESS -> null
         is GattEvent.Discovered -> "Service discovery failed (status ${reply.status})"
@@ -137,7 +143,9 @@ class GattInspector(private val context: Context) {
         .sortedByDescending { it.uuid in RARELY_PROTECTED_SERVICES }
         .flatMap { it.characteristics }
         .filter { it.isReadable && !it.isRestricted }
+
       val readings = HashMap<BluetoothGattCharacteristic, GattReading>()
+
       for ((index, characteristic) in readable.withIndex()) {
         onProgress(index, readable.size)
         val started = try {
@@ -145,6 +153,7 @@ class GattInspector(private val context: Context) {
         } catch (_: SecurityException) {
           false
         }
+
         // By identity, because a device can have several characteristics with the same UUID.
         val reply = awaitReply(started) { it is GattEvent.Read && it.characteristic === characteristic }
         if (reply is GattEvent.Read) readings[characteristic] = reply.toReading()
@@ -155,8 +164,10 @@ class GattInspector(private val context: Context) {
           null if !started -> "Android refused to read ${shortUuid(characteristic.uuid)}"
           else -> "No answer from the device"
         }
+
         if (problem != null) return done(readings, problem)
       }
+
       return done(readings, null)
     }
 
@@ -171,6 +182,7 @@ class GattInspector(private val context: Context) {
         disconnect()
         close()
       }
+
       events.close()
     }
   }
@@ -218,7 +230,6 @@ private suspend inline fun <reified E : GattEvent> Channel<GattEvent>.next(accep
 }
 
 private val GattEvent.isLinkLoss: Boolean get() = this is GattEvent.Connection && !connected
-
 private val BluetoothGattCharacteristic.isReadable: Boolean get() = properties and BluetoothGattCharacteristic.PROPERTY_READ != 0
 
 private val BluetoothGattCharacteristic.isRestricted: Boolean

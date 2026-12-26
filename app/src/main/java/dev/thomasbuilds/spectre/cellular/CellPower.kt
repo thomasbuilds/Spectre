@@ -6,6 +6,7 @@ import kotlin.math.roundToInt
 // The reference signal's share of a fully loaded cell: one of 12 equal subcarriers on 4G and 5G, usually a tenth on 3G.
 private const val FULL_LOAD_RSRQ_DB = -10.8
 private const val FULL_LOAD_EC_NO_DB = -10.0
+
 private const val RESOURCE_BLOCKS_15_MHZ = 75
 private const val RESOURCE_BLOCKS_90_MHZ = 245
 private const val NR_FDD_BAND_IN_TDD_RANGE = 7
@@ -32,6 +33,7 @@ private fun ofdmPower(rsrp: Int, rsrq: Int?, resourceBlocks: Int): CellPower =
  */
 private fun cellPower(referenceDbm: Double, shareDb: Int?, fullLoadShareDb: Double): CellPower {
   val share = shareDb?.toDouble() ?: fullLoadShareDb
+
   return CellPower(
     cellDbm = (referenceDbm - maxOf(share, fullLoadShareDb)).roundToInt(),
     channelDbm = (referenceDbm - share).roundToInt()

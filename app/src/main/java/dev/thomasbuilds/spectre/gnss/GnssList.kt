@@ -33,6 +33,7 @@ private fun GnssHeader(signal: GnssSignal) {
   } else {
     "SV ${signal.svid}"
   }
+
   SignalRowHeader(signal.constellation.shortLabel, title, listOf("${signal.cn0DbHz.roundToInt()} dB-Hz"))
 }
 
@@ -55,6 +56,7 @@ private fun Float?.formatAngle(): String = this?.roundToIntOrNull()?.let { "${it
 
 private fun Float?.formatRangeRate(): String {
   val metersPerSecond = this?.roundToIntOrNull() ?: return "Not measured"
+
   return when {
     metersPerSecond < 0 -> "${-metersPerSecond} m/s (approaching)"
     metersPerSecond > 0 -> "$metersPerSecond m/s (receding)"
