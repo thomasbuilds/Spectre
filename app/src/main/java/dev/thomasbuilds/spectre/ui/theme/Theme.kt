@@ -6,14 +6,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
 /** Colors that carry a meaning the Material scheme has no role for. */
-@Immutable
 internal class StatusColors(val green: Color, val yellow: Color, val orange: Color, val red: Color, val greenText: Color = green)
 
 private val DarkStatusColors =

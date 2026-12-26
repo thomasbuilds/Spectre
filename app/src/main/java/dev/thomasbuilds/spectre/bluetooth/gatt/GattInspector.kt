@@ -182,8 +182,6 @@ class GattInspector(private val context: Context) {
         disconnect()
         close()
       }
-
-      events.close()
     }
   }
 

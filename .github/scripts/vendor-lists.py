@@ -107,7 +107,7 @@ def unquote(scalar, url):
 def is_legal_form(token):
   if token.startswith("(") and token.endswith(")"):
     token = token[1:-1]
-  return "(" not in token and ")" not in token and re.sub(r"[./]", "", token).lower() in LEGAL_FORMS
+  return re.sub(r"[./]", "", token).lower() in LEGAL_FORMS
 
 
 def ends_with_legal_form(name):
