@@ -54,10 +54,7 @@ private const val VPN_QUESTION =
   "Your VPN takes all traffic to this network's addresses, so the scan may reach the far end of the VPN instead of the devices around you."
 
 @Composable
-fun ReconScreen(
-  viewModel: ReconViewModel,
-  onBack: () -> Unit
-) {
+fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
   val subnet by viewModel.subnet.collectAsStateWithLifecycle()
   val lastScan by viewModel.state.collectAsStateWithLifecycle()
   val state = lastScan.on(subnet)
@@ -67,13 +64,12 @@ fun ReconScreen(
   val requestPermission = rememberPermissionRequest(onBlocked = { showPermissionDialog = true }, onGranted = viewModel::scan)
   var expandedHost by rememberSaveable(target) { mutableStateOf<String?>(null) }
   val hosts = remember(state.hosts) { state.hosts.values.sortedBy { it.address.sortKey } }
-  val serviceGroups =
-    remember(state.services) {
-      state.services
-        .groupBy { it.type }
-        .entries
-        .sortedBy { it.key }
-    }
+  val serviceGroups = remember(state.services) {
+    state.services
+      .groupBy { it.type }
+      .entries
+      .sortedBy { it.key }
+  }
   val foundNothing = hosts.isEmpty() && serviceGroups.isEmpty()
   val scanning = state.phase == ReconPhase.SCANNING
   SubScreen("Local network scan", onBack, help = HELP) {
@@ -165,12 +161,7 @@ private fun SubnetCard(subnet: LocalSubnet?) {
 }
 
 @Composable
-private fun ScanControls(
-  scanning: Boolean,
-  canScan: Boolean,
-  onScan: () -> Unit,
-  onStop: () -> Unit
-) {
+private fun ScanControls(scanning: Boolean, canScan: Boolean, onScan: () -> Unit, onStop: () -> Unit) {
   Row(Modifier.padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Button(onClick = onScan, modifier = Modifier.weight(1f), enabled = !scanning && canScan) {
       if (scanning) {
@@ -190,11 +181,7 @@ private fun ScanControls(
 }
 
 @Composable
-private fun HostRow(
-  host: HostInfo,
-  expanded: Boolean,
-  onToggle: () -> Unit
-) {
+private fun HostRow(host: HostInfo, expanded: Boolean, onToggle: () -> Unit) {
   ReconCard(10.dp, Modifier.padding(vertical = 4.dp)) {
     ExpandableRow(
       expanded = expanded,
@@ -264,10 +251,7 @@ private fun HostDetails(host: HostInfo) {
 }
 
 @Composable
-private fun MdnsGroup(
-  type: String,
-  services: List<MdnsService>
-) {
+private fun MdnsGroup(type: String, services: List<MdnsService>) {
   ReconCard(10.dp, Modifier.padding(vertical = 4.dp)) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
       Text(type, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -288,10 +272,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun InfoRow(
-  label: String,
-  value: String
-) {
+private fun InfoRow(label: String, value: String) {
   Row(
     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 3.dp),
     horizontalArrangement = Arrangement.SpaceBetween
@@ -302,21 +283,16 @@ private fun InfoRow(
 }
 
 @Composable
-private fun ReconCard(
-  cornerRadius: Dp,
-  modifier: Modifier = Modifier,
-  content: @Composable ColumnScope.() -> Unit
-) = Card(
+private fun ReconCard(cornerRadius: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Card(
   modifier.fillMaxWidth(),
   shape = RoundedCornerShape(cornerRadius),
   colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
   content = content
 )
 
-private fun LocalSubnet.scanNote(): String? =
-  when {
-    !isScannable -> "/$prefixLength subnets are not scanned"
-    isScannedInFull -> null
-    gateway == null -> "Scans only $scannedRange, not all of /$prefixLength"
-    else -> "Scans only $scannedRange and the gateway, not all of /$prefixLength"
-  }
+private fun LocalSubnet.scanNote(): String? = when {
+  !isScannable -> "/$prefixLength subnets are not scanned"
+  isScannedInFull -> null
+  gateway == null -> "Scans only $scannedRange, not all of /$prefixLength"
+  else -> "Scans only $scannedRange and the gateway, not all of /$prefixLength"
+}

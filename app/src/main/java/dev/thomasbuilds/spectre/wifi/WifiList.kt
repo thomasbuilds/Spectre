@@ -27,11 +27,7 @@ import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedRange
 import dev.thomasbuilds.spectre.ui.list.signalList
 
-internal fun wifiRows(
-  signals: List<WifiSignal>,
-  filters: WifiFilters,
-  showStale: Boolean
-): ListRows<WifiSignal> {
+internal fun wifiRows(signals: List<WifiSignal>, filters: WifiFilters, showStale: Boolean): ListRows<WifiSignal> {
   val visible = if (showStale) signals else signals.filterNot { it.isStale }
   return ListRows(filters.sorted(visible.filter(filters::accepts).sortedBy { it.bssid }), visible.size, filters.isActive)
 }
@@ -73,35 +69,33 @@ internal fun LazyListScope.wifiList(
 )
 
 @Composable
-private fun WifiHeader(signal: WifiSignal) =
-  SignalRowHeader(
-    tag = signal.band.label,
-    title = signal.displayName,
-    subtitle = listOf("${signal.rssi} dBm", signal.distance)
-  ) {
-    if (signal.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
-  }
+private fun WifiHeader(signal: WifiSignal) = SignalRowHeader(
+  tag = signal.band.label,
+  title = signal.displayName,
+  subtitle = listOf("${signal.rssi} dBm", signal.distance)
+) {
+  if (signal.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
+}
 
 private val WifiSignal.distance: String
   get() = measuredDistanceMeters?.let(::formatDistance) ?: formatEstimatedDistance(estimatedDistanceMeters)
 
-private fun WifiSignal.details(): List<Detail> =
-  detailsOf(
-    "BSSID" to bssid,
-    "Vendor" to vendor,
-    "Signal" to if (isRssiLive) "$rssi dBm (live)" else "$rssi dBm",
-    "Distance" to if (measuredDistanceMeters == null) formatEstimatedRange(estimatedDistanceMeters) else "$distance (measured)",
-    "Frequency" to "$frequencyMhz MHz",
-    "Channel" to channel,
-    "Width" to "$widthMhz MHz",
-    "Center" to if (centerFrequenciesMhz.isEmpty()) null else "${centerFrequenciesMhz.joinToString(" + ")} MHz",
-    "Security" to security.joinToString(" / ") { it.label }.ifEmpty { "—" },
-    "Cipher" to ciphers.joinToString(" / ").ifEmpty { "None" },
-    "WPS" to if (hasWps) "Yes" else "No",
-    "MFP (802.11w)" to managementFrameProtection.label,
-    "FTM responder" to if (isFtmResponder) "Yes" else "No",
-    "Passpoint" to if (isPasspoint) "Yes" else null
-  )
+private fun WifiSignal.details(): List<Detail> = detailsOf(
+  "BSSID" to bssid,
+  "Vendor" to vendor,
+  "Signal" to if (isRssiLive) "$rssi dBm (live)" else "$rssi dBm",
+  "Distance" to if (measuredDistanceMeters == null) formatEstimatedRange(estimatedDistanceMeters) else "$distance (measured)",
+  "Frequency" to "$frequencyMhz MHz",
+  "Channel" to channel,
+  "Width" to "$widthMhz MHz",
+  "Center" to if (centerFrequenciesMhz.isEmpty()) null else "${centerFrequenciesMhz.joinToString(" + ")} MHz",
+  "Security" to security.joinToString(" / ") { it.label }.ifEmpty { "—" },
+  "Cipher" to ciphers.joinToString(" / ").ifEmpty { "None" },
+  "WPS" to if (hasWps) "Yes" else "No",
+  "MFP (802.11w)" to managementFrameProtection.label,
+  "FTM responder" to if (isFtmResponder) "Yes" else "No",
+  "Passpoint" to if (isPasspoint) "Yes" else null
+)
 
 private val THROTTLING_HELP =
   HelpText(

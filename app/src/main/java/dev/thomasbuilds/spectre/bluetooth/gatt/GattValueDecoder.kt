@@ -34,10 +34,7 @@ private val TEXT_CHARACTERISTICS =
     setOf(0x2C31, 0x2C34, 0x2C37) // Voice Assistant
 
 /** What a value means, or null if only its bytes are certain. Text in quotes is a guess. */
-internal fun decodeGattValue(
-  uuid: UUID,
-  bytes: ByteArray
-): String? {
+internal fun decodeGattValue(uuid: UUID, bytes: ByteArray): String? {
   if (bytes.isEmpty()) return "(empty)"
   val value = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
   return when (uuid.shortCode) {
@@ -69,18 +66,14 @@ internal fun ByteArray.toSpacedHex(): String = toHexString(SPACED_HEX)
 
 private fun ByteBuffer.uint16(index: Int): Int = getShort(index).toInt() and 0xFFFF
 
-private fun fixed(
-  unscaled: Number,
-  scale: Int
-): String = BigDecimal.valueOf(unscaled.toLong(), scale).toPlainString()
+private fun fixed(unscaled: Number, scale: Int): String = BigDecimal.valueOf(unscaled.toLong(), scale).toPlainString()
 
 private fun ByteArray.textOrNull(): String? {
-  val text =
-    try {
-      decodeToString(throwOnInvalidSequence = true)
-    } catch (_: CharacterCodingException) {
-      return null
-    }
+  val text = try {
+    decodeToString(throwOnInvalidSequence = true)
+  } catch (_: CharacterCodingException) {
+    return null
+  }
   return text.trim { it.isWhitespace() || it == '\u0000' }.takeIf { it.isNotEmpty() && it.none(Char::isISOControl) }
 }
 
@@ -100,77 +93,74 @@ private fun connectionParameters(value: ByteBuffer): String {
 
 private fun interval(raw: Int): String = if (raw == NO_PREFERENCE) "any" else fixed(raw * 125, 2)
 
-private fun timeZone(quarterHours: Byte): String =
-  if (quarterHours in TIME_ZONES_QUARTER_HOURS) {
-    "UTC${ZoneOffset.ofTotalSeconds(quarterHours * MINUTES_PER_QUARTER_HOUR * 60).id.removePrefix("Z")}"
-  } else {
-    UNKNOWN
-  }
+private fun timeZone(quarterHours: Byte): String = if (quarterHours in TIME_ZONES_QUARTER_HOURS) {
+  "UTC${ZoneOffset.ofTotalSeconds(quarterHours * MINUTES_PER_QUARTER_HOUR * 60).id.removePrefix("Z")}"
+} else {
+  UNKNOWN
+}
 
-private fun daylightSaving(quarterHours: Byte): String =
-  when (quarterHours.toInt()) {
-    0 -> "standard time"
-    2, 4, 8 -> "daylight saving +${quarterHours * MINUTES_PER_QUARTER_HOUR} min"
-    else -> "daylight saving unknown"
-  }
+private fun daylightSaving(quarterHours: Byte): String = when (quarterHours.toInt()) {
+  0 -> "standard time"
+  2, 4, 8 -> "daylight saving +${quarterHours * MINUTES_PER_QUARTER_HOUR} min"
+  else -> "daylight saving unknown"
+}
 
 private val BODY_SENSOR_LOCATIONS = listOf("Other", "Chest", "Wrist", "Finger", "Hand", "Ear lobe", "Foot")
 
-private val APPEARANCE_CATEGORIES =
-  mapOf(
-    0x00 to "Unknown",
-    0x01 to "Phone",
-    0x02 to "Computer",
-    0x03 to "Watch",
-    0x04 to "Clock",
-    0x05 to "Display",
-    0x06 to "Remote control",
-    0x07 to "Eyeglasses",
-    0x08 to "Tag",
-    0x09 to "Keyring",
-    0x0A to "Media player",
-    0x0B to "Barcode scanner",
-    0x0C to "Thermometer",
-    0x0D to "Heart-rate sensor",
-    0x0E to "Blood pressure",
-    0x0F to "HID",
-    0x10 to "Glucose meter",
-    0x11 to "Running / walking sensor",
-    0x12 to "Cycling",
-    0x13 to "Control device",
-    0x14 to "Network device",
-    0x15 to "Sensor",
-    0x16 to "Light fixtures",
-    0x17 to "Fan",
-    0x18 to "HVAC",
-    0x19 to "Air conditioning",
-    0x1A to "Humidifier",
-    0x1B to "Heating",
-    0x1C to "Access control",
-    0x1D to "Motorized device",
-    0x1E to "Power device",
-    0x1F to "Light source",
-    0x20 to "Window covering",
-    0x21 to "Audio sink",
-    0x22 to "Audio source",
-    0x23 to "Motorized vehicle",
-    0x24 to "Domestic appliance",
-    0x25 to "Wearable audio device",
-    0x26 to "Aircraft",
-    0x27 to "AV equipment",
-    0x28 to "Display equipment",
-    0x29 to "Hearing aid",
-    0x2A to "Gaming",
-    0x2B to "Signage",
-    0x31 to "Pulse oximeter",
-    0x32 to "Weight scale",
-    0x33 to "Personal mobility device",
-    0x34 to "Continuous glucose monitor",
-    0x35 to "Insulin pump",
-    0x36 to "Medication delivery",
-    0x37 to "Spirometer",
-    0x51 to "Outdoor sports activity",
-    0x52 to "Industrial measurement device",
-    0x53 to "Industrial tools",
-    0x54 to "Cookware device"
-  )
+private val APPEARANCE_CATEGORIES = mapOf(
+  0x00 to "Unknown",
+  0x01 to "Phone",
+  0x02 to "Computer",
+  0x03 to "Watch",
+  0x04 to "Clock",
+  0x05 to "Display",
+  0x06 to "Remote control",
+  0x07 to "Eyeglasses",
+  0x08 to "Tag",
+  0x09 to "Keyring",
+  0x0A to "Media player",
+  0x0B to "Barcode scanner",
+  0x0C to "Thermometer",
+  0x0D to "Heart-rate sensor",
+  0x0E to "Blood pressure",
+  0x0F to "HID",
+  0x10 to "Glucose meter",
+  0x11 to "Running / walking sensor",
+  0x12 to "Cycling",
+  0x13 to "Control device",
+  0x14 to "Network device",
+  0x15 to "Sensor",
+  0x16 to "Light fixtures",
+  0x17 to "Fan",
+  0x18 to "HVAC",
+  0x19 to "Air conditioning",
+  0x1A to "Humidifier",
+  0x1B to "Heating",
+  0x1C to "Access control",
+  0x1D to "Motorized device",
+  0x1E to "Power device",
+  0x1F to "Light source",
+  0x20 to "Window covering",
+  0x21 to "Audio sink",
+  0x22 to "Audio source",
+  0x23 to "Motorized vehicle",
+  0x24 to "Domestic appliance",
+  0x25 to "Wearable audio device",
+  0x26 to "Aircraft",
+  0x27 to "AV equipment",
+  0x28 to "Display equipment",
+  0x29 to "Hearing aid",
+  0x2A to "Gaming",
+  0x2B to "Signage",
+  0x31 to "Pulse oximeter",
+  0x32 to "Weight scale",
+  0x33 to "Personal mobility device",
+  0x34 to "Continuous glucose monitor",
+  0x35 to "Insulin pump",
+  0x36 to "Medication delivery",
+  0x37 to "Spirometer",
+  0x51 to "Outdoor sports activity",
+  0x52 to "Industrial measurement device",
+  0x53 to "Industrial tools",
+  0x54 to "Cookware device"
+)

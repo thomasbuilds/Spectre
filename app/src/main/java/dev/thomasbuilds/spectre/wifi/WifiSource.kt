@@ -44,38 +44,29 @@ private const val MAX_TRACKED_ACCESS_POINTS = 10_000
 private const val REDACTED_BSSID = "02:00:00:00:00:00"
 private val VALID_RSSI_DBM = -126..-1
 
-class WifiSource(
-  private val context: Context,
-  private val oui: OuiLookup
-) {
+class WifiSource(private val context: Context, private val oui: OuiLookup) {
   private val wifi: WifiManager? = context.getSystemService(WifiManager::class.java)
-  private val rtt: WifiRttManager? =
-    context
-      .getSystemService(WifiRttManager::class.java)
-      ?.takeIf { context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_RTT) }
+  private val rtt: WifiRttManager? = context
+    .getSystemService(WifiRttManager::class.java)
+    ?.takeIf { context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_RTT) }
   private val power = checkNotNull(context.getSystemService(PowerManager::class.java))
 
-  fun states(): Flow<SourceState<WifiSignal>> =
-    flow {
-      val history = History()
-      emitAll(
-        context
-          .statusFlow(Source.WIFI.permissions, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { radioStatus() }
-          .whileOk(Source.WIFI, WARMUP_MS) { session(checkNotNull(wifi), history) }
-      )
-    }
+  fun states(): Flow<SourceState<WifiSignal>> = flow {
+    val history = History()
+    emitAll(
+      context
+        .statusFlow(Source.WIFI.permissions, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { radioStatus() }
+        .whileOk(Source.WIFI, WARMUP_MS) { session(checkNotNull(wifi), history) }
+    )
+  }
 
-  private fun radioStatus(): SourceStatus =
-    when {
-      wifi == null -> SourceStatus.UNSUPPORTED
-      !context.isScanAvailable(wifi) -> SourceStatus.RADIO_OFF
-      else -> SourceStatus.OK
-    }
+  private fun radioStatus(): SourceStatus = when {
+    wifi == null -> SourceStatus.UNSUPPORTED
+    !context.isScanAvailable(wifi) -> SourceStatus.RADIO_OFF
+    else -> SourceStatus.OK
+  }
 
-  private class AccessPoint(
-    val result: ScanResult,
-    val firstSeenMs: Long
-  ) {
+  private class AccessPoint(val result: ScanResult, val firstSeenMs: Long) {
     val capabilities = result.parseCapabilities()
     var isStale = false
   }
@@ -87,10 +78,7 @@ class WifiSource(
     fun markAllStale() = accessPoints.values.forEach { it.isStale = true }
 
     /** Access points age here and not by the clock, because only a finished scan shows which are gone. */
-    fun record(
-      results: List<ScanResult>,
-      freshSinceMs: Long
-    ) {
+    fun record(results: List<ScanResult>, freshSinceMs: Long) {
       results.forEach { result ->
         val firstSeenMs = accessPoints.remove(result.BSSID)?.firstSeenMs ?: result.seenAtMs
         accessPoints[result.BSSID] = AccessPoint(result, firstSeenMs)
@@ -130,74 +118,68 @@ class WifiSource(
   }
 
   @SuppressLint("MissingPermission")
-  private fun session(
-    wifi: WifiManager,
-    history: History
-  ): Flow<SourceState<WifiSignal>> =
-    channelFlow {
-      val executor = callbackExecutor()
-      val ranger = history.ranger
-      var hasScanned = false
-      var lastScanUptimeMs = SystemClock.uptimeMillis()
-      var ranging: Job? = null
+  private fun session(wifi: WifiManager, history: History): Flow<SourceState<WifiSignal>> = channelFlow {
+    val executor = callbackExecutor()
+    val ranger = history.ranger
+    var hasScanned = false
+    var lastScanUptimeMs = SystemClock.uptimeMillis()
+    var ranging: Job? = null
 
-      // What was heard before Wi-Fi or location was off only counts if Android still returns it.
-      history.markAllStale()
+    // What was heard before Wi-Fi or location was off only counts if Android still returns it.
+    history.markAllStale()
 
-      fun publish() {
-        val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
-        val isReady = hasScanned || signals.any { !it.isStale }
-        val longestWaitMs = if (isReady) LONGEST_SCAN_GAP_MS else FIRST_SCAN_TIMEOUT_MS
-        val areScansStuck = SystemClock.uptimeMillis() - lastScanUptimeMs > longestWaitMs
-        // Neither sleep nor Doze counts, because Android doesn't scan then.
-        if (!areScansStuck && power.isDeviceIdleMode) lastScanUptimeMs = SystemClock.uptimeMillis()
-        trySend(
-          if (areScansStuck) {
-            SourceState(status = SourceStatus.FAILED, ready = true)
-          } else {
-            SourceState(ready = isReady, signals = signals, isThrottled = wifi.isScanThrottleEnabled)
-          }
-        )
-      }
-
-      fun ingest() {
-        val freshSinceMs = SystemClock.elapsedRealtime() - MAX_MISSED_SCANS * wifi.scanIntervalMs - PLATFORM_SCAN_TIMEOUT_MS
-        // Android returns its last full scan, however old it is.
-        val results = wifi.scanResults.filter { it.BSSID != null && it.level in VALID_RSSI_DBM }
-        history.record(results, freshSinceMs)
-        if (ranger != null && ranging?.isActive != true) {
-          ranging =
-            launch {
-              if (ranger.range(results, freshSinceMs, executor)) publish()
-            }
+    fun publish() {
+      val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
+      val isReady = hasScanned || signals.any { !it.isStale }
+      val longestWaitMs = if (isReady) LONGEST_SCAN_GAP_MS else FIRST_SCAN_TIMEOUT_MS
+      val areScansStuck = SystemClock.uptimeMillis() - lastScanUptimeMs > longestWaitMs
+      // Neither sleep nor Doze counts, because Android doesn't scan then.
+      if (!areScansStuck && power.isDeviceIdleMode) lastScanUptimeMs = SystemClock.uptimeMillis()
+      trySend(
+        if (areScansStuck) {
+          SourceState(status = SourceStatus.FAILED, ready = true)
+        } else {
+          SourceState(ready = isReady, signals = signals, isThrottled = wifi.isScanThrottleEnabled)
         }
-      }
+      )
+    }
 
-      val callback =
-        object : WifiManager.ScanResultsCallback() {
-          override fun onScanResultsAvailable() {
-            hasScanned = true
-            lastScanUptimeMs = SystemClock.uptimeMillis()
-            ingest()
-            publish()
-          }
+    fun ingest() {
+      val freshSinceMs = SystemClock.elapsedRealtime() - MAX_MISSED_SCANS * wifi.scanIntervalMs - PLATFORM_SCAN_TIMEOUT_MS
+      // Android returns its last full scan, however old it is.
+      val results = wifi.scanResults.filter { it.BSSID != null && it.level in VALID_RSSI_DBM }
+      history.record(results, freshSinceMs)
+      if (ranger != null && ranging?.isActive != true) {
+        ranging = launch {
+          if (ranger.range(results, freshSinceMs, executor)) publish()
         }
-      try {
-        wifi.registerScanResultsCallback(executor, callback)
-        ingest()
-        launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
-        launch {
-          while (true) {
-            @Suppress("DEPRECATION")
-            wifi.startScan()
-            delayRealtime(wifi.scanIntervalMs)
-          }
-        }
-        awaitClose()
-      } finally {
-        wifi.unregisterScanResultsCallback(callback)
       }
     }
+
+    val callback = object : WifiManager.ScanResultsCallback() {
+      override fun onScanResultsAvailable() {
+        hasScanned = true
+        lastScanUptimeMs = SystemClock.uptimeMillis()
+        ingest()
+        publish()
+      }
+    }
+    try {
+      wifi.registerScanResultsCallback(executor, callback)
+      ingest()
+      launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
+      launch {
+        while (true) {
+          @Suppress("DEPRECATION")
+          wifi.startScan()
+          delayRealtime(wifi.scanIntervalMs)
+        }
+      }
+      awaitClose()
+    } finally {
+      wifi.unregisterScanResultsCallback(callback)
+    }
+  }
 }
 
 // The broadcast is sticky, but missing until Wi-Fi first starts after a reboot.
@@ -219,12 +201,11 @@ private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?>
 
   fun Int.live(): Int? = takeIf { withLiveRssi && it in VALID_RSSI_DBM }
 
-  val links =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-      info.associatedMloLinks.mapNotNull { link -> link.apMacAddress?.let { it.toString() to link.rssi.live() } }
-    } else {
-      emptyList()
-    }
+  val links = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+    info.associatedMloLinks.mapNotNull { link -> link.apMacAddress?.let { it.toString() to link.rssi.live() } }
+  } else {
+    emptyList()
+  }
   val connected = links.ifEmpty { listOfNotNull(info.bssid?.takeIf { it != REDACTED_BSSID }?.let { it to info.rssi.live() }) }
   return connected.toMap(TreeMap(String.CASE_INSENSITIVE_ORDER))
 }
@@ -240,20 +221,18 @@ private val ScanResult.networkName: String?
   }
 
 private val ScanResult.widthMhz: Int
-  get() =
-    when (channelWidth) {
-      ScanResult.CHANNEL_WIDTH_40MHZ -> 40
-      ScanResult.CHANNEL_WIDTH_80MHZ -> 80
-      ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160
-      ScanResult.CHANNEL_WIDTH_320MHZ -> 320
-      else -> 20
-    }
+  get() = when (channelWidth) {
+    ScanResult.CHANNEL_WIDTH_40MHZ -> 40
+    ScanResult.CHANNEL_WIDTH_80MHZ -> 80
+    ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160
+    ScanResult.CHANNEL_WIDTH_320MHZ -> 320
+    else -> 20
+  }
 
 // At 160 and 320 MHz centerFreq0 is only the middle of the primary half, whatever the ScanResult documentation says.
 private val ScanResult.centerFrequenciesMhz: List<Int>
-  get() =
-    when (channelWidth) {
-      ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> listOf(centerFreq0, centerFreq1)
-      ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_320MHZ -> listOf(if (centerFreq1 > 0) centerFreq1 else centerFreq0)
-      else -> listOf(centerFreq0)
-    }.filter { it > 0 && it != frequency }
+  get() = when (channelWidth) {
+    ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> listOf(centerFreq0, centerFreq1)
+    ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_320MHZ -> listOf(if (centerFreq1 > 0) centerFreq1 else centerFreq0)
+    else -> listOf(centerFreq0)
+  }.filter { it > 0 && it != frequency }

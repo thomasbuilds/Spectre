@@ -11,10 +11,7 @@ data class ListRows<out T : Signal>(
 )
 
 /** Keeps the [previous] order while a row is open, so that it doesn't move away from the finger. New signals go to the end. */
-internal fun <T : Signal> ListRows<T>.heldInPlace(
-  previous: ListRows<T>?,
-  expandedKey: String?
-): ListRows<T> {
+internal fun <T : Signal> ListRows<T>.heldInPlace(previous: ListRows<T>?, expandedKey: String?): ListRows<T> {
   if (previous == null || (previous.signals + signals).none { it.key == expandedKey }) return this
   val live = signals.associateBy { it.key }
   val heldKeys = previous.signals.mapTo(LinkedHashSet()) { it.key }

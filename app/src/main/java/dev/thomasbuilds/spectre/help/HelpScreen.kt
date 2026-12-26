@@ -9,15 +9,14 @@ import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 
 @Composable
-fun HelpScreen(onBack: () -> Unit) =
-  SubScreen(title = "Help & Glossary", onBack = onBack) {
-    item(key = "intro", contentType = "intro") {
-      Text(
-        "Plain-language definitions for the labels, acronyms, and readings shown across the app.",
-        Modifier.padding(horizontal = 4.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
-    }
-    glossary()
+fun HelpScreen(onBack: () -> Unit) = SubScreen(title = "Help & Glossary", onBack = onBack) {
+  item(key = "intro", contentType = "intro") {
+    Text(
+      "Plain-language definitions for the labels, acronyms, and readings shown across the app.",
+      Modifier.padding(horizontal = 4.dp),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
   }
+  glossary()
+}

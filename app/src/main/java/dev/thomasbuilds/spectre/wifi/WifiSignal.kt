@@ -3,26 +3,21 @@ package dev.thomasbuilds.spectre.wifi
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
 
-enum class WifiBand(
-  val label: String
-) {
+enum class WifiBand(val label: String) {
   GHZ_2_4("2.4 GHz"),
   GHZ_5("5.0 GHz"),
   GHZ_6("6.0 GHz");
 
   companion object {
-    fun of(frequencyMhz: Int): WifiBand =
-      when {
-        frequencyMhz < 3_000 -> GHZ_2_4
-        frequencyMhz < 5_925 -> GHZ_5
-        else -> GHZ_6
-      }
+    fun of(frequencyMhz: Int): WifiBand = when {
+      frequencyMhz < 3_000 -> GHZ_2_4
+      frequencyMhz < 5_925 -> GHZ_5
+      else -> GHZ_6
+    }
   }
 }
 
-enum class WifiSecurity(
-  val label: String
-) {
+enum class WifiSecurity(val label: String) {
   WPA3("WPA3"),
   WPA2("WPA2"),
   WPA("WPA"),
@@ -34,9 +29,7 @@ enum class WifiSecurity(
   OPEN("Open")
 }
 
-enum class ManagementFrameProtection(
-  val label: String
-) {
+enum class ManagementFrameProtection(val label: String) {
   REQUIRED("Required"),
   CAPABLE("Capable"),
   NONE("Not advertised")

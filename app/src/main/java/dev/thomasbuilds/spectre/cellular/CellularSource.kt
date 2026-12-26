@@ -35,17 +35,14 @@ private const val WARMUP_MS = 8_000L
 private const val REFRESH_INTERVAL_MS = 5_000L
 private const val EXPIRE_AFTER_MS = 20_000L
 
-class CellularSource(
-  private val context: Context
-) {
+class CellularSource(private val context: Context) {
   private val telephony: TelephonyManager? = context.getSystemService(TelephonyManager::class.java)
   private val subscriptions: SubscriptionManager? = context.getSystemService(SubscriptionManager::class.java)
   private val hasTelephony = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
-  fun states(): Flow<SourceState<CellSignal>> =
-    context
-      .statusFlow(Source.CELLULAR.permissions, Intent.ACTION_AIRPLANE_MODE_CHANGED) { radioStatus() }
-      .whileOk(Source.CELLULAR, WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
+  fun states(): Flow<SourceState<CellSignal>> = context
+    .statusFlow(Source.CELLULAR.permissions, Intent.ACTION_AIRPLANE_MODE_CHANGED) { radioStatus() }
+    .whileOk(Source.CELLULAR, WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
 
   @SuppressLint("MissingPermission")
   private fun activeSubscriptions(): List<SubscriptionInfo> = subscriptions?.activeSubscriptionInfoList.orEmpty()
@@ -54,63 +51,58 @@ class CellularSource(
     if (telephony == null || subscriptions == null || !hasTelephony) SourceStatus.UNSUPPORTED else subscriptionStatus(telephony)
 
   @SuppressLint("MissingPermission")
-  private fun subscriptionStatus(telephony: TelephonyManager): SourceStatus =
-    try {
-      val active = activeSubscriptions()
-      when {
-        active.isEmpty() -> SourceStatus.NO_SIM
+  private fun subscriptionStatus(telephony: TelephonyManager): SourceStatus = try {
+    val active = activeSubscriptions()
+    when {
+      active.isEmpty() -> SourceStatus.NO_SIM
 
-        active.all {
-          telephony.createForSubscriptionId(it.subscriptionId).serviceState?.state == ServiceState.STATE_POWER_OFF
-        } -> SourceStatus.RADIO_OFF
+      active.all {
+        telephony.createForSubscriptionId(it.subscriptionId).serviceState?.state == ServiceState.STATE_POWER_OFF
+      } -> SourceStatus.RADIO_OFF
 
-        else -> SourceStatus.OK
-      }
-    } catch (_: UnsupportedOperationException) {
-      SourceStatus.UNSUPPORTED
+      else -> SourceStatus.OK
+    }
+  } catch (_: UnsupportedOperationException) {
+    SourceStatus.UNSUPPORTED
+  }
+
+  private fun session(telephony: TelephonyManager, subscriptions: SubscriptionManager): Flow<SourceState<CellSignal>> = channelFlow {
+    val executor = callbackExecutor()
+    val monitors = HashMap<Int, SubscriptionMonitor>()
+
+    fun modemLabel(): String? {
+      val dataSubId = SubscriptionManager.getDefaultDataSubscriptionId()
+      val displayInfo = (monitors[SubscriptionManager.getActiveDataSubscriptionId()] ?: monitors[dataSubId])?.displayInfo ?: return null
+      return modemLabel(displayInfo, dataEnabled = monitors[dataSubId]?.dataEnabled != false)
     }
 
-  private fun session(
-    telephony: TelephonyManager,
-    subscriptions: SubscriptionManager
-  ): Flow<SourceState<CellSignal>> =
-    channelFlow {
-      val executor = callbackExecutor()
-      val monitors = HashMap<Int, SubscriptionMonitor>()
+    fun publish() {
+      val cells = monitors.values.flatMap { it.signals }
+      trySend(SourceState(signals = if (monitors.size > 1) cells else cells.map { it.copy(simSlot = null) }, modemLabel = modemLabel()))
+    }
 
-      fun modemLabel(): String? {
-        val dataSubId = SubscriptionManager.getDefaultDataSubscriptionId()
-        val displayInfo = (monitors[SubscriptionManager.getActiveDataSubscriptionId()] ?: monitors[dataSubId])?.displayInfo ?: return null
-        return modemLabel(displayInfo, dataEnabled = monitors[dataSubId]?.dataEnabled != false)
+    fun sync() {
+      val active = activeSubscriptions().associateBy { it.subscriptionId }
+      (monitors.keys - active.keys).forEach { monitors.remove(it)?.unregister() }
+      (active - monitors.keys).forEach { (subId, info) ->
+        val monitor = SubscriptionMonitor(info, telephony.createForSubscriptionId(subId), executor, onChange = ::publish)
+        monitors[subId] = monitor
+        monitor.register()
       }
+    }
 
-      fun publish() {
-        val cells = monitors.values.flatMap { it.signals }
-        trySend(SourceState(signals = if (monitors.size > 1) cells else cells.map { it.copy(simSlot = null) }, modemLabel = modemLabel()))
-      }
-
-      fun sync() {
-        val active = activeSubscriptions().associateBy { it.subscriptionId }
-        (monitors.keys - active.keys).forEach { monitors.remove(it)?.unregister() }
-        (active - monitors.keys).forEach { (subId, info) ->
-          val monitor = SubscriptionMonitor(info, telephony.createForSubscriptionId(subId), executor, onChange = ::publish)
-          monitors[subId] = monitor
-          monitor.register()
-        }
-      }
-
-      launch {
-        subscriptions.changes().collect {
-          sync()
-          publish()
-        }
-      }
-      launch {
+    launch {
+      subscriptions.changes().collect {
         sync()
-        ticker(REFRESH_INTERVAL_MS).collect { monitors.values.forEach { it.requestRefresh() } }
+        publish()
       }
-      awaitClose { monitors.values.forEach { it.unregister() } }
     }
+    launch {
+      sync()
+      ticker(REFRESH_INTERVAL_MS).collect { monitors.values.forEach { it.requestRefresh() } }
+    }
+    awaitClose { monitors.values.forEach { it.unregister() } }
+  }
 
   @SuppressLint("MissingPermission")
   private class SubscriptionMonitor(
@@ -123,10 +115,7 @@ class CellularSource(
     TelephonyCallback.SignalStrengthsListener,
     TelephonyCallback.DisplayInfoListener,
     TelephonyCallback.UserMobileDataStateListener {
-    private class SeenCell(
-      val signal: CellSignal,
-      val atMs: Long
-    )
+    private class SeenCell(val signal: CellSignal, val atMs: Long)
 
     private val subId = info.subscriptionId
     private val simSlot = info.simSlotIndex + 1
@@ -137,19 +126,15 @@ class CellularSource(
       private set
     var dataEnabled: Boolean? = null
       private set
-    private val refreshCallback =
-      object : TelephonyManager.CellInfoCallback() {
-        override fun onCellInfo(cellInfo: List<CellInfo>) = ingest(cellInfo)
+    private val refreshCallback = object : TelephonyManager.CellInfoCallback() {
+      override fun onCellInfo(cellInfo: List<CellInfo>) = ingest(cellInfo)
 
-        override fun onError(
-          errorCode: Int,
-          detail: Throwable?
-        ) {
-          Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
-          // No answer is an answer too: it lets old cells expire.
-          ingest(emptyList())
-        }
+      override fun onError(errorCode: Int, detail: Throwable?) {
+        Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
+        // No answer is an answer too: it lets old cells expire.
+        ingest(emptyList())
       }
+    }
 
     fun register() = telephony.registerTelephonyCallback(executor, this)
 
@@ -184,10 +169,9 @@ class CellularSource(
       val now = SystemClock.elapsedRealtime()
       val isActiveDataSubscription = subId == SubscriptionManager.getActiveDataSubscriptionId()
       // A new listener first gets the last known list again, which can be old. Some modems leave the timestamp at 0.
-      val latest =
-        infos
-          .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
-          .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
+      val latest = infos
+        .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
+        .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
       // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
       cells.values.removeAll { now - it.atMs > EXPIRE_AFTER_MS }
       if (latest.any { it.role == CellRole.SERVING }) {
@@ -203,53 +187,46 @@ class CellularSource(
 }
 
 // Before Android 15 this listener can only be created on a thread with a Looper, so it runs on the main thread.
-private fun SubscriptionManager.changes(): Flow<Unit> =
-  callbackFlow {
-    val listener =
-      object : SubscriptionManager.OnSubscriptionsChangedListener() {
-        override fun onSubscriptionsChanged() {
-          trySend(Unit)
-        }
-      }
-    addOnSubscriptionsChangedListener(Runnable::run, listener)
-    awaitClose { removeOnSubscriptionsChangedListener(listener) }
-  }.flowOn(Dispatchers.Main)
-
-private fun modemLabel(
-  info: TelephonyDisplayInfo,
-  dataEnabled: Boolean
-): String {
-  val network =
-    when (info.networkType) {
-      TelephonyManager.NETWORK_TYPE_NR -> nrLabel(info.overrideNetworkType)
-
-      TelephonyManager.NETWORK_TYPE_LTE -> lteLabel(info.overrideNetworkType)
-
-      TelephonyManager.NETWORK_TYPE_UMTS,
-      TelephonyManager.NETWORK_TYPE_HSDPA,
-      TelephonyManager.NETWORK_TYPE_HSUPA,
-      TelephonyManager.NETWORK_TYPE_HSPA,
-      TelephonyManager.NETWORK_TYPE_HSPAP -> "3G UMTS"
-
-      TelephonyManager.NETWORK_TYPE_EDGE,
-      TelephonyManager.NETWORK_TYPE_GPRS,
-      TelephonyManager.NETWORK_TYPE_GSM -> "2G GSM"
-
-      TelephonyManager.NETWORK_TYPE_UNKNOWN -> return "Not connected"
-
-      else -> "Unknown"
+private fun SubscriptionManager.changes(): Flow<Unit> = callbackFlow {
+  val listener = object : SubscriptionManager.OnSubscriptionsChangedListener() {
+    override fun onSubscriptionsChanged() {
+      trySend(Unit)
     }
+  }
+  addOnSubscriptionsChangedListener(Runnable::run, listener)
+  awaitClose { removeOnSubscriptionsChangedListener(listener) }
+}.flowOn(Dispatchers.Main)
+
+private fun modemLabel(info: TelephonyDisplayInfo, dataEnabled: Boolean): String {
+  val network = when (info.networkType) {
+    TelephonyManager.NETWORK_TYPE_NR -> nrLabel(info.overrideNetworkType)
+
+    TelephonyManager.NETWORK_TYPE_LTE -> lteLabel(info.overrideNetworkType)
+
+    TelephonyManager.NETWORK_TYPE_UMTS,
+    TelephonyManager.NETWORK_TYPE_HSDPA,
+    TelephonyManager.NETWORK_TYPE_HSUPA,
+    TelephonyManager.NETWORK_TYPE_HSPA,
+    TelephonyManager.NETWORK_TYPE_HSPAP -> "3G UMTS"
+
+    TelephonyManager.NETWORK_TYPE_EDGE,
+    TelephonyManager.NETWORK_TYPE_GPRS,
+    TelephonyManager.NETWORK_TYPE_GSM -> "2G GSM"
+
+    TelephonyManager.NETWORK_TYPE_UNKNOWN -> return "Not connected"
+
+    else -> "Unknown"
+  }
   return if (dataEnabled) network else "$network · data off"
 }
 
 private fun nrLabel(overrideNetworkType: Int): String =
   if (overrideNetworkType == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED) "5G+ SA" else "5G SA"
 
-private fun lteLabel(overrideNetworkType: Int): String =
-  when (overrideNetworkType) {
-    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED -> "5G+ NSA (4G anchor)"
-    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA -> "5G NSA (4G anchor)"
-    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_LTE_ADVANCED_PRO -> "4G LTE-A Pro"
-    TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_LTE_CA -> "4G LTE-CA"
-    else -> "4G LTE"
-  }
+private fun lteLabel(overrideNetworkType: Int): String = when (overrideNetworkType) {
+  TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED -> "5G+ NSA (4G anchor)"
+  TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA -> "5G NSA (4G anchor)"
+  TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_LTE_ADVANCED_PRO -> "4G LTE-A Pro"
+  TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_LTE_CA -> "4G LTE-CA"
+  else -> "4G LTE"
+}

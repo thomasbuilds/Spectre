@@ -58,31 +58,26 @@ private val PLAUSIBLE_RSSI_DBM = -127..-1
 // Scanning works without BLUETOOTH_CONNECT. Only cached names, paired devices, and GATT need it.
 private val SCAN_PERMISSIONS = Source.BLUETOOTH.permissions - Manifest.permission.BLUETOOTH_CONNECT
 
-class BluetoothSource(
-  private val context: Context,
-  private val oui: OuiLookup
-) {
+class BluetoothSource(private val context: Context, private val oui: OuiLookup) {
   private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
   private val power = checkNotNull(context.getSystemService(PowerManager::class.java))
   private val companies by lazy { context.nameTable("cid.txt") }
   private val hasConnectPermission: Boolean get() = context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
 
-  fun states(): Flow<SourceState<BluetoothSignal>> =
-    flow {
-      val history = History()
-      emitAll(
-        context
-          .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
-          .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history, okSinceMs = SystemClock.elapsedRealtime()) }
-      )
-    }
+  fun states(): Flow<SourceState<BluetoothSignal>> = flow {
+    val history = History()
+    emitAll(
+      context
+        .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
+        .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history, okSinceMs = SystemClock.elapsedRealtime()) }
+    )
+  }
 
-  private fun radioStatus(): SourceStatus =
-    when {
-      adapter == null -> SourceStatus.UNSUPPORTED
-      !adapter.isEnabled -> SourceStatus.RADIO_OFF
-      else -> SourceStatus.OK
-    }
+  private fun radioStatus(): SourceStatus = when {
+    adapter == null -> SourceStatus.UNSUPPORTED
+    !adapter.isEnabled -> SourceStatus.RADIO_OFF
+    else -> SourceStatus.OK
+  }
 
   private class Device(
     val result: ScanResult,
@@ -102,10 +97,7 @@ class BluetoothSource(
     private val devices = LinkedHashMap<String, Device>()
 
     /** Returns whether the device is new or was stale. */
-    fun record(
-      result: ScanResult,
-      freshSinceMs: Long
-    ): Boolean {
+    fun record(result: ScanResult, freshSinceMs: Long): Boolean {
       if (result.rssi !in PLAUSIBLE_RSSI_DBM) return false
       val address = result.device.address
       val previous = devices.remove(address)
@@ -114,16 +106,10 @@ class BluetoothSource(
       return previous == null || previous.lastSeenMs < freshSinceMs
     }
 
-    fun signals(
-      bonded: Set<String>,
-      freshSinceMs: Long
-    ): List<BluetoothSignal> =
+    fun signals(bonded: Set<String>, freshSinceMs: Long): List<BluetoothSignal> =
       devices.map { (address, device) -> device.currentSignal(isBonded = address in bonded, isStale = device.lastSeenMs < freshSinceMs) }
 
-    private fun Device.currentSignal(
-      isBonded: Boolean,
-      isStale: Boolean
-    ): BluetoothSignal =
+    private fun Device.currentSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal =
       built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: buildSignal(isBonded, isStale).also { built = it }
 
     private fun ScanResult.toDevice(previous: Device?): Device {
@@ -143,89 +129,79 @@ class BluetoothSource(
   }
 
   @SuppressLint("MissingPermission")
-  private fun session(
-    adapter: BluetoothAdapter,
-    history: History,
-    okSinceMs: Long
-  ): Flow<SourceState<BluetoothSignal>> =
-    channelFlow {
-      val scanner = checkNotNull(adapter.bluetoothLeScanner)
-      val settings = scanSettings(adapter)
-      val executor = callbackExecutor()
-      val arrivals = Channel<Unit>(Channel.CONFLATED)
-      var startedAtMs = 0L
-      var lastResultAtMs: Long? = null
+  private fun session(adapter: BluetoothAdapter, history: History, okSinceMs: Long): Flow<SourceState<BluetoothSignal>> = channelFlow {
+    val scanner = checkNotNull(adapter.bluetoothLeScanner)
+    val settings = scanSettings(adapter)
+    val executor = callbackExecutor()
+    val arrivals = Channel<Unit>(Channel.CONFLATED)
+    var startedAtMs = 0L
+    var lastResultAtMs: Long? = null
 
-      // Devices have to be heard again after Bluetooth or location was off, but not after a failed scan.
-      fun freshSinceMs(): Long = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, okSinceMs)
+    // Devices have to be heard again after Bluetooth or location was off, but not after a failed scan.
+    fun freshSinceMs(): Long = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, okSinceMs)
 
-      val callback =
-        object : ScanCallback() {
-          override fun onScanResult(
-            callbackType: Int,
-            result: ScanResult
-          ) {
-            executor.execute {
-              val isFirstResult = lastResultAtMs == null
-              lastResultAtMs = SystemClock.elapsedRealtime()
-              if (history.record(result, freshSinceMs()) || isFirstResult) arrivals.trySend(Unit)
-            }
-          }
-
-          override fun onScanFailed(errorCode: Int) {
-            close(IOException("Scan failed with error $errorCode"))
-          }
-        }
-
-      fun start() {
-        scanner.stopScan(callback)
-        scanner.startScan(null, settings, callback)
-        startedAtMs = SystemClock.elapsedRealtime()
-        lastResultAtMs = null
-      }
-
-      fun publish() {
-        trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSinceMs())))
-      }
-
-      start()
-      // The first tick is skipped, because devices from before a failure would make a scan that keeps failing look ready.
-      launch { ticker(PUBLISH_INTERVAL_MS).drop(1).collect { publish() } }
-      launch {
-        while (true) {
-          arrivals.receive()
-          publish()
-          delay(ARRIVAL_PUBLISH_SPACING_MS)
+    val callback = object : ScanCallback() {
+      override fun onScanResult(callbackType: Int, result: ScanResult) {
+        executor.execute {
+          val isFirstResult = lastResultAtMs == null
+          lastResultAtMs = SystemClock.elapsedRealtime()
+          if (history.record(result, freshSinceMs()) || isFirstResult) arrivals.trySend(Unit)
         }
       }
-      launch {
-        ticker(WATCHDOG_MS).collect {
-          val now = SystemClock.elapsedRealtime()
-          val age = now - startedAtMs
-          val isSilent = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
-          // Android pauses the scan while the screen is off.
-          if (power.isInteractive && (isSilent || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS)) start()
-        }
-      }
-      awaitClose {
-        try {
-          scanner.stopScan(callback)
-        } catch (_: IllegalStateException) {
-          // Android 12 to 16 throw once Bluetooth is off, which has ended the scan anyway.
-        }
+
+      override fun onScanFailed(errorCode: Int) {
+        close(IOException("Scan failed with error $errorCode"))
       }
     }
 
-  private fun scanSettings(adapter: BluetoothAdapter): ScanSettings =
-    ScanSettings
-      .Builder()
-      .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-      .apply {
-        if (adapter.isLeExtendedAdvertisingSupported) {
-          setLegacy(false)
-          setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED)
-        }
-      }.build()
+    fun start() {
+      scanner.stopScan(callback)
+      scanner.startScan(null, settings, callback)
+      startedAtMs = SystemClock.elapsedRealtime()
+      lastResultAtMs = null
+    }
+
+    fun publish() {
+      trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSinceMs())))
+    }
+
+    start()
+    // The first tick is skipped, because devices from before a failure would make a scan that keeps failing look ready.
+    launch { ticker(PUBLISH_INTERVAL_MS).drop(1).collect { publish() } }
+    launch {
+      while (true) {
+        arrivals.receive()
+        publish()
+        delay(ARRIVAL_PUBLISH_SPACING_MS)
+      }
+    }
+    launch {
+      ticker(WATCHDOG_MS).collect {
+        val now = SystemClock.elapsedRealtime()
+        val age = now - startedAtMs
+        val isSilent = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
+        // Android pauses the scan while the screen is off.
+        if (power.isInteractive && (isSilent || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS)) start()
+      }
+    }
+    awaitClose {
+      try {
+        scanner.stopScan(callback)
+      } catch (_: IllegalStateException) {
+        // Android 12 to 16 throw once Bluetooth is off, which has ended the scan anyway.
+      }
+    }
+  }
+
+  private fun scanSettings(adapter: BluetoothAdapter): ScanSettings = ScanSettings
+    .Builder()
+    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+    .apply {
+      if (adapter.isLeExtendedAdvertisingSupported) {
+        setLegacy(false)
+        setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED)
+      }
+    }.build()
 
   @SuppressLint("MissingPermission")
   private fun BluetoothDevice.cachedName(): String? = if (hasConnectPermission) name?.takeIf { it.isNotBlank() } else null
@@ -234,18 +210,18 @@ class BluetoothSource(
   private fun BluetoothAdapter.bondedAddresses(): Set<String> =
     if (hasConnectPermission) bondedDevices.orEmpty().mapTo(HashSet()) { it.address } else emptySet()
 
-  private fun Device.buildSignal(
-    isBonded: Boolean,
-    isStale: Boolean
-  ): BluetoothSignal {
+  private fun Device.buildSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal {
     val record = result.scanRecord
     val addressType = result.device.bleAddressType()
     return BluetoothSignal(
       device = result.device,
       name = name,
       rssi = averagePower.dbm.roundToInt(),
-      distanceMeters =
-        if (samples < MIN_SAMPLES_FOR_DISTANCE) null else estimatedDistanceMeters(averagePower.dbm, ibeacon?.rssiAtOneMeterDbm),
+      distanceMeters = if (samples < MIN_SAMPLES_FOR_DISTANCE) {
+        null
+      } else {
+        estimatedDistanceMeters(averagePower.dbm, ibeacon?.rssiAtOneMeterDbm)
+      },
       vendor = if (addressType == null || addressType == BleAddressType.PUBLIC) oui.vendor(result.device.address) else null,
       addressType = addressType,
       seenConnectable = seenConnectable,
@@ -272,16 +248,15 @@ class BluetoothSource(
 private val ScanResult.advertisedName: String?
   get() = scanRecord?.deviceName?.filterNot(Char::isISOControl)?.takeIf { it.isNotBlank() }
 
-private fun BluetoothDevice.bleAddressType(): BleAddressType? =
-  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-    when (addressType) {
-      BluetoothDevice.ADDRESS_TYPE_PUBLIC -> BleAddressType.PUBLIC
-      BluetoothDevice.ADDRESS_TYPE_RANDOM -> BleAddressType.RANDOM
-      BluetoothDevice.ADDRESS_TYPE_ANONYMOUS -> BleAddressType.ANONYMOUS
-      else -> null
-    }
-  } else {
-    null
+private fun BluetoothDevice.bleAddressType(): BleAddressType? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+  when (addressType) {
+    BluetoothDevice.ADDRESS_TYPE_PUBLIC -> BleAddressType.PUBLIC
+    BluetoothDevice.ADDRESS_TYPE_RANDOM -> BleAddressType.RANDOM
+    BluetoothDevice.ADDRESS_TYPE_ANONYMOUS -> BleAddressType.ANONYMOUS
+    else -> null
   }
+} else {
+  null
+}
 
 private fun Int.toBlePhy(): BlePhy? = if (this == ScanResult.PHY_UNUSED) null else BlePhy(this)

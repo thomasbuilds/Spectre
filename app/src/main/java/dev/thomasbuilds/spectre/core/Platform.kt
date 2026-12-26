@@ -26,13 +26,12 @@ internal fun Context.hasPermission(permission: String): Boolean = checkSelfPermi
 
 internal fun Context.hasPermissions(permissions: List<String>): Boolean = permissions.all(::hasPermission)
 
-internal fun ticker(periodMs: Long): Flow<Unit> =
-  flow {
-    while (true) {
-      emit(Unit)
-      delay(periodMs)
-    }
+internal fun ticker(periodMs: Long): Flow<Unit> = flow {
+  while (true) {
+    emit(Unit)
+    delay(periodMs)
   }
+}
 
 /** Like delay(), but the time the phone spends asleep counts too. */
 internal suspend fun delayRealtime(durationMs: Long) {
@@ -40,22 +39,17 @@ internal suspend fun delayRealtime(durationMs: Long) {
   while (SystemClock.elapsedRealtime() < untilMs) delay(REALTIME_CHECK_MS)
 }
 
-internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> =
-  callbackFlow {
-    val receiver =
-      object : BroadcastReceiver() {
-        override fun onReceive(
-          context: Context,
-          intent: Intent
-        ) {
-          trySend(Unit)
-        }
-      }
-    val filter = IntentFilter().apply { actions.forEach(::addAction) }
-    ContextCompat.registerReceiver(this@nowAndOnBroadcast, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-    trySend(Unit)
-    awaitClose { unregisterReceiver(receiver) }
+internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> = callbackFlow {
+  val receiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      trySend(Unit)
+    }
   }
+  val filter = IntentFilter().apply { actions.forEach(::addAction) }
+  ContextCompat.registerReceiver(this@nowAndOnBroadcast, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+  trySend(Unit)
+  awaitClose { unregisterReceiver(receiver) }
+}
 
 /** Runs callbacks in this scope. In a session, that puts them on the one thread that its state belongs to. */
 internal fun CoroutineScope.callbackExecutor(): Executor = Executor { launch { it.run() } }

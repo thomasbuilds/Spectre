@@ -27,10 +27,7 @@ private val Context.dataStore by preferencesDataStore(
   corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
 )
 
-enum class ThemeMode(
-  val label: String,
-  val nightMode: Int
-) {
+enum class ThemeMode(val label: String, val nightMode: Int) {
   SYSTEM("System default", UiModeManager.MODE_NIGHT_AUTO),
   LIGHT("Light", UiModeManager.MODE_NIGHT_NO),
   DARK("Dark", UiModeManager.MODE_NIGHT_YES)
@@ -42,14 +39,13 @@ data class AppSettings(
   val showStaleBluetooth: Boolean = false
 )
 
-class SettingsRepository(
-  context: Context
-) {
+class SettingsRepository(context: Context) {
   private val store = context.applicationContext.dataStore
   private val uiMode = checkNotNull(context.getSystemService(UiModeManager::class.java))
 
-  val settings: Flow<AppSettings> =
-    store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }.map { preferences ->
+  val settings: Flow<AppSettings> = store.data
+    .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+    .map { preferences ->
       AppSettings(
         themeMode = ThemeMode.entries.firstOrNull { it.name == preferences[THEME_MODE] } ?: ThemeMode.SYSTEM,
         showStaleWifi = preferences[SHOW_STALE_WIFI] ?: false,

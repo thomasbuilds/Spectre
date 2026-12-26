@@ -6,9 +6,7 @@ private const val LOCALLY_ADMINISTERED = 0x02
 private const val MAC_HEX_LENGTH = 12
 private val PREFIX_LENGTHS_LONGEST_FIRST = listOf(9, 7, 6)
 
-class OuiLookup(
-  context: Context
-) {
+class OuiLookup(context: Context) {
   private val vendors by lazy { context.nameTable("oui.txt") }
 
   fun vendor(address: String): String? {

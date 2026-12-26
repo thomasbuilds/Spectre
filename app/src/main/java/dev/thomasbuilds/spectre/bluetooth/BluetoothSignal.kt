@@ -6,43 +6,30 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.core.Signal
 import java.util.UUID
 
-enum class BleAddressType(
-  val label: String
-) {
+enum class BleAddressType(val label: String) {
   PUBLIC("Public"),
   RANDOM("Random"),
   ANONYMOUS("Anonymous")
 }
 
 @JvmInline
-value class BlePhy(
-  private val value: Int
-) {
+value class BlePhy(private val value: Int) {
   val label: String
-    get() =
-      when (value) {
-        BluetoothDevice.PHY_LE_1M -> "LE 1M"
-        BluetoothDevice.PHY_LE_2M -> "LE 2M"
-        BluetoothDevice.PHY_LE_CODED -> "LE Coded"
-        else -> "Unknown ($value)"
-      }
+    get() = when (value) {
+      BluetoothDevice.PHY_LE_1M -> "LE 1M"
+      BluetoothDevice.PHY_LE_2M -> "LE 2M"
+      BluetoothDevice.PHY_LE_CODED -> "LE Coded"
+      else -> "Unknown ($value)"
+    }
 }
 
-data class Manufacturer(
-  private val id: Int,
-  val name: String?
-) {
+data class Manufacturer(private val id: Int, val name: String?) {
   val idHex: String get() = "0x${hexCode(id)}"
 
   fun matches(token: String): Boolean = (name ?: idHex).contains(token, ignoreCase = true) || idHex.equals(token, ignoreCase = true)
 }
 
-data class IBeacon(
-  val uuid: UUID,
-  val major: Int,
-  val minor: Int,
-  val rssiAtOneMeterDbm: Int?
-)
+data class IBeacon(val uuid: UUID, val major: Int, val minor: Int, val rssiAtOneMeterDbm: Int?)
 
 @Immutable
 data class BluetoothSignal(

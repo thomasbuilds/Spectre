@@ -7,10 +7,7 @@ import kotlin.math.roundToInt
 private const val CLOSEST_ESTIMATE_M = 0.7
 private val ESTIMATE_STEPS_M = listOf(1, 2, 5, 10, 20, 50, 100, 200)
 
-internal fun Int.counted(
-  noun: String,
-  plural: String = "${noun}s"
-): String = "$this ${if (this == 1) noun else plural}"
+internal fun Int.counted(noun: String, plural: String = "${noun}s"): String = "$this ${if (this == 1) noun else plural}"
 
 /** For a measured distance. */
 internal fun formatDistance(meters: Double): String = if (meters < 0.5) "<1 m" else "${meters.roundToInt()} m"

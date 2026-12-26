@@ -30,54 +30,49 @@ import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
 import dev.thomasbuilds.spectre.ui.kit.SmallText
 
-private class PermissionGroup(
-  val title: String,
-  val description: String,
-  val permissions: List<String>
-)
+private class PermissionGroup(val title: String, val description: String, val permissions: List<String>)
 
-private val PERMISSION_GROUPS: List<PermissionGroup> =
-  buildList {
+private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
+  add(
+    PermissionGroup(
+      "Phone state",
+      "Read visible cellular tower info: 5G, 4G, 3G, 2G.",
+      listOf(Manifest.permission.READ_PHONE_STATE)
+    )
+  )
+  add(
+    PermissionGroup(
+      "Precise location",
+      "Required by Android to list Wi-Fi access points, GNSS satellites, Bluetooth devices, and cells. Location data stays on your device.",
+      listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    )
+  )
+  add(
+    PermissionGroup(
+      "Nearby devices",
+      "Discover nearby Bluetooth LE devices and connect to the ones you inspect.",
+      listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+    )
+  )
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
     add(
       PermissionGroup(
-        "Phone state",
-        "Read visible cellular tower info: 5G, 4G, 3G, 2G.",
-        listOf(Manifest.permission.READ_PHONE_STATE)
+        "Notifications",
+        "Keep monitoring in the background and show your live RF exposure in a notification. Without it, monitoring stops when you leave the app.",
+        listOf(Manifest.permission.POST_NOTIFICATIONS)
       )
     )
-    add(
-      PermissionGroup(
-        "Precise location",
-        "Required by Android to list Wi-Fi access points, GNSS satellites, Bluetooth devices, and cells. Location data stays on your device.",
-        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-      )
-    )
-    add(
-      PermissionGroup(
-        "Nearby devices",
-        "Discover nearby Bluetooth LE devices and connect to the ones you inspect.",
-        listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-      )
-    )
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      add(
-        PermissionGroup(
-          "Notifications",
-          "Keep monitoring in the background and show your live RF exposure in a notification. Without it, monitoring stops when you leave the app.",
-          listOf(Manifest.permission.POST_NOTIFICATIONS)
-        )
-      )
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-      add(
-        PermissionGroup(
-          "Local network",
-          "Discover hosts, probe ports, and browse mDNS services on the network you're connected to. Android asks for it together with Nearby devices.",
-          listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        )
-      )
-    }
   }
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+    add(
+      PermissionGroup(
+        "Local network",
+        "Discover hosts, probe ports, and browse mDNS services on the network you're connected to. Android asks for it together with Nearby devices.",
+        listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
+      )
+    )
+  }
+}
 
 /** Asks for everything at once. [onDone] runs whatever the answer is. */
 @Composable
@@ -126,10 +121,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun PermissionRow(
-  title: String,
-  description: String
-) {
+private fun PermissionRow(title: String, description: String) {
   Column(Modifier.semantics(mergeDescendants = true) {}.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     SmallText(description)

@@ -75,17 +75,13 @@ internal fun List<CellInfo>.servingKeys(subId: Int): Set<String> {
 private fun List<CellInfo>.lteAnchor(): CellIdentityLte? =
   filterIsInstance<CellInfoLte>().firstOrNull { it.role() == CellRole.SERVING }?.cellIdentity
 
-private fun CellInfo.identityKey(
-  subId: Int,
-  lteAnchor: CellIdentityLte?
-): String? =
-  when (this) {
-    is CellInfoNr -> identity.run { "NR-${physicalId(lteAnchor)}@${nrarfcn.known()}" }
-    is CellInfoLte -> cellIdentity.run { "LTE-${pci.known()}@${earfcn.known()}" }
-    is CellInfoWcdma -> cellIdentity.run { "WCDMA-${psc.known()}@${uarfcn.known()}" }
-    is CellInfoGsm -> cellIdentity.run { "GSM-${bsic.known()}@${arfcn.known()}" }
-    else -> null
-  }?.let { "$subId:$it" }
+private fun CellInfo.identityKey(subId: Int, lteAnchor: CellIdentityLte?): String? = when (this) {
+  is CellInfoNr -> identity.run { "NR-${physicalId(lteAnchor)}@${nrarfcn.known()}" }
+  is CellInfoLte -> cellIdentity.run { "LTE-${pci.known()}@${earfcn.known()}" }
+  is CellInfoWcdma -> cellIdentity.run { "WCDMA-${psc.known()}@${uarfcn.known()}" }
+  is CellInfoGsm -> cellIdentity.run { "GSM-${bsic.known()}@${arfcn.known()}" }
+  else -> null
+}?.let { "$subId:$it" }
 
 private fun CellInfo.toCellSignal(
   subscription: SubscriptionSnapshot,
@@ -96,14 +92,13 @@ private fun CellInfo.toCellSignal(
   val role = role()
   val isServing = role == CellRole.SERVING
   // Tensor and some Qualcomm modems list a serving cell without its strength, which SignalStrength still has.
-  val reading =
-    when (this) {
-      is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor)
-      is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
-      is CellInfoWcdma -> wcdmaReading()
-      is CellInfoGsm -> gsmReading()
-      else -> null
-    } ?: return null
+  val reading = when (this) {
+    is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor)
+    is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
+    is CellInfoWcdma -> wcdmaReading()
+    is CellInfoGsm -> gsmReading()
+    else -> null
+  } ?: return null
   // Next to an LTE anchor a 5G cell only adds a carrier, even when the modem calls it primary.
   val isSecondary = role == CellRole.SECONDARY_SERVING || (this is CellInfoNr && lteAnchor != null && role != CellRole.NEIGHBOR)
   return CellSignal(
@@ -117,33 +112,25 @@ private fun CellInfo.toCellSignal(
   )
 }
 
-private fun CellInfo.role(): CellRole =
-  when {
-    isRegistered || cellConnectionStatus == CellInfo.CONNECTION_PRIMARY_SERVING -> CellRole.SERVING
+private fun CellInfo.role(): CellRole = when {
+  isRegistered || cellConnectionStatus == CellInfo.CONNECTION_PRIMARY_SERVING -> CellRole.SERVING
 
-    // Except on 5G, Galaxy phones with a Samsung modem flag plain neighbors as secondary serving. Pixels with one only flag the real ones.
-    this !is CellInfoNr && Build.SOC_MANUFACTURER == "Samsung" -> CellRole.NEIGHBOR
+  // Except on 5G, Galaxy phones with a Samsung modem flag plain neighbors as secondary serving. Pixels with one only flag the real ones.
+  this !is CellInfoNr && Build.SOC_MANUFACTURER == "Samsung" -> CellRole.NEIGHBOR
 
-    cellConnectionStatus == CellInfo.CONNECTION_SECONDARY_SERVING -> CellRole.SECONDARY_SERVING
+  cellConnectionStatus == CellInfo.CONNECTION_SECONDARY_SERVING -> CellRole.SECONDARY_SERVING
 
-    else -> CellRole.NEIGHBOR
-  }
+  else -> CellRole.NEIGHBOR
+}
 
-private fun CellInfoNr.nrReading(
-  connectionStrength: CellSignalStrengthNr?,
-  lteAnchor: CellIdentityLte?
-): CellReading? {
+private fun CellInfoNr.nrReading(connectionStrength: CellSignalStrengthNr?, lteAnchor: CellIdentityLte?): CellReading? {
   if (identity.isPlaceholder) return null
   val reported = cellSignalStrength as CellSignalStrengthNr
   val strength = reported.takeIf { it.ssRsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
   return nrReading(strength, identity, lteAnchor)
 }
 
-private fun nrReading(
-  strength: CellSignalStrengthNr,
-  identity: CellIdentityNr?,
-  lteAnchor: CellIdentityLte?
-): CellReading {
+private fun nrReading(strength: CellSignalStrengthNr, identity: CellIdentityNr?, lteAnchor: CellIdentityLte?): CellReading {
   val ssRsrq = strength.ssRsrq.validShare()
   val arfcn = identity?.nrarfcn?.knownChannel()
   val downlinkMhz = arfcn?.let(::nrArfcnToMhz)
@@ -151,13 +138,12 @@ private fun nrReading(
   return CellReading(
     type = CellNetworkType.NR,
     power = nrPower(strength.ssRsrp, ssRsrq, downlinkMhz, bands),
-    metrics =
-      metricsOf(
-        CellMetric.SS_RSRP to strength.ssRsrp,
-        CellMetric.SS_RSRQ to ssRsrq,
-        CellMetric.SS_SINR to strength.ssSinr.known(),
-        CellMetric.CSI_RSRP to strength.csiRsrp.takeIf { it.isMeasuredRsrp() }
-      ),
+    metrics = metricsOf(
+      CellMetric.SS_RSRP to strength.ssRsrp,
+      CellMetric.SS_RSRQ to ssRsrq,
+      CellMetric.SS_SINR to strength.ssSinr.known(),
+      CellMetric.CSI_RSRP to strength.csiRsrp.takeIf { it.isMeasuredRsrp() }
+    ),
     mcc = identity?.mccString,
     mnc = identity?.mncString,
     // An NSA carrier comes without a cell ID or an area code. The ones that modems give are the LTE anchor's.
@@ -170,10 +156,7 @@ private fun nrReading(
   )
 }
 
-private fun CellInfoLte.lteReading(
-  connectionStrength: CellSignalStrengthLte?,
-  channelBandwidthsKhz: Map<Int, Int>
-): CellReading? {
+private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?, channelBandwidthsKhz: Map<Int, Int>): CellReading? {
   val identity = cellIdentity
   val reported = cellSignalStrength
   val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
@@ -185,14 +168,13 @@ private fun CellInfoLte.lteReading(
   return CellReading(
     type = CellNetworkType.LTE,
     power = ltePower(strength.rsrp, rsrq, bandwidthKhz ?: channelBandwidthsKhz[arfcn]),
-    metrics =
-      metricsOf(
-        CellMetric.RSRP to strength.rsrp,
-        CellMetric.RSRQ to rsrq,
-        // Neighbors have neither, though some modems report 0. Tensor lists the serving cell's SNR ten times too low.
-        CellMetric.SNR to (connectionStrength?.rssnr?.known() ?: reported.rssnr.known()).takeIf { isRegistered },
-        CellMetric.CQI to strength.cqi.known().takeIf { isRegistered }
-      ),
+    metrics = metricsOf(
+      CellMetric.RSRP to strength.rsrp,
+      CellMetric.RSRQ to rsrq,
+      // Neighbors have neither, though some modems report 0. Tensor lists the serving cell's SNR ten times too low.
+      CellMetric.SNR to (connectionStrength?.rssnr?.known() ?: reported.rssnr.known()).takeIf { isRegistered },
+      CellMetric.CQI to strength.cqi.known().takeIf { isRegistered }
+    ),
     mcc = identity.mccString,
     mnc = identity.mncString,
     cellId = identity.ci.known()?.toLong(),
@@ -261,10 +243,8 @@ private val CellIdentityNr.isPlaceholder: Boolean get() = nrarfcn == 0 && nci ==
 private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid == 0 && psc == 0 && lac == 0
 
 // Samsung modems list 2G and 3G neighbors as LTE: RSRQ is missing or at the Ec/No floor, or the channel isn't an LTE one.
-private fun isOtherRadioListedAsLte(
-  rsrq: Int?,
-  earfcn: Int
-): Boolean = hasSamsungModem && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
+private fun isOtherRadioListedAsLte(rsrq: Int?, earfcn: Int): Boolean =
+  hasSamsungModem && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
 private val CellIdentity.operatorName: String? get() = operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() }

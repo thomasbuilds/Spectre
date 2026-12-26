@@ -52,21 +52,13 @@ private const val WIFI_FILTERS = "wifi_filters"
 private const val BLUETOOTH_FILTERS = "bluetooth_filters"
 
 sealed interface OpenList {
-  data class Cellular(
-    val rows: ListRows<CellSignal>
-  ) : OpenList
+  data class Cellular(val rows: ListRows<CellSignal>) : OpenList
 
-  data class Wifi(
-    val rows: ListRows<WifiSignal>
-  ) : OpenList
+  data class Wifi(val rows: ListRows<WifiSignal>) : OpenList
 
-  data class Bluetooth(
-    val rows: ListRows<BluetoothSignal>
-  ) : OpenList
+  data class Bluetooth(val rows: ListRows<BluetoothSignal>) : OpenList
 
-  data class Gnss(
-    val rows: ListRows<GnssSignal>
-  ) : OpenList
+  data class Gnss(val rows: ListRows<GnssSignal>) : OpenList
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -79,12 +71,11 @@ class DashboardViewModel(
   private var inspectionJob: Job? = null
 
   val state: StateFlow<ScanState> = monitor.state
-  val settings: StateFlow<AppSettings> =
-    repository.settings.stateIn(
-      viewModelScope,
-      SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-      AppSettings()
-    )
+  val settings: StateFlow<AppSettings> = repository.settings.stateIn(
+    viewModelScope,
+    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+    AppSettings()
+  )
   val openSource: StateFlow<Source?> = saved.getStateFlow(OPEN_SOURCE, null)
   val expandedKey: StateFlow<String?> = saved.getStateFlow(EXPANDED_KEY, null)
   val wifiFilters: StateFlow<WifiFilters> = saved.getStateFlow(WIFI_FILTERS, WifiFilters())
@@ -97,31 +88,29 @@ class DashboardViewModel(
     rows(state.signalsOf { it.wifi }, combine(wifiFilters, settings.map { it.showStaleWifi }, ::Pair)) { signals, (filters, showStale) ->
       wifiRows(signals, filters, showStale)
     }
-  private val bluetooth =
-    rows(
-      state.signalsOf { it.bluetooth },
-      combine(bluetoothFilters, settings.map { it.showStaleBluetooth }, ::Pair)
-    ) { signals, (filters, showStale) -> bluetoothRows(signals, filters, showStale) }
+  private val bluetooth = rows(
+    state.signalsOf { it.bluetooth },
+    combine(bluetoothFilters, settings.map { it.showStaleBluetooth }, ::Pair)
+  ) { signals, (filters, showStale) -> bluetoothRows(signals, filters, showStale) }
   private val gnss = rows(state.signalsOf { it.gnss }, flowOf(Unit)) { signals, _ -> gnssRows(signals) }
 
   /** A list closes when its source stops working. */
-  val openList: StateFlow<OpenList?> =
-    openSource
-      .transformLatest { source ->
-        emit(source)
-        if (source != null) {
-          state.first { it[source].status != SourceStatus.OK }
-          setOpenSource(null)
-        }
-      }.flatMapLatest { source ->
-        when (source) {
-          Source.CELLULAR -> cellular.map(OpenList::Cellular)
-          Source.WIFI -> wifi.map(OpenList::Wifi)
-          Source.BLUETOOTH -> bluetooth.map(OpenList::Bluetooth)
-          Source.GNSS -> gnss.map(OpenList::Gnss)
-          null -> flowOf(null)
-        }
-      }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+  val openList: StateFlow<OpenList?> = openSource
+    .transformLatest { source ->
+      emit(source)
+      if (source != null) {
+        state.first { it[source].status != SourceStatus.OK }
+        setOpenSource(null)
+      }
+    }.flatMapLatest { source ->
+      when (source) {
+        Source.CELLULAR -> cellular.map(OpenList::Cellular)
+        Source.WIFI -> wifi.map(OpenList::Wifi)
+        Source.BLUETOOTH -> bluetooth.map(OpenList::Bluetooth)
+        Source.GNSS -> gnss.map(OpenList::Gnss)
+        null -> flowOf(null)
+      }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
   fun toggleSource(source: Source) = setOpenSource(source.takeIf { it != openSource.value })
 
@@ -155,8 +144,9 @@ class DashboardViewModel(
 
   fun inspect(device: BluetoothDevice) {
     inspectionJob?.cancel()
-    inspectionJob =
-      viewModelScope.launch { inspector.inspect(device).collect { inspection.value = DeviceInspection(device.address, it) } }
+    inspectionJob = viewModelScope.launch {
+      inspector.inspect(device).collect { inspection.value = DeviceInspection(device.address, it) }
+    }
   }
 
   private fun cancelBusyInspection(except: String?) {
@@ -166,11 +156,7 @@ class DashboardViewModel(
     inspection.value = null
   }
 
-  private fun <T : Signal, F> rows(
-    signals: Flow<List<T>>,
-    filters: Flow<F>,
-    build: (List<T>, F) -> ListRows<T>
-  ): Flow<ListRows<T>> {
+  private fun <T : Signal, F> rows(signals: Flow<List<T>>, filters: Flow<F>, build: (List<T>, F) -> ListRows<T>): Flow<ListRows<T>> {
     // Outside the flow, so that an open row is still in its place when the app comes back from the background.
     var last: Pair<F, ListRows<T>>? = null
     return combine(signals, filters, expandedKey) { latest, filter, expanded ->

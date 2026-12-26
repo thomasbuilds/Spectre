@@ -37,11 +37,7 @@ import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
 import dev.thomasbuilds.spectre.ui.list.counted
 
 @Composable
-internal fun GattSection(
-  signal: BluetoothSignal,
-  inspection: GattInspection?,
-  onInspect: () -> Unit
-) {
+internal fun GattSection(signal: BluetoothSignal, inspection: GattInspection?, onInspect: () -> Unit) {
   val context = LocalContext.current
   if (!signal.seenConnectable || !context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return
   val enabled = inspection !is GattInspection.Busy
@@ -117,23 +113,21 @@ private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
 }
 
 private val GattInspection?.buttonLabel: String
-  get() =
-    when (this) {
-      GattInspection.Connecting -> "Connecting…"
-      GattInspection.Discovering -> "Discovering…"
-      is GattInspection.Reading -> "Reading $done/$total"
-      is GattInspection.Done -> "Re-inspect"
-      is GattInspection.Failed, null -> "Inspect GATT"
-    }
+  get() = when (this) {
+    GattInspection.Connecting -> "Connecting…"
+    GattInspection.Discovering -> "Discovering…"
+    is GattInspection.Reading -> "Reading $done/$total"
+    is GattInspection.Done -> "Re-inspect"
+    is GattInspection.Failed, null -> "Inspect GATT"
+  }
 
 private val GattReading.description: String
-  get() =
-    when (this) {
-      GattReading.Restricted -> "Restricted by Android"
-      GattReading.NeedsPairing -> "Needs pairing"
-      is GattReading.Failed -> "Read failed (status $status)"
-      is GattReading.Value -> listOfNotNull(text, if (hex.isEmpty()) null else "[0x $hex]").joinToString(" ")
-    }
+  get() = when (this) {
+    GattReading.Restricted -> "Restricted by Android"
+    GattReading.NeedsPairing -> "Needs pairing"
+    is GattReading.Failed -> "Read failed (status $status)"
+    is GattReading.Value -> listOfNotNull(text, if (hex.isEmpty()) null else "[0x $hex]").joinToString(" ")
+  }
 
 private val GattCharacteristic.propertyLabels: String get() = properties.joinToString(",") { it.label }
 
@@ -145,24 +139,23 @@ private val GattInspection.Done.summary: String
     return "${services.size.counted("service")} · ${values.counted("value")}"
   }
 
-private fun GattInspection.Done.export(signal: BluetoothSignal): String =
-  buildString {
-    appendLine("GATT inspection")
-    appendLine("Device: ${signal.displayName} (${signal.address})")
-    if (note != null) appendLine("Note: $note")
+private fun GattInspection.Done.export(signal: BluetoothSignal): String = buildString {
+  appendLine("GATT inspection")
+  appendLine("Device: ${signal.displayName} (${signal.address})")
+  if (note != null) appendLine("Note: $note")
+  appendLine()
+  if (!signal.advertisementHex.isNullOrBlank()) {
+    appendLine("Advertisement:")
+    signal.advertisementHex.lines().forEach { appendLine("  $it") }
     appendLine()
-    if (!signal.advertisementHex.isNullOrBlank()) {
-      appendLine("Advertisement:")
-      signal.advertisementHex.lines().forEach { appendLine("  $it") }
-      appendLine()
+  }
+  services.forEach { service ->
+    appendLine(listOfNotNull(service.name, service.uuid).joinToString(" / "))
+    service.characteristics.forEach { characteristic ->
+      appendLine("  ${listOfNotNull(characteristic.name, characteristic.uuid).joinToString(" / ")}")
+      if (characteristic.properties.isNotEmpty()) appendLine("    properties: ${characteristic.propertyLabels}")
+      characteristic.reading?.let { appendLine("    value: ${it.description}") }
     }
-    services.forEach { service ->
-      appendLine(listOfNotNull(service.name, service.uuid).joinToString(" / "))
-      service.characteristics.forEach { characteristic ->
-        appendLine("  ${listOfNotNull(characteristic.name, characteristic.uuid).joinToString(" / ")}")
-        if (characteristic.properties.isNotEmpty()) appendLine("    properties: ${characteristic.propertyLabels}")
-        characteristic.reading?.let { appendLine("    value: ${it.description}") }
-      }
-      appendLine()
-    }
-  }.trimEnd()
+    appendLine()
+  }
+}.trimEnd()

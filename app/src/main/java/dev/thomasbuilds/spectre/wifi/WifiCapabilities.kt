@@ -57,42 +57,35 @@ internal fun ScanResult.parseCapabilities(): WifiCapabilities {
     security = security,
     ciphers = CIPHERS.filter { it in groupCiphers } + listOfNotNull("Unknown".takeIf { "?" in groupCiphers || "None" in groupCiphers }),
     hasWps = "WPS]" in capabilities,
-    managementFrameProtection =
-      when {
-        mfpRequired -> ManagementFrameProtection.REQUIRED
-        mfpCapable -> ManagementFrameProtection.CAPABLE
-        else -> ManagementFrameProtection.NONE
-      }
+    managementFrameProtection = when {
+      mfpRequired -> ManagementFrameProtection.REQUIRED
+      mfpCapable -> ManagementFrameProtection.CAPABLE
+      else -> ManagementFrameProtection.NONE
+    }
   )
 }
 
-private fun rsnSecurity(
-  group: String,
-  mfpRequired: Boolean,
-  mfpCapable: Boolean
-): Set<WifiSecurity> =
-  buildSet {
-    val suiteB = "SUITE_B_192" in group
-    val sha1 = "EAP/SHA1" in group
-    val wpa3EnterpriseOnly = "EAP/SHA256" in group && !sha1 && mfpRequired
-    val wpa3EnterpriseTransition = "EAP/SHA256" in group && sha1 && !mfpRequired && mfpCapable
-    if ("SAE" in group || suiteB || group.startsWith("WPA3") || wpa3EnterpriseOnly || wpa3EnterpriseTransition) add(WifiSecurity.WPA3)
-    if ("OWE" in group) add(WifiSecurity.OWE)
-    if ("PSK" in group) addAll(listOf(WifiSecurity.WPA2, WifiSecurity.PSK))
-    if ("EAP" in group) {
-      add(WifiSecurity.EAP)
-      if (!suiteB && !wpa3EnterpriseOnly) add(WifiSecurity.WPA2)
-    }
-    if (isEmpty()) add(WifiSecurity.WPA2)
+private fun rsnSecurity(group: String, mfpRequired: Boolean, mfpCapable: Boolean): Set<WifiSecurity> = buildSet {
+  val suiteB = "SUITE_B_192" in group
+  val sha1 = "EAP/SHA1" in group
+  val wpa3EnterpriseOnly = "EAP/SHA256" in group && !sha1 && mfpRequired
+  val wpa3EnterpriseTransition = "EAP/SHA256" in group && sha1 && !mfpRequired && mfpCapable
+  if ("SAE" in group || suiteB || group.startsWith("WPA3") || wpa3EnterpriseOnly || wpa3EnterpriseTransition) add(WifiSecurity.WPA3)
+  if ("OWE" in group) add(WifiSecurity.OWE)
+  if ("PSK" in group) addAll(listOf(WifiSecurity.WPA2, WifiSecurity.PSK))
+  if ("EAP" in group) {
+    add(WifiSecurity.EAP)
+    if (!suiteB && !wpa3EnterpriseOnly) add(WifiSecurity.WPA2)
   }
+  if (isEmpty()) add(WifiSecurity.WPA2)
+}
 
 /** The flags behind the lists of ciphers and key types in the RSN element, 0 if they are missing. */
-private fun ScanResult.rsnFlags(): Int =
-  try {
-    val rsn = informationElements.first { it.id == RSN_ELEMENT }.bytes.order(ByteOrder.LITTLE_ENDIAN)
-    val keyTypes = RSN_CIPHER_LIST_OFFSET + 2 + 4 * rsn.getShort(RSN_CIPHER_LIST_OFFSET)
-    rsn.getShort(keyTypes + 2 + 4 * rsn.getShort(keyTypes)).toInt()
-  } catch (_: RuntimeException) {
-    // The element is missing or cut off. Without any elements, Android's getter itself fails.
-    0
-  }
+private fun ScanResult.rsnFlags(): Int = try {
+  val rsn = informationElements.first { it.id == RSN_ELEMENT }.bytes.order(ByteOrder.LITTLE_ENDIAN)
+  val keyTypes = RSN_CIPHER_LIST_OFFSET + 2 + 4 * rsn.getShort(RSN_CIPHER_LIST_OFFSET)
+  rsn.getShort(keyTypes + 2 + 4 * rsn.getShort(keyTypes)).toInt()
+} catch (_: RuntimeException) {
+  // The element is missing or cut off. Without any elements, Android's getter itself fails.
+  0
+}

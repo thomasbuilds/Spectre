@@ -36,39 +36,35 @@ data class ReconState(
   fun on(subnet: LocalSubnet?): ReconState = if (target == null || subnet == null || target.isSameNetworkAs(subnet)) this else ReconState()
 }
 
-class ReconViewModel(
-  private val application: Application
-) : AndroidViewModel(application) {
+class ReconViewModel(private val application: Application) : AndroidViewModel(application) {
   private val connectivity = checkNotNull(application.getSystemService(ConnectivityManager::class.java))
   private var scanJob: Job? = null
 
-  val subnet: StateFlow<LocalSubnet?> =
-    application.localSubnets().stateIn(
-      viewModelScope,
-      SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-      null
-    )
+  val subnet: StateFlow<LocalSubnet?> = application.localSubnets().stateIn(
+    viewModelScope,
+    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+    null
+  )
   val state: StateFlow<ReconState>
     field = MutableStateFlow(ReconState())
   val needsVpnConsent: StateFlow<Boolean>
     field = MutableStateFlow(false)
 
-  fun scan(throughVpn: Boolean = false) =
-    replaceScan {
-      val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
-      val pinnedToLan = connectivity.bindProcessToNetwork(target.network)
-      if (!pinnedToLan && !throughVpn && connectivity.vpnCarries(target.address)) {
-        needsVpnConsent.value = true
-        return@replaceScan
-      }
-      state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = pinnedToLan)
-      try {
-        discoverWhileOn(target)
-      } finally {
-        connectivity.bindProcessToNetwork(null)
-        state.update { it.copy(phase = ReconPhase.FINISHED) }
-      }
+  fun scan(throughVpn: Boolean = false) = replaceScan {
+    val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
+    val pinnedToLan = connectivity.bindProcessToNetwork(target.network)
+    if (!pinnedToLan && !throughVpn && connectivity.vpnCarries(target.address)) {
+      needsVpnConsent.value = true
+      return@replaceScan
     }
+    state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = pinnedToLan)
+    try {
+      discoverWhileOn(target)
+    } finally {
+      connectivity.bindProcessToNetwork(null)
+      state.update { it.copy(phase = ReconPhase.FINISHED) }
+    }
+  }
 
   fun stop() = replaceScan {}
 
@@ -77,41 +73,35 @@ class ReconViewModel(
   /** Ends the current scan or question first, off the main thread because a scan has about a thousand connections open. */
   private fun replaceScan(next: suspend () -> Unit) {
     val current = scanJob
-    scanJob =
-      viewModelScope.launch {
-        withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
-        needsVpnConsent.value = false
-        withContext(Dispatchers.Default) { next() }
-      }
+    scanJob = viewModelScope.launch {
+      withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
+      needsVpnConsent.value = false
+      withContext(Dispatchers.Default) { next() }
+    }
   }
 
-  private suspend fun discoverWhileOn(target: LocalSubnet) =
-    coroutineScope {
-      val discovery = launch { discover(target) }
-      val networkWatch =
-        launch {
-          subnet.first { it?.network != target.network }
-          discovery.cancel()
-        }
-      discovery.join()
-      networkWatch.cancel()
+  private suspend fun discoverWhileOn(target: LocalSubnet) = coroutineScope {
+    val discovery = launch { discover(target) }
+    val networkWatch = launch {
+      subnet.first { it?.network != target.network }
+      discovery.cancel()
     }
+    discovery.join()
+    networkWatch.cancel()
+  }
 
-  private suspend fun discover(target: LocalSubnet) =
+  private suspend fun discover(target: LocalSubnet) = coroutineScope {
+    val services = application.mdnsServices(target.network, MDNS_PASS_MS)
+    val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
     coroutineScope {
-      val services = application.mdnsServices(target.network, MDNS_PASS_MS)
-      val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
-      coroutineScope {
-        // One pass of mDNS asks for every service type, so a quick scan waits for it.
-        launch { delay(MDNS_PASS_MS) }
-        launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
-        launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }
-      }
-      mdns.cancel()
+      // One pass of mDNS asks for every service type, so a quick scan waits for it.
+      launch { delay(MDNS_PASS_MS) }
+      launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
+      launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }
     }
+    mdns.cancel()
+  }
 
-  private fun updateHost(
-    address: InetAddress,
-    transform: (HostInfo) -> HostInfo
-  ) = state.update { it.copy(hosts = it.hosts + (address to transform(it.hosts[address] ?: HostInfo(address)))) }
+  private fun updateHost(address: InetAddress, transform: (HostInfo) -> HostInfo) =
+    state.update { it.copy(hosts = it.hosts + (address to transform(it.hosts[address] ?: HostInfo(address)))) }
 }

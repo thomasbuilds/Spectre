@@ -18,10 +18,7 @@ import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 internal enum class EnableDialog { WIFI, LOCATION, PERMISSION }
 
 @Composable
-internal fun EnableDialogContent(
-  dialog: EnableDialog,
-  onDismiss: () -> Unit
-) = when (dialog) {
+internal fun EnableDialogContent(dialog: EnableDialog, onDismiss: () -> Unit) = when (dialog) {
   EnableDialog.WIFI -> EnableWifiDialog(onDismiss)
   EnableDialog.LOCATION -> EnableLocationDialog(onDismiss)
   EnableDialog.PERMISSION -> EnablePermissionDialog(onDismiss)

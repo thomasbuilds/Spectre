@@ -3,28 +3,20 @@ package dev.thomasbuilds.spectre.cellular
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
 
-enum class CellNetworkType(
-  val generation: String,
-  val physicalIdName: String
-) {
+enum class CellNetworkType(val generation: String, val physicalIdName: String) {
   NR("5G", "PCI"),
   LTE("4G", "PCI"),
   WCDMA("3G", "PSC"),
   GSM("2G", "BSIC")
 }
 
-enum class CellRole(
-  val label: String
-) {
+enum class CellRole(val label: String) {
   SERVING("Serving"),
   SECONDARY_SERVING("Secondary serving"),
   NEIGHBOR("Neighbor")
 }
 
-enum class CellMetric(
-  val label: String,
-  val unit: String? = null
-) {
+enum class CellMetric(val label: String, val unit: String? = null) {
   RSRP("RSRP", "dBm"),
   RSRQ("RSRQ", "dB"),
   SNR("SNR", "dB"),

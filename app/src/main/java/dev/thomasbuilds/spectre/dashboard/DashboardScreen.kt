@@ -60,9 +60,7 @@ private val WIDE_WINDOW_MIN_WIDTH = 600.dp
 
 /** What the open list shows over the dashboard. It closes with the list. */
 private sealed interface ListOverlay : Serializable {
-  data class Help(
-    val help: HelpText
-  ) : ListOverlay
+  data class Help(val help: HelpText) : ListOverlay
 
   data object WifiFilters : ListOverlay
 
@@ -70,11 +68,7 @@ private sealed interface ListOverlay : Serializable {
 }
 
 @Composable
-fun DashboardScreen(
-  viewModel: DashboardViewModel,
-  onOpenSettings: () -> Unit,
-  onOpenRecon: () -> Unit
-) {
+fun DashboardScreen(viewModel: DashboardViewModel, onOpenSettings: () -> Unit, onOpenRecon: () -> Unit) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val openSource by viewModel.openSource.collectAsStateWithLifecycle()
   var listOverlay by rememberSaveable(openSource) { mutableStateOf<ListOverlay?>(null) }
@@ -114,10 +108,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun TopBar(
-  onOpenRecon: () -> Unit,
-  onOpenSettings: () -> Unit
-) {
+private fun TopBar(onOpenRecon: () -> Unit, onOpenSettings: () -> Unit) {
   Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
     Icon(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.padding(horizontal = 8.dp).size(24.dp))
     Text(
@@ -137,11 +128,7 @@ private fun TopBar(
 
 /** The total and the cards, side by side in a wide window, so that a phone in landscape shows every reading. */
 @Composable
-private fun Overview(
-  state: ScanState,
-  openSource: Source?,
-  onCardClick: (Source) -> Unit
-) {
+private fun Overview(state: ScanState, openSource: Source?, onCardClick: (Source) -> Unit) {
   if (LocalWindowInfo.current.containerDpSize.width < WIDE_WINDOW_MIN_WIDTH) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
       ExposureGauge(state.exposure.total, Modifier.padding(top = 24.dp, bottom = 8.dp))
@@ -224,11 +211,7 @@ private fun itemsOfOpenList(
 }
 
 @Composable
-private fun ListOverlayContent(
-  overlay: ListOverlay,
-  viewModel: DashboardViewModel,
-  onDismiss: () -> Unit
-) {
+private fun ListOverlayContent(overlay: ListOverlay, viewModel: DashboardViewModel, onDismiss: () -> Unit) {
   val settings by viewModel.settings.collectAsStateWithLifecycle()
   val wifiFilters by viewModel.wifiFilters.collectAsStateWithLifecycle()
   val bluetoothFilters by viewModel.bluetoothFilters.collectAsStateWithLifecycle()

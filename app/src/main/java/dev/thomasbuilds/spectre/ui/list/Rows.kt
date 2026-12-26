@@ -38,10 +38,7 @@ import dev.thomasbuilds.spectre.ui.theme.LocalStatusColors
 
 private const val DIMMED_ALPHA = 0.5f
 
-data class Detail(
-  val label: String,
-  val value: String
-)
+data class Detail(val label: String, val value: String)
 
 /** One detail per row, without the rows whose value is null. */
 internal fun detailsOf(vararg rows: Pair<String, Any?>): List<Detail> =
@@ -50,47 +47,37 @@ internal fun detailsOf(vararg rows: Pair<String, Any?>): List<Detail> =
 enum class TagTone { BADGE, NEUTRAL, POSITIVE, OUTLINED, EMPHASIZED }
 
 @Composable
-internal fun Tag(
-  text: String,
-  tone: TagTone = TagTone.NEUTRAL,
-  onClick: (() -> Unit)? = null
-) {
+internal fun Tag(text: String, tone: TagTone = TagTone.NEUTRAL, onClick: (() -> Unit)? = null) {
   val colors = MaterialTheme.colorScheme
   val statusColors = LocalStatusColors.current
   val labelMedium = MaterialTheme.typography.labelMedium
   val shape = if (tone == TagTone.BADGE) RoundedCornerShape(6.dp) else CircleShape
-  val decoration =
-    when (tone) {
-      TagTone.POSITIVE -> Modifier.background(statusColors.green.copy(alpha = 0.15f), shape)
-      TagTone.OUTLINED -> Modifier.border(1.dp, colors.primary, shape)
-      TagTone.NEUTRAL, TagTone.EMPHASIZED, TagTone.BADGE -> Modifier.background(colors.surfaceVariant, shape)
-    }
+  val decoration = when (tone) {
+    TagTone.POSITIVE -> Modifier.background(statusColors.green.copy(alpha = 0.15f), shape)
+    TagTone.OUTLINED -> Modifier.border(1.dp, colors.primary, shape)
+    TagTone.NEUTRAL, TagTone.EMPHASIZED, TagTone.BADGE -> Modifier.background(colors.surfaceVariant, shape)
+  }
   Text(
     text,
     (if (onClick == null) Modifier else Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick))
       .then(decoration)
       .padding(horizontal = if (tone == TagTone.BADGE) 6.dp else 10.dp, vertical = 2.dp),
-    color =
-      when (tone) {
-        TagTone.NEUTRAL, TagTone.EMPHASIZED -> colors.onSurfaceVariant
-        TagTone.POSITIVE -> statusColors.greenText
-        TagTone.OUTLINED -> colors.primary
-        TagTone.BADGE -> colors.onSurface
-      },
-    style =
-      if (tone == TagTone.EMPHASIZED) {
-        labelMedium.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 0.5.sp)
-      } else {
-        labelMedium
-      }
+    color = when (tone) {
+      TagTone.NEUTRAL, TagTone.EMPHASIZED -> colors.onSurfaceVariant
+      TagTone.POSITIVE -> statusColors.greenText
+      TagTone.OUTLINED -> colors.primary
+      TagTone.BADGE -> colors.onSurface
+    },
+    style = if (tone == TagTone.EMPHASIZED) {
+      labelMedium.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 0.5.sp)
+    } else {
+      labelMedium
+    }
   )
 }
 
 @Composable
-private fun LabeledValue(
-  label: String,
-  value: String
-) {
+private fun LabeledValue(label: String, value: String) {
   Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
     SmallText(label, Modifier.padding(end = 8.dp))
     Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
@@ -114,12 +101,7 @@ internal fun DetailTable(details: List<Detail>) {
 }
 
 @Composable
-internal fun SignalRowHeader(
-  tag: String,
-  title: String,
-  subtitle: List<String>,
-  content: @Composable RowScope.() -> Unit = {}
-) {
+internal fun SignalRowHeader(tag: String, title: String, subtitle: List<String>, content: @Composable RowScope.() -> Unit = {}) {
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Tag(tag, tone = TagTone.BADGE)
     Spacer(Modifier.width(12.dp))

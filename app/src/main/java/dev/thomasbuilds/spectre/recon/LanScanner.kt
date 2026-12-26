@@ -48,11 +48,7 @@ private val VNC_BANNER = Regex("^RFB (\\d{3}\\.\\d{3})")
 
 enum class BannerProbe { NONE, GREETING, HTTP, RTSP }
 
-enum class TcpService(
-  val port: Int,
-  val label: String,
-  val probe: BannerProbe = BannerProbe.NONE
-) {
+enum class TcpService(val port: Int, val label: String, val probe: BannerProbe = BannerProbe.NONE) {
   SSH(22, "SSH", BannerProbe.GREETING),
   DNS(53, "DNS"),
   HTTP(80, "HTTP", BannerProbe.HTTP),
@@ -79,10 +75,7 @@ enum class TcpService(
   PLEX(32400, "Plex", BannerProbe.HTTP)
 }
 
-data class OpenPort(
-  val service: TcpService,
-  val banner: String?
-)
+data class OpenPort(val service: TcpService, val banner: String?)
 
 @Immutable
 data class HostInfo(
@@ -95,9 +88,7 @@ data class HostInfo(
 }
 
 private sealed interface Answer {
-  data class Open(
-    val port: OpenPort
-  ) : Answer
+  data class Open(val port: OpenPort) : Answer
 
   data object Refused : Answer
 }
@@ -119,40 +110,38 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
 
 /** Emits once per address, null if no host shows there. */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> =
-  flow {
-    val group = AsynchronousChannelGroup.withFixedThreadPool(1, Executors.defaultThreadFactory())
-    try {
-      emitAll(
-        addresses.asFlow().flatMapMerge(MAX_OPEN_SOCKETS / TcpService.entries.size) { address ->
-          flow { emit(group.probe(address)) }
-        }
-      )
-    } finally {
-      group.shutdownNow()
-    }
+private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> = flow {
+  val group = AsynchronousChannelGroup.withFixedThreadPool(1, Executors.defaultThreadFactory())
+  try {
+    emitAll(
+      addresses.asFlow().flatMapMerge(MAX_OPEN_SOCKETS / TcpService.entries.size) { address ->
+        flow { emit(group.probe(address)) }
+      }
+    )
+  } finally {
+    group.shutdownNow()
   }
+}
 
 /**
  * A firewall that refuses for every address looks like a network full of hosts without open ports. Such hosts are held
  * back until enough addresses stay silent.
  */
-private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> =
-  flow {
-    val refusing = mutableListOf<HostInfo>()
-    var silent = 0
-    collect { host ->
-      when {
-        host == null -> silent++
-        host.ports.isEmpty() -> refusing += host
-        else -> emit(host)
-      }
-      if (silent > addressCount * MIN_SILENT_SHARE) {
-        refusing.forEach { emit(it) }
-        refusing.clear()
-      }
+private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> = flow {
+  val refusing = mutableListOf<HostInfo>()
+  var silent = 0
+  collect { host ->
+    when {
+      host == null -> silent++
+      host.ports.isEmpty() -> refusing += host
+      else -> emit(host)
+    }
+    if (silent > addressCount * MIN_SILENT_SHARE) {
+      refusing.forEach { emit(it) }
+      refusing.clear()
     }
   }
+}
 
 private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): HostInfo? {
   val answers = coroutineScope { TcpService.entries.map { async { answer(address, it) } }.awaitAll() }
@@ -162,40 +151,31 @@ private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): HostIn
   return if (ports.isNotEmpty() || refuses) HostInfo(address, ports = ports) else null
 }
 
-private suspend fun AsynchronousChannelGroup.answer(
-  address: InetAddress,
-  service: TcpService
-): Answer? =
-  try {
-    AsynchronousSocketChannel.open(this).use { channel ->
-      if (channel.connects(InetSocketAddress(address, service.port))) {
-        Answer.Open(OpenPort(service, channel.banner(service.probe, address)))
-      } else {
-        null
-      }
+private suspend fun AsynchronousChannelGroup.answer(address: InetAddress, service: TcpService): Answer? = try {
+  AsynchronousSocketChannel.open(this).use { channel ->
+    if (channel.connects(InetSocketAddress(address, service.port))) {
+      Answer.Open(OpenPort(service, channel.banner(service.probe, address)))
+    } else {
+      null
     }
-  } catch (e: IOException) {
-    // Android throws the same exception type when it blocks the connection itself.
-    if (e.message == CONNECTION_REFUSED) Answer.Refused else null
   }
+} catch (e: IOException) {
+  // Android throws the same exception type when it blocks the connection itself.
+  if (e.message == CONNECTION_REFUSED) Answer.Refused else null
+}
 
-private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean =
-  withTimeoutOrNull(PROBE_TIMEOUT_MS) {
-    await<Void?> { connect(address, null, it) }
-    true
-  } == true
+private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean = withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+  await<Void?> { connect(address, null, it) }
+  true
+} == true
 
-private suspend fun AsynchronousSocketChannel.banner(
-  probe: BannerProbe,
-  address: InetAddress
-): String? {
-  val request =
-    when (probe) {
-      BannerProbe.NONE -> return null
-      BannerProbe.GREETING -> null
-      BannerProbe.HTTP -> "GET / HTTP/1.0\r\nHost: ${address.hostAddress}\r\nUser-Agent: Spectre-Recon\r\nConnection: close\r\n\r\n"
-      BannerProbe.RTSP -> "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"
-    }
+private suspend fun AsynchronousSocketChannel.banner(probe: BannerProbe, address: InetAddress): String? {
+  val request = when (probe) {
+    BannerProbe.NONE -> return null
+    BannerProbe.GREETING -> null
+    BannerProbe.HTTP -> "GET / HTTP/1.0\r\nHost: ${address.hostAddress}\r\nUser-Agent: Spectre-Recon\r\nConnection: close\r\n\r\n"
+    BannerProbe.RTSP -> "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"
+  }
   return exchange(request).let { fingerprint(it) ?: firstLine(it) }?.printable()
 }
 
@@ -226,42 +206,33 @@ private fun fingerprint(response: String): String? {
     ?: VNC_BANNER.find(response)?.let { "vnc · ${it.groupValues[1]}" }
 }
 
-private fun serverHeader(response: String): String? =
-  response
-    .lineSequence()
-    .drop(1)
-    .takeWhile { it.isNotEmpty() }
-    .firstOrNull { it.startsWith("Server:", ignoreCase = true) }
-    ?.substringAfter(':')
-    ?.trim()
-    ?.takeIf { it.isNotEmpty() }
+private fun serverHeader(response: String): String? = response
+  .lineSequence()
+  .drop(1)
+  .takeWhile { it.isNotEmpty() }
+  .firstOrNull { it.startsWith("Server:", ignoreCase = true) }
+  ?.substringAfter(':')
+  ?.trim()
+  ?.takeIf { it.isNotEmpty() }
 
 private fun firstLine(response: String): String? = response.lineSequence().first().takeUnless { it.startsWith(TLS_ALERT) }
 
-private suspend fun reverseLookup(host: HostInfo): String? =
-  withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
-    suspendCancellableCoroutine { continuation ->
-      val lookups = if (host.ports.isEmpty()) PORTLESS_LOOKUPS else REVERSE_LOOKUPS
-      lookups.asExecutor().execute {
-        if (continuation.isActive) continuation.resume(host.address.canonicalHostName.takeIf { it != host.address.hostAddress })
-      }
+private suspend fun reverseLookup(host: HostInfo): String? = withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
+  suspendCancellableCoroutine { continuation ->
+    val lookups = if (host.ports.isEmpty()) PORTLESS_LOOKUPS else REVERSE_LOOKUPS
+    lookups.asExecutor().execute {
+      if (continuation.isActive) continuation.resume(host.address.canonicalHostName.takeIf { it != host.address.hostAddress })
     }
   }
+}
 
 @IgnorableReturnValue
-private suspend fun <T> await(start: (CompletionHandler<T, Any?>) -> Unit): T =
-  suspendCancellableCoroutine { continuation ->
-    start(
-      object : CompletionHandler<T, Any?> {
-        override fun completed(
-          result: T,
-          attachment: Any?
-        ) = continuation.resume(result)
+private suspend fun <T> await(start: (CompletionHandler<T, Any?>) -> Unit): T = suspendCancellableCoroutine { continuation ->
+  start(
+    object : CompletionHandler<T, Any?> {
+      override fun completed(result: T, attachment: Any?) = continuation.resume(result)
 
-        override fun failed(
-          exc: Throwable,
-          attachment: Any?
-        ) = continuation.resumeWithException(exc)
-      }
-    )
-  }
+      override fun failed(exc: Throwable, attachment: Any?) = continuation.resumeWithException(exc)
+    }
+  )
+}

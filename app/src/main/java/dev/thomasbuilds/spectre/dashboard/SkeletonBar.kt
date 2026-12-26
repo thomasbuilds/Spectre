@@ -18,11 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SkeletonBar(
-  width: Dp,
-  height: Dp,
-  cornerRadius: Dp = 4.dp
-) {
+internal fun SkeletonBar(width: Dp, height: Dp, cornerRadius: Dp = 4.dp) {
   val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
     initialValue = 0.35f,
     targetValue = 0.75f,

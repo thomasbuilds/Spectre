@@ -68,38 +68,33 @@ internal fun googleType(record: ScanRecord): String? {
   }
 }
 
-internal fun advertisementHex(
-  record: ScanRecord,
-  companies: Map<String, String>
-): String? =
-  buildList {
-    record.manufacturerSpecificData?.forEach { id, bytes ->
-      if (bytes.isNotEmpty()) {
-        val code = hexCode(id)
-        add("Manufacturer 0x$code (${companies[code] ?: "Unknown"}): ${bytes.toSpacedHex()}")
-      }
+internal fun advertisementHex(record: ScanRecord, companies: Map<String, String>): String? = buildList {
+  record.manufacturerSpecificData?.forEach { id, bytes ->
+    if (bytes.isNotEmpty()) {
+      val code = hexCode(id)
+      add("Manufacturer 0x$code (${companies[code] ?: "Unknown"}): ${bytes.toSpacedHex()}")
     }
-    record.serviceData?.forEach { (uuid, bytes) ->
-      if (bytes.isNotEmpty()) add("Service ${shortUuid(uuid.uuid)}: ${bytes.toSpacedHex()}")
-    }
-  }.joinToString("\n").ifEmpty { null }
+  }
+  record.serviceData?.forEach { (uuid, bytes) ->
+    if (bytes.isNotEmpty()) add("Service ${shortUuid(uuid.uuid)}: ${bytes.toSpacedHex()}")
+  }
+}.joinToString("\n").ifEmpty { null }
 
-private val APPLE_TYPES =
-  mapOf(
-    0x01 to "Background services",
-    0x02 to "iBeacon",
-    0x03 to "AirPrint",
-    0x05 to "AirDrop",
-    0x06 to "HomeKit",
-    0x07 to "Proximity pairing",
-    0x08 to "Hey Siri",
-    0x09 to "AirPlay target",
-    0x0A to "AirPlay source",
-    0x0B to "Magic Switch",
-    0x0C to "Handoff",
-    0x0D to "Instant Hotspot request",
-    0x0E to "Instant Hotspot",
-    0x0F to "Nearby action",
-    0x10 to "Nearby info",
-    0x12 to "Find My"
-  )
+private val APPLE_TYPES = mapOf(
+  0x01 to "Background services",
+  0x02 to "iBeacon",
+  0x03 to "AirPrint",
+  0x05 to "AirDrop",
+  0x06 to "HomeKit",
+  0x07 to "Proximity pairing",
+  0x08 to "Hey Siri",
+  0x09 to "AirPlay target",
+  0x0A to "AirPlay source",
+  0x0B to "Magic Switch",
+  0x0C to "Handoff",
+  0x0D to "Instant Hotspot request",
+  0x0E to "Instant Hotspot",
+  0x0F to "Nearby action",
+  0x10 to "Nearby info",
+  0x12 to "Find My"
+)

@@ -22,11 +22,7 @@ import dev.thomasbuilds.spectre.ui.list.detailsOf
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
 import dev.thomasbuilds.spectre.ui.list.signalList
 
-internal fun bluetoothRows(
-  signals: List<BluetoothSignal>,
-  filters: BluetoothFilters,
-  showStale: Boolean
-): ListRows<BluetoothSignal> {
+internal fun bluetoothRows(signals: List<BluetoothSignal>, filters: BluetoothFilters, showStale: Boolean): ListRows<BluetoothSignal> {
   val visible = if (showStale) signals else signals.filterNot { it.isStale }
   return ListRows(filters.sorted(visible.filter(filters::accepts).sortedBy { it.address }), visible.size, filters.isActive)
 }
@@ -58,40 +54,37 @@ internal fun LazyListScope.bluetoothList(
 )
 
 @Composable
-private fun BluetoothHeader(signal: BluetoothSignal) =
-  SignalRowHeader(
-    tag = signal.address.takeLast(5),
-    title = signal.displayName,
-    subtitle = listOf("${signal.rssi} dBm", signal.distanceMeters?.let(::formatEstimatedDistance) ?: "Pending")
-  ) {
-    if (signal.seenConnectable && !signal.isBonded) Tag("Connectable")
-    if (signal.isBonded) Tag("Paired", tone = TagTone.OUTLINED)
-  }
+private fun BluetoothHeader(signal: BluetoothSignal) = SignalRowHeader(
+  tag = signal.address.takeLast(5),
+  title = signal.displayName,
+  subtitle = listOf("${signal.rssi} dBm", signal.distanceMeters?.let(::formatEstimatedDistance) ?: "Pending")
+) {
+  if (signal.seenConnectable && !signal.isBonded) Tag("Connectable")
+  if (signal.isBonded) Tag("Paired", tone = TagTone.OUTLINED)
+}
 
-private fun BluetoothSignal.details(): List<Detail> =
-  detailsOf(
-    "Name" to displayName,
-    "MAC" to address,
-    "Vendor" to vendor,
-    "Adv TX power" to txPowerDbm?.let { "$it dBm" },
-    "iBeacon UUID" to ibeacon?.uuid,
-    "iBeacon major" to ibeacon?.major,
-    "iBeacon minor" to ibeacon?.minor,
-    "iBeacon RSSI@1m" to ibeacon?.rssiAtOneMeterDbm?.let { "$it dBm" },
-    "Connectable" to
-      when {
-        !seenConnectable -> "No"
-        seenNonConnectable -> "Sometimes"
-        else -> "Yes"
-      },
-    "Address type" to addressType?.label,
-    "Primary PHY" to primaryPhy?.label,
-    "Secondary PHY" to secondaryPhy?.label,
-    "Service UUIDs" to serviceUuids.joinToString().ifEmpty { null },
-    "Service data" to if (serviceDataCount > 0) serviceDataCount.counted("entry", "entries") else null,
-    "Manufacturer" to manufacturers.joinToString { it.name ?: it.idHex }.ifEmpty { null },
-    "Apple type" to appleTypes.joinToString().ifEmpty { null },
-    "Google type" to googleType,
-    "Microsoft type" to microsoftType,
-    "Adv flags" to advertiseFlags?.toByte()?.toPrefixedHex()
-  )
+private fun BluetoothSignal.details(): List<Detail> = detailsOf(
+  "Name" to displayName,
+  "MAC" to address,
+  "Vendor" to vendor,
+  "Adv TX power" to txPowerDbm?.let { "$it dBm" },
+  "iBeacon UUID" to ibeacon?.uuid,
+  "iBeacon major" to ibeacon?.major,
+  "iBeacon minor" to ibeacon?.minor,
+  "iBeacon RSSI@1m" to ibeacon?.rssiAtOneMeterDbm?.let { "$it dBm" },
+  "Connectable" to when {
+    !seenConnectable -> "No"
+    seenNonConnectable -> "Sometimes"
+    else -> "Yes"
+  },
+  "Address type" to addressType?.label,
+  "Primary PHY" to primaryPhy?.label,
+  "Secondary PHY" to secondaryPhy?.label,
+  "Service UUIDs" to serviceUuids.joinToString().ifEmpty { null },
+  "Service data" to if (serviceDataCount > 0) serviceDataCount.counted("entry", "entries") else null,
+  "Manufacturer" to manufacturers.joinToString { it.name ?: it.idHex }.ifEmpty { null },
+  "Apple type" to appleTypes.joinToString().ifEmpty { null },
+  "Google type" to googleType,
+  "Microsoft type" to microsoftType,
+  "Adv flags" to advertiseFlags?.toByte()?.toPrefixedHex()
+)

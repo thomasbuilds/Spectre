@@ -3,10 +3,7 @@ package dev.thomasbuilds.spectre.gnss
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
 
-enum class Constellation(
-  val label: String,
-  val shortLabel: String
-) {
+enum class Constellation(val label: String, val shortLabel: String) {
   GPS("GPS", "GPS"),
   GLONASS("GLONASS", "GLO"),
   GALILEO("Galileo", "GAL"),
@@ -17,12 +14,7 @@ enum class Constellation(
   UNKNOWN("Unknown", "?")
 }
 
-data class GnssBandReading(
-  val name: String?,
-  val carrierMhz: Float?,
-  val cn0DbHz: Float,
-  val usedInFix: Boolean
-)
+data class GnssBandReading(val name: String?, val carrierMhz: Float?, val cn0DbHz: Float, val usedInFix: Boolean)
 
 @Immutable
 data class GnssSignal(

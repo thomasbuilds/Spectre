@@ -17,11 +17,10 @@ data class ScanState(
 ) {
   val isLocationOff: Boolean get() = Source.entries.any { this[it].status == SourceStatus.LOCATION_OFF }
 
-  operator fun get(source: Source): SourceState<*> =
-    when (source) {
-      Source.CELLULAR -> cellular
-      Source.WIFI -> wifi
-      Source.BLUETOOTH -> bluetooth
-      Source.GNSS -> gnss
-    }
+  operator fun get(source: Source): SourceState<*> = when (source) {
+    Source.CELLULAR -> cellular
+    Source.WIFI -> wifi
+    Source.BLUETOOTH -> bluetooth
+    Source.GNSS -> gnss
+  }
 }

@@ -15,41 +15,35 @@ private val GLONASS_FCN_SVIDS = 93..106
 
 internal fun gnssRows(signals: List<GnssSignal>): ListRows<GnssSignal> = ListRows(signals.sortedByDescending { it.cn0DbHz }, signals.size)
 
-internal fun LazyListScope.gnssList(
-  rows: ListRows<GnssSignal>,
-  ready: Boolean,
-  expandedKey: String?,
-  onToggle: (String) -> Unit
-) = signalList(
-  title = "GNSS Satellites",
-  rows = rows,
-  ready = ready,
-  expandedKey = expandedKey,
-  onToggle = onToggle,
-  header = { GnssHeader(it) },
-  details = { DetailTable(it.details()) }
-)
+internal fun LazyListScope.gnssList(rows: ListRows<GnssSignal>, ready: Boolean, expandedKey: String?, onToggle: (String) -> Unit) =
+  signalList(
+    title = "GNSS Satellites",
+    rows = rows,
+    ready = ready,
+    expandedKey = expandedKey,
+    onToggle = onToggle,
+    header = { GnssHeader(it) },
+    details = { DetailTable(it.details()) }
+  )
 
 @Composable
 private fun GnssHeader(signal: GnssSignal) {
-  val title =
-    if (signal.constellation == Constellation.GLONASS && signal.svid in GLONASS_FCN_SVIDS) {
-      "FCN ${signal.svid - GLONASS_FCN_SVID_OFFSET}"
-    } else {
-      "SV ${signal.svid}"
-    }
+  val title = if (signal.constellation == Constellation.GLONASS && signal.svid in GLONASS_FCN_SVIDS) {
+    "FCN ${signal.svid - GLONASS_FCN_SVID_OFFSET}"
+  } else {
+    "SV ${signal.svid}"
+  }
   SignalRowHeader(signal.constellation.shortLabel, title, listOf("${signal.cn0DbHz.roundToInt()} dB-Hz"))
 }
 
-private fun GnssSignal.details(): List<Detail> =
-  detailsOf(
-    "Constellation" to constellation.label,
-    "Elevation" to elevationDeg.formatAngle(),
-    "Azimuth" to azimuthDeg.formatAngle(),
-    "Range rate" to rangeRateMps.formatRangeRate(),
-    "Ephemeris data" to hasEphemeris.formatReported(),
-    "Almanac data" to hasAlmanac.formatReported()
-  ) + bands.map { it.toDetail() }
+private fun GnssSignal.details(): List<Detail> = detailsOf(
+  "Constellation" to constellation.label,
+  "Elevation" to elevationDeg.formatAngle(),
+  "Azimuth" to azimuthDeg.formatAngle(),
+  "Range rate" to rangeRateMps.formatRangeRate(),
+  "Ephemeris data" to hasEphemeris.formatReported(),
+  "Almanac data" to hasAlmanac.formatReported()
+) + bands.map { it.toDetail() }
 
 private fun GnssBandReading.toDetail(): Detail {
   val label = name ?: carrierMhz?.roundToIntOrNull()?.let { "$it MHz" } ?: "Unknown band"

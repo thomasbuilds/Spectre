@@ -48,21 +48,14 @@ private data class SourceSummary(
   val reading: String
 )
 
-private fun ScanState.summary(source: Source): SourceSummary =
-  when (source) {
-    Source.CELLULAR -> summaryOf(R.drawable.ic_signal_cellular_alt, cellular, "cell", exposure.cellularDbm, "dBm")
-    Source.WIFI -> summaryOf(R.drawable.ic_wifi, wifi, "AP", exposure.wifiDbm, "dBm")
-    Source.BLUETOOTH -> summaryOf(R.drawable.ic_bluetooth, bluetooth, "device", exposure.bluetoothDbm, "dBm")
-    Source.GNSS -> summaryOf(R.drawable.ic_satellite_alt, gnss, "satellite", gnss.signals.maxOfOrNull { it.cn0DbHz }?.roundToInt(), "dB-Hz")
-  }
+private fun ScanState.summary(source: Source): SourceSummary = when (source) {
+  Source.CELLULAR -> summaryOf(R.drawable.ic_signal_cellular_alt, cellular, "cell", exposure.cellularDbm, "dBm")
+  Source.WIFI -> summaryOf(R.drawable.ic_wifi, wifi, "AP", exposure.wifiDbm, "dBm")
+  Source.BLUETOOTH -> summaryOf(R.drawable.ic_bluetooth, bluetooth, "device", exposure.bluetoothDbm, "dBm")
+  Source.GNSS -> summaryOf(R.drawable.ic_satellite_alt, gnss, "satellite", gnss.signals.maxOfOrNull { it.cn0DbHz }?.roundToInt(), "dB-Hz")
+}
 
-private fun summaryOf(
-  @DrawableRes icon: Int,
-  state: SourceState<*>,
-  noun: String,
-  level: Int?,
-  unit: String
-): SourceSummary {
+private fun summaryOf(@DrawableRes icon: Int, state: SourceState<*>, noun: String, level: Int?, unit: String): SourceSummary {
   val count = state.signals.count { !it.isStale }.counted(noun)
   return SourceSummary(icon, state.status, state.ready, count, reading = if (level == null) "—" else "$level $unit")
 }
@@ -96,25 +89,18 @@ internal fun SourceCards(
 }
 
 @Composable
-private fun SourceCard(
-  source: Source,
-  summary: SourceSummary,
-  isOpen: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier
-) {
+private fun SourceCard(source: Source, summary: SourceSummary, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme
   Card(
     onClick = onClick,
     modifier = modifier.semantics { selected = isOpen },
     enabled = summary.status !in DEAD_ENDS,
     shape = RoundedCornerShape(14.dp),
-    colors =
-      CardDefaults.cardColors(
-        containerColor = colors.surface,
-        disabledContainerColor = colors.surface,
-        disabledContentColor = colors.onSurfaceVariant
-      ),
+    colors = CardDefaults.cardColors(
+      containerColor = colors.surface,
+      disabledContainerColor = colors.surface,
+      disabledContentColor = colors.onSurfaceVariant
+    ),
     border = BorderStroke(1.dp, if (isOpen) colors.primary else colors.outlineVariant)
   ) {
     Column(Modifier.padding(14.dp).fillMaxSize()) {
@@ -150,13 +136,12 @@ private fun SourceCard(
 }
 
 private val SourceStatus.message: String?
-  get() =
-    when (this) {
-      SourceStatus.NO_PERMISSION -> "Tap to grant permission"
-      SourceStatus.RADIO_OFF -> "Tap to turn on"
-      SourceStatus.NO_SIM -> "No active SIM"
-      SourceStatus.UNSUPPORTED -> "Not supported"
-      SourceStatus.FAILED -> "Scan failed, retrying"
-      SourceStatus.LOCATION_OFF -> "Location is off"
-      SourceStatus.OK -> null
-    }
+  get() = when (this) {
+    SourceStatus.NO_PERMISSION -> "Tap to grant permission"
+    SourceStatus.RADIO_OFF -> "Tap to turn on"
+    SourceStatus.NO_SIM -> "No active SIM"
+    SourceStatus.UNSUPPORTED -> "Not supported"
+    SourceStatus.FAILED -> "Scan failed, retrying"
+    SourceStatus.LOCATION_OFF -> "Location is off"
+    SourceStatus.OK -> null
+  }

@@ -34,9 +34,7 @@ import dev.thomasbuilds.spectre.settings.SettingsScreen
 import dev.thomasbuilds.spectre.settings.SettingsViewModel
 import dev.thomasbuilds.spectre.ui.theme.SpectreTheme
 
-private enum class Screen(
-  val parent: Screen?
-) {
+private enum class Screen(val parent: Screen?) {
   DASHBOARD(null),
   SETTINGS(DASHBOARD),
   HELP(SETTINGS),

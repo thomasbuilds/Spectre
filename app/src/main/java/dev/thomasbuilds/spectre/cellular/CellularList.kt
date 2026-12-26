@@ -72,18 +72,16 @@ private fun CellSignal.details(): List<Detail> = detailsOf("Status" to role.labe
 private fun CellReading.details(): List<Detail> {
   val frequency = "Frequency" to downlinkMhz?.let(::formatMhz)
   val physical = type.physicalIdName to physicalId
-  val identity =
-    when (type) {
-      CellNetworkType.NR -> detailsOf("NCI" to cellId, physical, "TAC" to areaCode, "NR-ARFCN" to arfcn, frequency)
-      CellNetworkType.LTE -> detailsOf("CI" to cellId, physical, "TAC" to areaCode, "EARFCN" to arfcn, frequency)
-      CellNetworkType.WCDMA -> detailsOf("CID" to cellId, physical, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
-      CellNetworkType.GSM -> detailsOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, physical)
-    }
-  val carrier =
-    detailsOf(
-      "Bandwidth" to bandwidthKhz?.let { "${(it / 1000.0).toString().removeSuffix(".0")} MHz" },
-      "Bands" to bands.joinToString { if (type == CellNetworkType.NR) "n$it" else "B$it" }.ifEmpty { null }
-    )
+  val identity = when (type) {
+    CellNetworkType.NR -> detailsOf("NCI" to cellId, physical, "TAC" to areaCode, "NR-ARFCN" to arfcn, frequency)
+    CellNetworkType.LTE -> detailsOf("CI" to cellId, physical, "TAC" to areaCode, "EARFCN" to arfcn, frequency)
+    CellNetworkType.WCDMA -> detailsOf("CID" to cellId, physical, "LAC" to areaCode, "UARFCN" to arfcn, frequency)
+    CellNetworkType.GSM -> detailsOf("CID" to cellId, "LAC" to areaCode, "ARFCN" to arfcn, frequency, physical)
+  }
+  val carrier = detailsOf(
+    "Bandwidth" to bandwidthKhz?.let { "${(it / 1000.0).toString().removeSuffix(".0")} MHz" },
+    "Bands" to bands.joinToString { if (type == CellNetworkType.NR) "n$it" else "B$it" }.ifEmpty { null }
+  )
   val readings = metrics.map { (metric, value) -> Detail(metric.label, listOfNotNull(value, metric.unit).joinToString(" ")) }
   return detailsOf("MCC" to mcc, "MNC" to mnc) + identity + carrier + readings + detailsOf("TA" to timingAdvance)
 }

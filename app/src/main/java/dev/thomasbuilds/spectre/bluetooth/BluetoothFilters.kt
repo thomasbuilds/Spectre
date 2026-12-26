@@ -4,9 +4,7 @@ import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.ui.list.TextFilter
 import java.io.Serializable
 
-enum class BluetoothSort(
-  val label: String
-) {
+enum class BluetoothSort(val label: String) {
   SIGNAL("Signal strength"),
   ADDRESS("MAC address"),
   DETECTION("Detection order")
@@ -20,14 +18,12 @@ data class BluetoothFilters(
 ) : Serializable {
   val isActive: Boolean get() = addressTypes.isNotEmpty() || manufacturer.isActive
 
-  fun accepts(signal: BluetoothSignal): Boolean =
-    (addressTypes.isEmpty() || signal.addressType in addressTypes) &&
-      manufacturer.accepts { token -> signal.manufacturers.any { it.matches(token) } }
+  fun accepts(signal: BluetoothSignal): Boolean = (addressTypes.isEmpty() || signal.addressType in addressTypes) &&
+    manufacturer.accepts { token -> signal.manufacturers.any { it.matches(token) } }
 
-  fun sorted(signals: List<BluetoothSignal>): List<BluetoothSignal> =
-    when (sort) {
-      BluetoothSort.SIGNAL -> signals.sortedByDescending { it.rssi }
-      BluetoothSort.ADDRESS -> signals.sortedBy { it.address }
-      BluetoothSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
-    }
+  fun sorted(signals: List<BluetoothSignal>): List<BluetoothSignal> = when (sort) {
+    BluetoothSort.SIGNAL -> signals.sortedByDescending { it.rssi }
+    BluetoothSort.ADDRESS -> signals.sortedBy { it.address }
+    BluetoothSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
+  }
 }

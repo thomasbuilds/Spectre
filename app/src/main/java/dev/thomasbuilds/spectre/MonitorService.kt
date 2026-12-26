@@ -46,10 +46,7 @@ private const val REFRESH_INTERVAL_MS = 5_000L
 
 private val canSwipeAway = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-private data class NotificationContent(
-  val exposure: ExposureReading,
-  val appVisible: Boolean
-)
+private data class NotificationContent(val exposure: ExposureReading, val appVisible: Boolean)
 
 class MonitorService : Service() {
   private val scope = MainScope()
@@ -85,11 +82,7 @@ class MonitorService : Service() {
     )
   }
 
-  override fun onStartCommand(
-    intent: Intent?,
-    flags: Int,
-    startId: Int
-  ): Int {
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent?.action == ACTION_STOP) {
       updates?.cancel()
       checkNotNull(getSystemService(ActivityManager::class.java)).appTasks.forEach { it.finishAndRemoveTask() }
@@ -98,17 +91,16 @@ class MonitorService : Service() {
     }
     startForeground(NOTIFICATION_ID, notification(current), foregroundServiceType())
     if (updates == null) {
-      updates =
-        scope.launch {
-          contents().collect {
-            if (it.appVisible || isBackgroundNotificationShown) {
-              current = it
-              notifications.notify(NOTIFICATION_ID, notification(it))
-            } else {
-              stopSelf()
-            }
+      updates = scope.launch {
+        contents().collect {
+          if (it.appVisible || isBackgroundNotificationShown) {
+            current = it
+            notifications.notify(NOTIFICATION_ID, notification(it))
+          } else {
+            stopSelf()
           }
         }
+      }
     }
     return START_NOT_STICKY
   }
@@ -118,37 +110,35 @@ class MonitorService : Service() {
     super.onDestroy()
   }
 
-  private fun contents(): Flow<NotificationContent> =
-    combine(
-      (application as SpectreApp)
-        .monitor.exposure
-        .map { it.total }
-        .distinctUntilChanged()
-        .throttleTotals(),
-      ProcessLifecycleOwner
-        .get()
-        .lifecycle.currentStateFlow
-        .map { it.isAtLeast(Lifecycle.State.STARTED) }
-        .distinctUntilChanged(),
-      nowAndOnBroadcast(
-        NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED,
-        NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED
-      )
-    ) { exposure, appVisible, _ -> NotificationContent(exposure, appVisible) }
+  private fun contents(): Flow<NotificationContent> = combine(
+    (application as SpectreApp)
+      .monitor.exposure
+      .map { it.total }
+      .distinctUntilChanged()
+      .throttleTotals(),
+    ProcessLifecycleOwner
+      .get()
+      .lifecycle.currentStateFlow
+      .map { it.isAtLeast(Lifecycle.State.STARTED) }
+      .distinctUntilChanged(),
+    nowAndOnBroadcast(
+      NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED,
+      NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED
+    )
+  ) { exposure, appVisible, _ -> NotificationContent(exposure, appVisible) }
 
-  private fun notification(content: NotificationContent): Notification =
-    NotificationCompat
-      .Builder(this, if (content.appVisible) FOREGROUND_CHANNEL else BACKGROUND_CHANNEL)
-      .setSmallIcon(R.drawable.ic_notification)
-      .setContentTitle(content.exposure.headline)
-      .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { canSwipeAway }).joinToString(" · "))
-      .setContentIntent(openApp)
-      .setDeleteIntent(stop)
-      .apply { if (!canSwipeAway) addAction(0, "Close app", stop) }
-      .setShowWhen(false)
-      .setSilent(true)
-      .setCategory(NotificationCompat.CATEGORY_SERVICE)
-      .build()
+  private fun notification(content: NotificationContent): Notification = NotificationCompat
+    .Builder(this, if (content.appVisible) FOREGROUND_CHANNEL else BACKGROUND_CHANNEL)
+    .setSmallIcon(R.drawable.ic_notification)
+    .setContentTitle(content.exposure.headline)
+    .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { canSwipeAway }).joinToString(" · "))
+    .setContentIntent(openApp)
+    .setDeleteIntent(stop)
+    .apply { if (!canSwipeAway) addAction(0, "Close app", stop) }
+    .setShowWhen(false)
+    .setSilent(true)
+    .setCategory(NotificationCompat.CATEGORY_SERVICE)
+    .build()
 }
 
 internal fun Context.startMonitoring() {
@@ -162,22 +152,17 @@ internal fun Context.startMonitoring() {
   }
 }
 
-private fun channel(
-  id: String,
-  name: String,
-  importance: Int
-) = NotificationChannel(id, name, importance).apply {
+private fun channel(id: String, name: String, importance: Int) = NotificationChannel(id, name, importance).apply {
   description = "Continuous monitoring of ambient RF signals"
   setShowBadge(false)
   setSound(null, null)
 }
 
-private fun foregroundServiceType(): Int =
-  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-  } else {
-    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-  }
+private fun foregroundServiceType(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+  ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+} else {
+  ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+}
 
 // The total changes all the time, but a radio that was switched has to show at once.
 @OptIn(ExperimentalCoroutinesApi::class)

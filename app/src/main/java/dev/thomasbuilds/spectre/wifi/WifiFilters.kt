@@ -4,17 +4,13 @@ import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.ui.list.TextFilter
 import java.io.Serializable
 
-enum class WpsFilter(
-  val label: String
-) {
+enum class WpsFilter(val label: String) {
   ANY("Any"),
   ENABLED("Yes"),
   DISABLED("No")
 }
 
-enum class WifiSort(
-  val label: String
-) {
+enum class WifiSort(val label: String) {
   SIGNAL("Signal strength"),
   NAME("Name"),
   DETECTION("Detection order")
@@ -30,16 +26,14 @@ data class WifiFilters(
 ) : Serializable {
   val isActive: Boolean get() = bands.isNotEmpty() || security.isNotEmpty() || wps != WpsFilter.ANY || vendor.isActive
 
-  fun accepts(signal: WifiSignal): Boolean =
-    (bands.isEmpty() || signal.band in bands) &&
-      (security.isEmpty() || signal.security.any { it in security }) &&
-      (wps == WpsFilter.ANY || signal.hasWps == (wps == WpsFilter.ENABLED)) &&
-      vendor.accepts { signal.vendor?.contains(it, ignoreCase = true) == true }
+  fun accepts(signal: WifiSignal): Boolean = (bands.isEmpty() || signal.band in bands) &&
+    (security.isEmpty() || signal.security.any { it in security }) &&
+    (wps == WpsFilter.ANY || signal.hasWps == (wps == WpsFilter.ENABLED)) &&
+    vendor.accepts { signal.vendor?.contains(it, ignoreCase = true) == true }
 
-  fun sorted(signals: List<WifiSignal>): List<WifiSignal> =
-    when (sort) {
-      WifiSort.SIGNAL -> signals.sortedByDescending { it.rssi }
-      WifiSort.NAME -> signals.sortedBy { it.displayName.lowercase() }
-      WifiSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
-    }
+  fun sorted(signals: List<WifiSignal>): List<WifiSignal> = when (sort) {
+    WifiSort.SIGNAL -> signals.sortedByDescending { it.rssi }
+    WifiSort.NAME -> signals.sortedBy { it.displayName.lowercase() }
+    WifiSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
+  }
 }

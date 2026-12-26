@@ -59,36 +59,30 @@ private fun Int.toAddress(): InetAddress = InetAddress.getByAddress(ByteBuffer.a
 
 internal val InetAddress.sortKey: UInt get() = ByteBuffer.wrap(address).int.toUInt()
 
-internal fun Context.localSubnets(): Flow<LocalSubnet?> =
-  callbackFlow {
-    val connectivity = checkNotNull(getSystemService(ConnectivityManager::class.java))
-    var current: Network? = null
-    val callback =
-      object : ConnectivityManager.NetworkCallback() {
-        override fun onLinkPropertiesChanged(
-          network: Network,
-          linkProperties: LinkProperties
-        ) {
-          current = network
-          trySend(linkProperties.toLocalSubnet(network))
-        }
+internal fun Context.localSubnets(): Flow<LocalSubnet?> = callbackFlow {
+  val connectivity = checkNotNull(getSystemService(ConnectivityManager::class.java))
+  var current: Network? = null
+  val callback = object : ConnectivityManager.NetworkCallback() {
+    override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+      current = network
+      trySend(linkProperties.toLocalSubnet(network))
+    }
 
-        override fun onLost(network: Network) {
-          if (network != current) return
-          current = null
-          trySend(null)
-        }
-      }
-    val request =
-      NetworkRequest
-        .Builder()
-        .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-        .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
-        .build()
-    trySend(null)
-    connectivity.registerBestMatchingNetworkCallback(request, callback, Handler(Looper.getMainLooper()))
-    awaitClose { connectivity.unregisterNetworkCallback(callback) }
+    override fun onLost(network: Network) {
+      if (network != current) return
+      current = null
+      trySend(null)
+    }
   }
+  val request = NetworkRequest
+    .Builder()
+    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+    .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+    .build()
+  trySend(null)
+  connectivity.registerBestMatchingNetworkCallback(request, callback, Handler(Looper.getMainLooper()))
+  awaitClose { connectivity.unregisterNetworkCallback(callback) }
+}
 
 private fun LinkProperties.toLocalSubnet(network: Network): LocalSubnet? {
   val ipv4 = linkAddresses.firstOrNull { it.address is Inet4Address } ?: return null

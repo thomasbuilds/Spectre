@@ -60,21 +60,11 @@ import java.io.Serializable
 
 private const val STATUS_BAR_FADE_START = 0.7f
 
-data class HelpText(
-  val title: String,
-  val text: String
-) : Serializable
+data class HelpText(val title: String, val text: String) : Serializable
 
 /** Scrolls what gets the keyboard focus clear of the system bars, which the content runs behind. */
-private class ClearOfBars(
-  private val insets: WindowInsets,
-  private val density: Density
-) : BringIntoViewSpec {
-  override fun calculateScrollDistance(
-    offset: Float,
-    size: Float,
-    containerSize: Float
-  ): Float {
+private class ClearOfBars(private val insets: WindowInsets, private val density: Density) : BringIntoViewSpec {
+  override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
     val top = insets.getTop(density)
     return super.calculateScrollDistance(offset - top, size, containerSize - top - insets.getBottom(density))
   }
@@ -82,10 +72,7 @@ private class ClearOfBars(
 
 /** The surface of a whole screen. TalkBack announces its [title], and its content can scroll behind the status bar. */
 @Composable
-internal fun ScreenSurface(
-  title: String,
-  content: @Composable () -> Unit
-) {
+internal fun ScreenSurface(title: String, content: @Composable () -> Unit) {
   val background = MaterialTheme.colorScheme.background
   val insets = WindowInsets.safeDrawing
   val density = LocalDensity.current
@@ -103,12 +90,7 @@ internal fun ScreenSurface(
 }
 
 @Composable
-internal fun SubScreen(
-  title: String,
-  onBack: () -> Unit,
-  help: String? = null,
-  content: LazyListScope.() -> Unit
-) {
+internal fun SubScreen(title: String, onBack: () -> Unit, help: String? = null, content: LazyListScope.() -> Unit) {
   var showHelp by rememberSaveable { mutableStateOf(false) }
   val insets = WindowInsets.safeDrawing
   ScreenSurface(title) {
@@ -133,9 +115,8 @@ internal fun SubScreen(
       }
       LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding =
-          insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues() +
-            PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues() +
+          PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
         content = content
       )
     }
@@ -153,11 +134,7 @@ internal fun SmallText(
 ) = Text(text, modifier, color = color, fontFamily = fontFamily, style = MaterialTheme.typography.bodySmall)
 
 @Composable
-internal fun SectionHeader(
-  title: String,
-  modifier: Modifier = Modifier,
-  @DrawableRes icon: Int? = null
-) {
+internal fun SectionHeader(title: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
   Row(modifier, verticalAlignment = Alignment.CenterVertically) {
     if (icon != null) {
       Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
@@ -191,12 +168,7 @@ internal fun MessageDialog(
 }
 
 @Composable
-internal fun InfoButton(
-  title: String,
-  onClick: () -> Unit,
-  buttonSize: Dp = 28.dp,
-  iconSize: Dp = 18.dp
-) {
+internal fun InfoButton(title: String, onClick: () -> Unit, buttonSize: Dp = 28.dp, iconSize: Dp = 18.dp) {
   IconButton(onClick = onClick, modifier = Modifier.size(buttonSize)) {
     Icon(
       painterResource(R.drawable.ic_info),

@@ -53,20 +53,15 @@ private const val BTC_ADDRESS = "bc1qphgd8leqsf06qlm6jjxpuw2rtq9f9hdjnhfluh"
 private const val XMR_ADDRESS = "85fzziWM1pH77HWHNhE6aAN9uaHrLL7CMFA72rVecmMDR1fUjfv9YmS6GGeiV3hDEn7e9d8v4hfMSRmmEp171fpR4nipNfZ"
 
 @Composable
-fun SettingsScreen(
-  viewModel: SettingsViewModel,
-  onBack: () -> Unit,
-  onOpenHelp: () -> Unit
-) {
+fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp: () -> Unit) {
   val settings by viewModel.settings.collectAsStateWithLifecycle()
   val context = LocalContext.current
-  val version =
-    remember(context) {
-      context.packageManager
-        .getPackageInfo(context.packageName, 0)
-        .versionName
-        .orEmpty()
-    }
+  val version = remember(context) {
+    context.packageManager
+      .getPackageInfo(context.packageName, 0)
+      .versionName
+      .orEmpty()
+  }
   SubScreen(title = "Settings", onBack = onBack) {
     item(key = "appearance", contentType = "section") {
       SettingsSection("Appearance", R.drawable.ic_brightness_6) {
@@ -114,11 +109,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsRow(
-  modifier: Modifier = Modifier,
-  verticalPadding: Dp = 10.dp,
-  content: @Composable RowScope.() -> Unit
-) {
+private fun SettingsRow(modifier: Modifier = Modifier, verticalPadding: Dp = 10.dp, content: @Composable RowScope.() -> Unit) {
   Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = verticalPadding),
     horizontalArrangement = Arrangement.SpaceBetween,
@@ -128,11 +119,7 @@ private fun SettingsRow(
 }
 
 @Composable
-private fun SettingsSection(
-  title: String,
-  @DrawableRes icon: Int,
-  content: @Composable ColumnScope.() -> Unit
-) {
+private fun SettingsSection(title: String, @DrawableRes icon: Int, content: @Composable ColumnScope.() -> Unit) {
   Column(Modifier.padding(vertical = 8.dp)) {
     SectionHeader(title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), icon)
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface) {
@@ -142,11 +129,7 @@ private fun SettingsSection(
 }
 
 @Composable
-private fun ThemeRow(
-  label: String,
-  selected: Boolean,
-  onSelect: () -> Unit
-) {
+private fun ThemeRow(label: String, selected: Boolean, onSelect: () -> Unit) {
   Row(
     Modifier
       .fillMaxWidth()
@@ -161,10 +144,7 @@ private fun ThemeRow(
 }
 
 @Composable
-private fun InfoRow(
-  label: String,
-  value: String
-) {
+private fun InfoRow(label: String, value: String) {
   SettingsRow(Modifier.semantics(mergeDescendants = true) {}) {
     Text(label, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
     Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -205,10 +185,7 @@ private fun SponsorTiles() {
 }
 
 @Composable
-private fun SponsorTile(
-  coin: String,
-  address: String
-) {
+private fun SponsorTile(coin: String, address: String) {
   val context = LocalContext.current
   Column(
     Modifier

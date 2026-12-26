@@ -24,10 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 
 private enum class DataTransport { WIFI, CELLULAR }
 
-class Monitor(
-  context: Context,
-  private val scope: CoroutineScope
-) {
+class Monitor(context: Context, private val scope: CoroutineScope) {
   private val app = context.applicationContext
   private val oui = OuiLookup(app)
   private val cellular = CellularSource(app).states().shared()
@@ -35,9 +32,8 @@ class Monitor(
   private val bluetooth = BluetoothSource(app, oui).states().shared()
 
   // The notification only needs this, and GPS would keep running if it collected the full state.
-  val exposure: StateFlow<Exposure> =
-    combine(cellular, wifi, bluetooth, ::exposureOf)
-      .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), Exposure())
+  val exposure: StateFlow<Exposure> = combine(cellular, wifi, bluetooth, ::exposureOf)
+    .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), Exposure())
 
   // Stops while another screen is open, and keeps its last value so that the dashboard doesn't start over on the way back.
   val state: StateFlow<ScanState> =
@@ -58,31 +54,25 @@ class Monitor(
 
 private fun <T : Signal> SourceState<T>.mapSignals(transform: (T) -> T): SourceState<T> = copy(signals = signals.map(transform))
 
-private fun Context.dataTransport(): Flow<DataTransport?> =
-  callbackFlow {
-    val connectivity = checkNotNull(getSystemService(ConnectivityManager::class.java))
-    val callback =
-      object : ConnectivityManager.NetworkCallback() {
-        override fun onCapabilitiesChanged(
-          network: Network,
-          capabilities: NetworkCapabilities
-        ) {
-          trySend(capabilities.dataTransport)
-        }
+private fun Context.dataTransport(): Flow<DataTransport?> = callbackFlow {
+  val connectivity = checkNotNull(getSystemService(ConnectivityManager::class.java))
+  val callback = object : ConnectivityManager.NetworkCallback() {
+    override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+      trySend(capabilities.dataTransport)
+    }
 
-        override fun onLost(network: Network) {
-          trySend(null)
-        }
-      }
-    trySend(connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.dataTransport)
-    connectivity.registerDefaultNetworkCallback(callback)
-    awaitClose { connectivity.unregisterNetworkCallback(callback) }
-  }.distinctUntilChanged()
+    override fun onLost(network: Network) {
+      trySend(null)
+    }
+  }
+  trySend(connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.dataTransport)
+  connectivity.registerDefaultNetworkCallback(callback)
+  awaitClose { connectivity.unregisterNetworkCallback(callback) }
+}.distinctUntilChanged()
 
 private val NetworkCapabilities.dataTransport: DataTransport?
-  get() =
-    when {
-      hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> DataTransport.WIFI
-      hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> DataTransport.CELLULAR
-      else -> null
-    }
+  get() = when {
+    hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> DataTransport.WIFI
+    hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> DataTransport.CELLULAR
+    else -> null
+  }

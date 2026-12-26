@@ -47,10 +47,7 @@ import dev.thomasbuilds.spectre.ui.kit.SmallText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun OptionsSheet(
-  onDismiss: () -> Unit,
-  content: @Composable ColumnScope.() -> Unit
-) {
+internal fun OptionsSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
   ModalBottomSheet(onDismissRequest = onDismiss) {
     Column(
       Modifier
@@ -64,30 +61,19 @@ internal fun OptionsSheet(
 }
 
 @Composable
-internal fun FilterSection(
-  title: String,
-  @DrawableRes icon: Int,
-  content: @Composable () -> Unit
-) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-  SectionHeader(title, icon = icon)
-  content()
-}
+internal fun FilterSection(title: String, @DrawableRes icon: Int, content: @Composable () -> Unit) =
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    SectionHeader(title, icon = icon)
+    content()
+  }
 
 @Composable
-internal fun <T> SingleChoice(
-  options: List<T>,
-  selected: T,
-  label: (T) -> String,
-  onSelect: (T) -> Unit
-) = Chips(options, { it == selected }, label, onSelect, Role.RadioButton, Modifier.selectableGroup())
+internal fun <T> SingleChoice(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) =
+  Chips(options, { it == selected }, label, onSelect, Role.RadioButton, Modifier.selectableGroup())
 
 @Composable
-internal fun <T> MultiChoice(
-  options: List<T>,
-  selected: Set<T>,
-  label: (T) -> String,
-  onChange: (Set<T>) -> Unit
-) = Chips(options, { it in selected }, label, { onChange(if (it in selected) selected - it else selected + it) }, Role.Checkbox)
+internal fun <T> MultiChoice(options: List<T>, selected: Set<T>, label: (T) -> String, onChange: (Set<T>) -> Unit) =
+  Chips(options, { it in selected }, label, { onChange(if (it in selected) selected - it else selected + it) }, Role.Checkbox)
 
 @Composable
 private fun <T> Chips(
@@ -99,13 +85,12 @@ private fun <T> Chips(
   modifier: Modifier = Modifier
 ) {
   val scheme = MaterialTheme.colorScheme
-  val chipColors =
-    FilterChipDefaults.filterChipColors(
-      containerColor = scheme.surfaceVariant,
-      labelColor = scheme.onSurface,
-      selectedContainerColor = scheme.primary,
-      selectedLabelColor = scheme.onPrimary
-    )
+  val chipColors = FilterChipDefaults.filterChipColors(
+    containerColor = scheme.surfaceVariant,
+    labelColor = scheme.onSurface,
+    selectedContainerColor = scheme.primary,
+    selectedLabelColor = scheme.onPrimary
+  )
   FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     options.forEach { option ->
       val selected = isSelected(option)
@@ -122,41 +107,33 @@ private fun <T> Chips(
 }
 
 @Composable
-internal fun TextFilterSection(
-  title: String,
-  filter: TextFilter,
-  onFilterChange: (TextFilter) -> Unit,
-  placeholder: String,
-  hint: String
-) = FilterSection(title, R.drawable.ic_filter_alt) {
-  SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
-  val state = rememberTextFieldState(filter.text)
-  val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
-  LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnChange(it) } }
-  OutlinedTextField(
-    state,
-    Modifier.fillMaxWidth(),
-    labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = true),
-    label = { Text(title) },
-    placeholder = { Text(placeholder) },
-    lineLimits = TextFieldLineLimits.SingleLine,
-    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
-  )
-  SmallText(hint, Modifier.padding(start = 4.dp, top = 2.dp))
-}
+internal fun TextFilterSection(title: String, filter: TextFilter, onFilterChange: (TextFilter) -> Unit, placeholder: String, hint: String) =
+  FilterSection(title, R.drawable.ic_filter_alt) {
+    SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
+    val state = rememberTextFieldState(filter.text)
+    val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
+    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnChange(it) } }
+    OutlinedTextField(
+      state,
+      Modifier.fillMaxWidth(),
+      labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = true),
+      label = { Text(title) },
+      placeholder = { Text(placeholder) },
+      lineLimits = TextFieldLineLimits.SingleLine,
+      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
+    )
+    SmallText(hint, Modifier.padding(start = 4.dp, top = 2.dp))
+  }
 
 @Composable
-internal fun ShowStaleSwitch(
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit,
-  description: String
-) = FilterSection("No longer detected", R.drawable.ic_history) {
-  Row(
-    Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    SmallText(description, Modifier.weight(1f))
-    Spacer(Modifier.width(12.dp))
-    Switch(checked = checked, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize())
+internal fun ShowStaleSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, description: String) =
+  FilterSection("No longer detected", R.drawable.ic_history) {
+    Row(
+      Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      SmallText(description, Modifier.weight(1f))
+      Spacer(Modifier.width(12.dp))
+      Switch(checked = checked, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize())
+    }
   }
-}

@@ -4,10 +4,7 @@ import android.bluetooth.BluetoothGattCharacteristic
 import androidx.compose.runtime.Immutable
 import java.util.UUID
 
-enum class GattProperty(
-  val mask: Int,
-  val label: String
-) {
+enum class GattProperty(val mask: Int, val label: String) {
   BROADCAST(BluetoothGattCharacteristic.PROPERTY_BROADCAST, "broadcast"),
   READ(BluetoothGattCharacteristic.PROPERTY_READ, "read"),
   WRITE_NO_RESPONSE(BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE, "write-no-resp"),
@@ -23,29 +20,15 @@ sealed interface GattReading {
 
   data object NeedsPairing : GattReading
 
-  data class Failed(
-    val status: Int
-  ) : GattReading
+  data class Failed(val status: Int) : GattReading
 
-  data class Value(
-    val text: String?,
-    val hex: String
-  ) : GattReading
+  data class Value(val text: String?, val hex: String) : GattReading
 }
 
 @Immutable
-data class GattCharacteristic(
-  val uuid: UUID,
-  val name: String?,
-  val properties: Set<GattProperty>,
-  val reading: GattReading?
-)
+data class GattCharacteristic(val uuid: UUID, val name: String?, val properties: Set<GattProperty>, val reading: GattReading?)
 
-data class GattService(
-  val uuid: UUID,
-  val name: String?,
-  val characteristics: List<GattCharacteristic>
-)
+data class GattService(val uuid: UUID, val name: String?, val characteristics: List<GattCharacteristic>)
 
 @Immutable
 sealed interface GattInspection {
@@ -55,22 +38,11 @@ sealed interface GattInspection {
 
   data object Discovering : Busy
 
-  data class Reading(
-    val done: Int,
-    val total: Int
-  ) : Busy
+  data class Reading(val done: Int, val total: Int) : Busy
 
-  data class Done(
-    val services: List<GattService>,
-    val note: String?
-  ) : GattInspection
+  data class Done(val services: List<GattService>, val note: String?) : GattInspection
 
-  data class Failed(
-    val reason: String
-  ) : GattInspection
+  data class Failed(val reason: String) : GattInspection
 }
 
-data class DeviceInspection(
-  val address: String,
-  val inspection: GattInspection
-)
+data class DeviceInspection(val address: String, val inspection: GattInspection)

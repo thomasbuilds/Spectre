@@ -42,10 +42,7 @@ private const val START_ANGLE_DEGREES = 135f
 private const val SWEEP_DEGREES = 270f
 
 @Composable
-internal fun ExposureGauge(
-  reading: ExposureReading,
-  modifier: Modifier = Modifier
-) {
+internal fun ExposureGauge(reading: ExposureReading, modifier: Modifier = Modifier) {
   val dbm = (reading as? ExposureReading.Measured)?.dbm
   val animatedDbm = animateFloatAsState(dbm?.toFloat() ?: SCALE_START_DBM, tween(ANIMATION_MS), label = "dbm")
   val shownDbm by remember { derivedStateOf { animatedDbm.value.roundToInt() } }
@@ -98,19 +95,13 @@ internal fun ExposureGauge(
 }
 
 @Composable
-private fun Arc(
-  color: Color,
-  fraction: () -> Float?
-) {
+private fun Arc(color: Color, fraction: () -> Float?) {
   val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
   Canvas(Modifier.fillMaxSize()) {
     val stroke = Stroke(18.dp.toPx(), cap = StrokeCap.Round)
     val inset = stroke.width / 2
 
-    fun arc(
-      color: Color,
-      sweep: Float
-    ) = drawArc(
+    fun arc(color: Color, sweep: Float) = drawArc(
       color,
       START_ANGLE_DEGREES,
       sweep,
@@ -126,10 +117,9 @@ private fun Arc(
 
 private fun scaleFraction(dbm: Float): Float = ((dbm - SCALE_START_DBM) / (SCALE_END_DBM - SCALE_START_DBM)).coerceIn(0f, 1f)
 
-private fun StatusColors.band(dbm: Float): Color =
-  when {
-    dbm <= -90f -> green
-    dbm <= -60f -> yellow
-    dbm <= -30f -> orange
-    else -> red
-  }
+private fun StatusColors.band(dbm: Float): Color = when {
+  dbm <= -90f -> green
+  dbm <= -60f -> yellow
+  dbm <= -30f -> orange
+  else -> red
+}

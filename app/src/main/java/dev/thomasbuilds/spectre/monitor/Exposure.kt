@@ -16,15 +16,11 @@ import kotlin.math.roundToInt
 sealed interface ExposureReading {
   data object WarmingUp : ExposureReading
 
-  data class Blocked(
-    val by: Map<SourceStatus, List<Source>>
-  ) : ExposureReading
+  data class Blocked(val by: Map<SourceStatus, List<Source>>) : ExposureReading
 
   data object NoSignals : ExposureReading
 
-  data class Measured(
-    val dbm: Int
-  ) : ExposureReading
+  data class Measured(val dbm: Int) : ExposureReading
 }
 
 data class Exposure(
@@ -45,12 +41,11 @@ internal fun exposureOf(
   val states = mapOf(Source.CELLULAR to cellular, Source.WIFI to wifi, Source.BLUETOOTH to bluetooth)
   val blocked = states.filterValues { it.status != SourceStatus.OK }
   return Exposure(
-    total =
-      when {
-        blocked.isNotEmpty() -> ExposureReading.Blocked(blocked.entries.groupBy({ it.value.status }, { it.key }))
-        states.values.any { !it.ready } -> ExposureReading.WarmingUp
-        else -> roundedDbm(cellularMw + wifiMw + bluetoothMw)?.let(ExposureReading::Measured) ?: ExposureReading.NoSignals
-      },
+    total = when {
+      blocked.isNotEmpty() -> ExposureReading.Blocked(blocked.entries.groupBy({ it.value.status }, { it.key }))
+      states.values.any { !it.ready } -> ExposureReading.WarmingUp
+      else -> roundedDbm(cellularMw + wifiMw + bluetoothMw)?.let(ExposureReading::Measured) ?: ExposureReading.NoSignals
+    },
     cellularDbm = roundedDbm(cellularMw),
     wifiDbm = roundedDbm(wifiMw),
     bluetoothDbm = roundedDbm(bluetoothMw)
@@ -58,21 +53,19 @@ internal fun exposureOf(
 }
 
 // A channel's power already includes every cell on it, and its strongest cell measures it best.
-private fun cellularPowerMw(cells: List<CellSignal>): Double =
-  cells
-    .groupBy({ it.channel ?: it.key }, { it.reading.power })
-    .values
-    .sumOf { powers -> dbmToMw(powers.maxBy { it.cellDbm }.channelDbm) }
+private fun cellularPowerMw(cells: List<CellSignal>): Double = cells
+  .groupBy({ it.channel ?: it.key }, { it.reading.power })
+  .values
+  .sumOf { powers -> dbmToMw(powers.maxBy { it.cellDbm }.channelDbm) }
 
 private val CellSignal.channel: Pair<CellNetworkType, Int>? get() = reading.arfcn?.let { reading.type to it }
 
 // Access points on one channel take turns, so only the strongest counts.
-private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double =
-  accessPoints
-    .filterNot { it.isStale }
-    .groupBy { it.frequencyMhz }
-    .values
-    .sumOf { channel -> dbmToMw(channel.maxOf { it.rssi }) }
+private fun wifiPowerMw(accessPoints: List<WifiSignal>): Double = accessPoints
+  .filterNot { it.isStale }
+  .groupBy { it.frequencyMhz }
+  .values
+  .sumOf { channel -> dbmToMw(channel.maxOf { it.rssi }) }
 
 // Advertisements are so brief that two devices rarely send at once.
 private fun bluetoothPowerMw(devices: List<BluetoothSignal>): Double =
@@ -81,13 +74,12 @@ private fun bluetoothPowerMw(devices: List<BluetoothSignal>): Double =
 private fun roundedDbm(mw: Double): Int? = if (mw > 0.0) mwToDbm(mw).roundToInt() else null
 
 internal val ExposureReading.headline: String
-  get() =
-    when (this) {
-      ExposureReading.WarmingUp -> "RF exposure: measuring…"
-      is ExposureReading.Blocked -> "RF exposure: unavailable"
-      ExposureReading.NoSignals -> "RF exposure: no signals"
-      is ExposureReading.Measured -> "RF exposure: $dbm dBm"
-    }
+  get() = when (this) {
+    ExposureReading.WarmingUp -> "RF exposure: measuring…"
+    is ExposureReading.Blocked -> "RF exposure: unavailable"
+    ExposureReading.NoSignals -> "RF exposure: no signals"
+    is ExposureReading.Measured -> "RF exposure: $dbm dBm"
+  }
 
 internal val ExposureReading.reason: String?
   get() = (this as? ExposureReading.Blocked)?.by?.mapNotNull { (status, sources) -> status.reason(sources) }?.joinToString(" · ")
