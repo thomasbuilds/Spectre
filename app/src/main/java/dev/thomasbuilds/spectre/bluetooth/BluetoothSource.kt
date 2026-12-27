@@ -12,8 +12,6 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
-import androidx.core.util.forEach
-import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.core.OuiLookup
 import dev.thomasbuilds.spectre.core.Source
@@ -86,6 +84,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     val name: String?,
     val averagePower: AveragePower,
     val ibeacon: IBeacon?,
+    val manufacturers: List<Manufacturer>,
     val samples: Int,
     val firstSeenMs: Long,
     val lastSeenMs: Long,
@@ -122,6 +121,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
         name = advertisedName ?: if (previous != null) previous.name else device.cachedName(),
         averagePower = previous?.let { it.averagePower.plus(rssi, now - it.lastSeenMs) } ?: AveragePower(rssi),
         ibeacon = scanRecord?.let(::ibeacon) ?: previous?.ibeacon,
+        manufacturers = scanRecord?.let { manufacturers(it, companies) }.orEmpty().ifEmpty { previous?.manufacturers.orEmpty() },
         samples = (previous?.samples ?: 0) + 1,
         firstSeenMs = previous?.firstSeenMs ?: now,
         lastSeenMs = now,
@@ -241,7 +241,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
       secondaryPhy = result.secondaryPhy.toBlePhy(),
       serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid) },
       serviceDataCount = record?.serviceData?.size ?: 0,
-      manufacturers = buildList { record?.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies[hexCode(id)])) } },
+      manufacturers = manufacturers,
       appleTypes = record?.let(::appleTypes).orEmpty(),
       googleType = record?.let(::googleType),
       microsoftType = record?.let(::microsoftType),

@@ -37,6 +37,9 @@ internal fun ibeacon(record: ScanRecord): IBeacon? {
   )
 }
 
+internal fun manufacturers(record: ScanRecord, companies: Map<String, String>): List<Manufacturer> =
+  buildList { record.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies[hexCode(id)])) } }
+
 internal fun appleTypes(record: ScanRecord): List<String> {
   val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptyList()
 
