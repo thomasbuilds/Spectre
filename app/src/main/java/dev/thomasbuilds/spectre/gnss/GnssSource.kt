@@ -110,8 +110,8 @@ class GnssSource(private val context: Context) {
   }
 
   private fun GnssStatus.toSignals(rangeRates: RangeRates): List<GnssSignal> = (0..<satelliteCount)
-    // The chip also lists satellites it is only searching for, with a C/N0 of 0.
-    .filter { getCn0DbHz(it) > 0f || usedInFix(it) }
+    // The chip also lists satellites it is only searching for, with a C/N0 of 0. NaN is dropped, because roundToInt() throws on it.
+    .filter { getCn0DbHz(it) > 0f || (usedInFix(it) && !getCn0DbHz(it).isNaN()) }
     .groupBy { SatelliteId(constellationOf(getConstellationType(it)), getSvid(it)) }
     .map { (id, indices) ->
       val strongestFirst = indices.sortedByDescending(::getCn0DbHz)
