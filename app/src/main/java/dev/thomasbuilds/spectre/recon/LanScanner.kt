@@ -26,14 +26,16 @@ import java.nio.channels.CompletionHandler
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // Keeps a scan from flooding the network.
 private const val MAX_OPEN_SOCKETS = 1_024
 
-private const val PROBE_TIMEOUT_MS = 1_500L
+private val PROBE_TIMEOUT = 1.5.seconds
+private val REVERSE_LOOKUP_TIMEOUT = 500.milliseconds
 private const val CONNECTION_REFUSED = "Connection refused"
 private const val MIN_SILENT_SHARE = 0.1
-private const val REVERSE_LOOKUP_TIMEOUT_MS = 500L
 private const val MAX_SHOWN_CHARS = 200
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
@@ -172,7 +174,7 @@ private suspend fun AsynchronousChannelGroup.answer(address: InetAddress, servic
   if (e.message == CONNECTION_REFUSED) Answer.Refused else null
 }
 
-private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean = withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean = withTimeoutOrNull(PROBE_TIMEOUT) {
   await<Void?> { connect(address, null, it) }
   true
 } == true
@@ -198,7 +200,7 @@ private suspend fun AsynchronousSocketChannel.exchange(request: String?): String
   var response = ""
 
   try {
-    withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+    withTimeoutOrNull(PROBE_TIMEOUT) {
       if (request != null) await<Int> { write(ByteBuffer.wrap(request.toByteArray(Charsets.US_ASCII)), null, it) }
       while (end !in response && buffer.hasRemaining() && await<Int> { read(buffer, null, it) } > 0) {
         response = String(buffer.array(), 0, buffer.position(), Charsets.ISO_8859_1)
@@ -228,7 +230,7 @@ internal fun String.httpHeader(name: String): String? = lineSequence()
 
 private fun firstLine(response: String): String? = response.lineSequence().first().takeUnless { it.startsWith(TLS_ALERT) }
 
-private suspend fun reverseLookup(host: HostInfo): String? = withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
+private suspend fun reverseLookup(host: HostInfo): String? = withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT) {
   suspendCancellableCoroutine { continuation ->
     val lookups = if (host.ports.isEmpty()) portlessLookups else reverseLookups
 

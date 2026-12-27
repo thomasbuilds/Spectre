@@ -1,7 +1,7 @@
 package dev.thomasbuilds.spectre.recon
 
-import android.os.SystemClock
 import android.util.Log
+import dev.thomasbuilds.spectre.core.elapsedRealtime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -15,13 +15,15 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "Ssdp"
 private const val MULTICAST_HOST = "239.255.255.250"
 private const val SSDP_PORT = 1900
-private const val SEARCH_SPACING_MS = 200L
+private val SEARCH_SPACING = 200.milliseconds
+private val LISTEN_WINDOW = 4.seconds
 private const val RECEIVE_SLICE_MS = 250
-private const val LISTEN_WINDOW_MS = 4_000L
 private const val MAX_DATAGRAM_BYTES = 2048
 
 private val M_SEARCH = "M-SEARCH * HTTP/1.1\r\nHOST: $MULTICAST_HOST:$SSDP_PORT\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: ssdp:all\r\n\r\n"
@@ -36,13 +38,13 @@ internal fun ssdpDevices(): Flow<SsdpDevice> = flow {
 
     // Twice, because UDP can lose packets, and apart, because a short disturbance would take both.
     socket.send(search)
-    delay(SEARCH_SPACING_MS)
+    delay(SEARCH_SPACING)
     socket.send(search)
     val seen = HashMap<InetAddress, SsdpDevice>()
-    val deadline = SystemClock.elapsedRealtime() + LISTEN_WINDOW_MS
+    val deadline = elapsedRealtime() + LISTEN_WINDOW
     val packet = DatagramPacket(ByteArray(MAX_DATAGRAM_BYTES), MAX_DATAGRAM_BYTES)
 
-    while (SystemClock.elapsedRealtime() < deadline) {
+    while (elapsedRealtime() < deadline) {
       currentCoroutineContext().ensureActive()
       try {
         socket.receive(packet)

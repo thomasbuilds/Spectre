@@ -11,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
@@ -19,6 +18,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
+import dev.thomasbuilds.spectre.core.uptime
 import dev.thomasbuilds.spectre.monitor.ExposureReading
 import dev.thomasbuilds.spectre.monitor.headline
 import dev.thomasbuilds.spectre.monitor.reason
@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "MonitorService"
 private const val NOTIFICATION_ID = 1
@@ -42,7 +44,7 @@ private const val FOREGROUND_CHANNEL = "spectre_quiet"
 private const val BACKGROUND_CHANNEL = "spectre_visible"
 
 private const val ACTION_STOP = "dev.thomasbuilds.spectre.action.SHUTDOWN"
-private const val REFRESH_INTERVAL_MS = 5_000L
+private val REFRESH_INTERVAL = 5.seconds
 private val CAN_SWIPE_AWAY = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 private data class NotificationContent(val exposure: ExposureReading, val appVisible: Boolean)
@@ -168,12 +170,12 @@ private fun channel(id: String, name: String, importance: Int) = NotificationCha
 // The total changes all the time, but a radio that was switched on or off has to show at once.
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun Flow<ExposureReading>.throttleTotals(): Flow<ExposureReading> {
-  var nextTotalMs = 0L
+  var nextTotalAt = Duration.ZERO
 
   return transformLatest {
     if (it is ExposureReading.Measured) {
-      delay(nextTotalMs - SystemClock.uptimeMillis())
-      nextTotalMs = SystemClock.uptimeMillis() + REFRESH_INTERVAL_MS
+      delay(nextTotalAt - uptime())
+      nextTotalAt = uptime() + REFRESH_INTERVAL
     }
 
     emit(it)

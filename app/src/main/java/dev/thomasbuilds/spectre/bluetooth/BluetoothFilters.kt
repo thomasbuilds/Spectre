@@ -24,6 +24,6 @@ data class BluetoothFilters(
   fun sorted(signals: List<BluetoothSignal>): List<BluetoothSignal> = when (sort) {
     BluetoothSort.SIGNAL -> signals.sortedByDescending { it.rssi }
     BluetoothSort.ADDRESS -> signals.sortedBy { it.address }
-    BluetoothSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
+    BluetoothSort.DETECTION -> signals.sortedBy { it.firstSeenAt }
   }
 }

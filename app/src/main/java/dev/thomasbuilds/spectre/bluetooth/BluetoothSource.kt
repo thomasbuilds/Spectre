@@ -11,13 +11,13 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import android.os.SystemClock
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.core.OuiLookup
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
+import dev.thomasbuilds.spectre.core.elapsedRealtime
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.nameTable
 import dev.thomasbuilds.spectre.core.statusFlow
@@ -34,22 +34,26 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-private const val WARMUP_MS = 6_000L
-private const val PUBLISH_INTERVAL_MS = 5_000L
-private const val ARRIVAL_PUBLISH_SPACING_MS = 250L
-private const val WATCHDOG_MS = 3_000L
+private val WARMUP = 6.seconds
+private val PUBLISH_INTERVAL = 5.seconds
+private val ARRIVAL_PUBLISH_SPACING = 250.milliseconds
+private val WATCHDOG_INTERVAL = 3.seconds
 
 // Android silently ignores a sixth scan start within 30 seconds, so a stalled scan can't be renewed any sooner.
-private const val STALL_MS = 6_000L
+private val STALL_TIMEOUT = 6.seconds
 
 // A scan without any result yet may just have nothing around, so it gets more time.
-private const val QUIET_MS = 30_000L
+private val FIRST_RESULT_TIMEOUT = 30.seconds
 
 // After 10 minutes (30 before Android 14), a scan only gets what other apps' scans find.
-private const val RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS = 9 * 60_000L
+private val MAX_SCAN_AGE = 9.minutes
 
-private const val STALE_AFTER_MS = 30_000L
+private val STALE_AFTER = 30.seconds
 private const val MAX_TRACKED_DEVICES = 10_000
 private const val MIN_SAMPLES_FOR_DISTANCE = 3
 private val PLAUSIBLE_RSSI_DBM = -127..-1
@@ -69,7 +73,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     emitAll(
       context
         .statusFlow(SCAN_PERMISSIONS, BluetoothAdapter.ACTION_STATE_CHANGED) { radioStatus() }
-        .whileOk(Source.BLUETOOTH, WARMUP_MS) { session(checkNotNull(adapter), history, okSinceMs = SystemClock.elapsedRealtime()) }
+        .whileOk(Source.BLUETOOTH, WARMUP) { session(checkNotNull(adapter), history, okSince = elapsedRealtime()) }
     )
   }
 
@@ -86,8 +90,8 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     val ibeacon: IBeacon?,
     val manufacturers: List<Manufacturer>,
     val samples: Int,
-    val firstSeenMs: Long,
-    val lastSeenMs: Long,
+    val firstSeenAt: Duration,
+    val lastSeenAt: Duration,
     val seenConnectable: Boolean,
     val seenNonConnectable: Boolean
   ) {
@@ -98,17 +102,17 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     private val devices = LinkedHashMap<String, Device>()
 
     /** Returns whether the device is new or was stale. */
-    fun record(result: ScanResult, freshSinceMs: Long): Boolean {
+    fun record(result: ScanResult, freshSince: Duration): Boolean {
       if (result.rssi !in PLAUSIBLE_RSSI_DBM) return false
       val address = result.device.address
       val previous = devices.remove(address)
       devices[address] = result.toDevice(previous)
       while (devices.size > MAX_TRACKED_DEVICES) devices.remove(devices.keys.first())
-      return previous == null || previous.lastSeenMs < freshSinceMs
+      return previous == null || previous.lastSeenAt < freshSince
     }
 
-    fun signals(bonded: Set<String>, freshSinceMs: Long): List<BluetoothSignal> =
-      devices.map { (address, device) -> device.currentSignal(isBonded = address in bonded, isStale = device.lastSeenMs < freshSinceMs) }
+    fun signals(bonded: Set<String>, freshSince: Duration): List<BluetoothSignal> =
+      devices.map { (address, device) -> device.currentSignal(isBonded = address in bonded, isStale = device.lastSeenAt < freshSince) }
 
     private fun Device.currentSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal =
       built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: buildSignal(isBonded, isStale).also { built = it }
@@ -143,23 +147,23 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
         microsoftType = record?.microsoftType(),
         advertiseFlags = record?.advertiseFlags?.takeIf { it >= 0 },
         advertisementHex = record?.advertisementHex(companies),
-        firstSeenMs = firstSeenMs,
+        firstSeenAt = firstSeenAt,
         isStale = isStale
       )
     }
 
     private fun ScanResult.toDevice(previous: Device?): Device {
-      val now = SystemClock.elapsedRealtime()
+      val now = elapsedRealtime()
 
       return Device(
         result = this,
         name = advertisedName ?: if (previous != null) previous.name else device.cachedName(),
-        averagePower = previous?.let { it.averagePower.plus(rssi, now - it.lastSeenMs) } ?: AveragePower(rssi),
+        averagePower = previous?.let { it.averagePower.plus(rssi, now - it.lastSeenAt) } ?: AveragePower(rssi),
         ibeacon = scanRecord?.ibeacon() ?: previous?.ibeacon,
         manufacturers = scanRecord?.manufacturers(companies).orEmpty().ifEmpty { previous?.manufacturers.orEmpty() },
         samples = (previous?.samples ?: 0) + 1,
-        firstSeenMs = previous?.firstSeenMs ?: now,
-        lastSeenMs = now,
+        firstSeenAt = previous?.firstSeenAt ?: now,
+        lastSeenAt = now,
         seenConnectable = previous?.seenConnectable == true || isConnectable,
         seenNonConnectable = previous?.seenNonConnectable == true || !isConnectable
       )
@@ -167,23 +171,23 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
   }
 
   @SuppressLint("MissingPermission")
-  private fun session(adapter: BluetoothAdapter, history: History, okSinceMs: Long): Flow<SourceState<BluetoothSignal>> = channelFlow {
+  private fun session(adapter: BluetoothAdapter, history: History, okSince: Duration): Flow<SourceState<BluetoothSignal>> = channelFlow {
     val scanner = checkNotNull(adapter.bluetoothLeScanner)
     val settings = scanSettings(adapter)
     val executor = callbackExecutor()
     val arrivals = Channel<Unit>(Channel.CONFLATED)
-    var startedAtMs = 0L
-    var lastResultAtMs: Long? = null
+    var startedAt = Duration.ZERO
+    var lastResultAt: Duration? = null
 
     // Devices have to be heard again after Bluetooth or location was off, but not after a failed scan.
-    fun freshSinceMs(): Long = maxOf(SystemClock.elapsedRealtime() - STALE_AFTER_MS, okSinceMs)
+    fun freshSince(): Duration = maxOf(elapsedRealtime() - STALE_AFTER, okSince)
 
     val callback = object : ScanCallback() {
       override fun onScanResult(callbackType: Int, result: ScanResult) {
         executor.execute {
-          val isFirstResult = lastResultAtMs == null
-          lastResultAtMs = SystemClock.elapsedRealtime()
-          if (history.record(result, freshSinceMs()) || isFirstResult) arrivals.trySend(Unit)
+          val isFirstResult = lastResultAt == null
+          lastResultAt = elapsedRealtime()
+          if (history.record(result, freshSince()) || isFirstResult) arrivals.trySend(Unit)
         }
       }
 
@@ -195,34 +199,34 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     fun start() {
       scanner.stopScan(callback)
       scanner.startScan(null, settings, callback)
-      startedAtMs = SystemClock.elapsedRealtime()
-      lastResultAtMs = null
+      startedAt = elapsedRealtime()
+      lastResultAt = null
     }
 
     fun publish() {
-      trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSinceMs())))
+      trySend(SourceState(signals = history.signals(adapter.bondedAddresses(), freshSince())))
     }
 
     start()
 
     // The first tick is skipped, because devices from before a failure would make a scan that keeps failing look ready.
-    launch { ticker(PUBLISH_INTERVAL_MS).drop(1).collect { publish() } }
+    launch { ticker(PUBLISH_INTERVAL).drop(1).collect { publish() } }
     launch {
       while (true) {
         arrivals.receive()
         publish()
-        delay(ARRIVAL_PUBLISH_SPACING_MS)
+        delay(ARRIVAL_PUBLISH_SPACING)
       }
     }
 
     launch {
-      ticker(WATCHDOG_MS).collect {
-        val now = SystemClock.elapsedRealtime()
-        val age = now - startedAtMs
-        val isSilent = lastResultAtMs?.let { now - it >= STALL_MS } ?: (age >= QUIET_MS)
+      ticker(WATCHDOG_INTERVAL).collect {
+        val now = elapsedRealtime()
+        val age = now - startedAt
+        val isSilent = lastResultAt?.let { now - it >= STALL_TIMEOUT } ?: (age >= FIRST_RESULT_TIMEOUT)
 
         // Android pauses the scan while the screen is off.
-        if (power.isInteractive && (isSilent || age >= RENEW_BEFORE_OPPORTUNISTIC_DOWNGRADE_MS)) start()
+        if (power.isInteractive && (isSilent || age >= MAX_SCAN_AGE)) start()
       }
     }
 

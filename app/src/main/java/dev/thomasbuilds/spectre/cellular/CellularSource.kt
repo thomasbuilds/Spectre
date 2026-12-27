@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.SystemClock
 import android.telephony.CellInfo
 import android.telephony.ServiceState
 import android.telephony.SignalStrength
@@ -18,6 +17,7 @@ import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
+import dev.thomasbuilds.spectre.core.elapsedRealtime
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
@@ -29,11 +29,14 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "CellularSource"
-private const val WARMUP_MS = 8_000L
-private const val REFRESH_INTERVAL_MS = 5_000L
-private const val EXPIRE_AFTER_MS = 20_000L
+private val WARMUP = 8.seconds
+private val REFRESH_INTERVAL = 5.seconds
+private val EXPIRE_AFTER = 20.seconds
 
 class CellularSource(private val context: Context) {
   private val telephony: TelephonyManager? = context.getSystemService(TelephonyManager::class.java)
@@ -42,7 +45,7 @@ class CellularSource(private val context: Context) {
 
   fun states(): Flow<SourceState<CellSignal>> = context
     .statusFlow(Source.CELLULAR.permissions, Intent.ACTION_AIRPLANE_MODE_CHANGED) { radioStatus() }
-    .whileOk(Source.CELLULAR, WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
+    .whileOk(Source.CELLULAR, WARMUP) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
 
   private fun radioStatus(): SourceStatus =
     if (telephony == null || subscriptions == null || !hasTelephony) SourceStatus.UNSUPPORTED else subscriptionStatus(telephony)
@@ -101,7 +104,7 @@ class CellularSource(private val context: Context) {
 
     launch {
       sync()
-      ticker(REFRESH_INTERVAL_MS).collect { monitors.values.forEach { it.requestRefresh() } }
+      ticker(REFRESH_INTERVAL).collect { monitors.values.forEach { it.requestRefresh() } }
     }
 
     awaitClose { monitors.values.forEach { it.unregister() } }
@@ -118,7 +121,7 @@ class CellularSource(private val context: Context) {
     TelephonyCallback.SignalStrengthsListener,
     TelephonyCallback.DisplayInfoListener,
     TelephonyCallback.UserMobileDataStateListener {
-    private class SeenCell(val signal: CellSignal, val atMs: Long)
+    private class SeenCell(val signal: CellSignal, val seenAt: Duration)
 
     private val subId = info.subscriptionId
     private val simSlot = info.simSlotIndex + 1
@@ -174,16 +177,16 @@ class CellularSource(private val context: Context) {
     }
 
     private fun ingest(infos: List<CellInfo>) {
-      val now = SystemClock.elapsedRealtime()
+      val now = elapsedRealtime()
       val isActiveDataSubscription = subId == SubscriptionManager.getActiveDataSubscriptionId()
 
       // A new listener first gets the last known list again. If that's old, only its registered cells count until a new list comes.
       val latest = infos
-        .filter { it.isRegistered || now - it.timestampMillis <= EXPIRE_AFTER_MS }
+        .filter { it.isRegistered || now - it.timestampMillis.milliseconds <= EXPIRE_AFTER }
         .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
 
       // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
-      cells.values.removeAll { now - it.atMs > EXPIRE_AFTER_MS }
+      cells.values.removeAll { now - it.seenAt > EXPIRE_AFTER }
       if (latest.any { it.role == CellRole.SERVING }) {
         // Modems sometimes list a serving cell without its strength. It keeps its last reading.
         val listed = infos.servingKeys(subId)

@@ -7,7 +7,7 @@ import android.net.NetworkCapabilities
 import dev.thomasbuilds.spectre.bluetooth.BluetoothSource
 import dev.thomasbuilds.spectre.cellular.CellularSource
 import dev.thomasbuilds.spectre.core.OuiLookup
-import dev.thomasbuilds.spectre.core.STOP_TIMEOUT_MS
+import dev.thomasbuilds.spectre.core.STOP_TIMEOUT
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.gnss.GnssSource
@@ -17,10 +17,12 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration
 
 private enum class DataTransport { WIFI, CELLULAR }
 
@@ -43,7 +45,7 @@ class Monitor(context: Context, scope: CoroutineScope) {
       gnss = gnss,
       exposure = exposureOf(cellular, wifi, bluetooth)
     )
-  }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), ScanState())
+  }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT, replayExpiration = Duration.ZERO), ScanState())
 }
 
 private fun <T : Signal> SourceState<T>.mapSignals(transform: (T) -> T): SourceState<T> = copy(signals = signals.map(transform))

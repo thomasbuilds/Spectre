@@ -4,7 +4,7 @@ import android.app.Application
 import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import dev.thomasbuilds.spectre.core.STOP_TIMEOUT_MS
+import dev.thomasbuilds.spectre.core.STOP_TIMEOUT
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -14,14 +14,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
-
-private const val MDNS_PASS_MS = 8_000L
 
 enum class ReconPhase { IDLE, SCANNING, FINISHED }
 
@@ -42,7 +41,7 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
 
   val subnet: StateFlow<LocalSubnet?> = application.localSubnets().stateIn(
     viewModelScope,
-    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+    SharingStarted.WhileSubscribed(STOP_TIMEOUT),
     null
   )
 
@@ -100,12 +99,12 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
   }
 
   private suspend fun discover(target: LocalSubnet) = coroutineScope {
-    val services = application.mdnsServices(target.network, MDNS_PASS_MS)
+    val services = application.mdnsServices(target.network)
     val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
 
     coroutineScope {
       // One pass of mDNS asks for every service type, so a quick scan waits for it.
-      launch { delay(MDNS_PASS_MS) }
+      launch { delay(MDNS_PASS) }
       launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
       launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }
     }

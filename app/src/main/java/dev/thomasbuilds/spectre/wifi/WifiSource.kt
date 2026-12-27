@@ -9,15 +9,16 @@ import android.net.wifi.WifiManager
 import android.net.wifi.rtt.WifiRttManager
 import android.os.Build
 import android.os.PowerManager
-import android.os.SystemClock
 import dev.thomasbuilds.spectre.core.OuiLookup
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
 import dev.thomasbuilds.spectre.core.delayRealtime
+import dev.thomasbuilds.spectre.core.elapsedRealtime
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
+import dev.thomasbuilds.spectre.core.uptime
 import dev.thomasbuilds.spectre.core.whileOk
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
@@ -27,20 +28,24 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import java.util.TreeMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 // Only a finished scan shows that nothing is there, so waiting alone never makes this source ready.
-private const val WARMUP_MS = Long.MAX_VALUE
+private val WARMUP = Duration.INFINITE
 
-private const val FIRST_SCAN_TIMEOUT_MS = 60_000L
-private const val PUBLISH_INTERVAL_MS = 5_000L
+private val FIRST_SCAN_TIMEOUT = 1.minutes
+private val PUBLISH_INTERVAL = 5.seconds
 
 // Android lets a foreground app scan four times in two minutes.
-private const val THROTTLING_WINDOW_MS = 120_000L
-private const val THROTTLED_SCAN_INTERVAL_MS = THROTTLING_WINDOW_MS / 4 + 1_000L
+private val THROTTLING_WINDOW = 2.minutes
+private val THROTTLED_SCAN_INTERVAL = THROTTLING_WINDOW / 4 + 1.seconds
 
-private const val UNTHROTTLED_SCAN_INTERVAL_MS = 5_000L
-private const val PLATFORM_SCAN_TIMEOUT_MS = 15_000L
-private const val LONGEST_SCAN_GAP_MS = THROTTLING_WINDOW_MS + THROTTLED_SCAN_INTERVAL_MS + PLATFORM_SCAN_TIMEOUT_MS
+private val UNTHROTTLED_SCAN_INTERVAL = 5.seconds
+private val PLATFORM_SCAN_TIMEOUT = 15.seconds
+private val LONGEST_SCAN_GAP = THROTTLING_WINDOW + THROTTLED_SCAN_INTERVAL + PLATFORM_SCAN_TIMEOUT
 private const val MAX_MISSED_SCANS = 2
 private const val MAX_TRACKED_ACCESS_POINTS = 10_000
 private const val REDACTED_BSSID = "02:00:00:00:00:00"
@@ -61,7 +66,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     emitAll(
       context
         .statusFlow(Source.WIFI.permissions, WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED) { radioStatus() }
-        .whileOk(Source.WIFI, WARMUP_MS) { session(checkNotNull(wifi), history) }
+        .whileOk(Source.WIFI, WARMUP) { session(checkNotNull(wifi), history) }
     )
   }
 
@@ -71,7 +76,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     else -> SourceStatus.OK
   }
 
-  private class AccessPoint(val result: ScanResult, val firstSeenMs: Long) {
+  private class AccessPoint(val result: ScanResult, val firstSeenAt: Duration) {
     val capabilities = result.parseCapabilities()
     var isStale = false
   }
@@ -84,13 +89,13 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     fun markAllStale() = accessPoints.values.forEach { it.isStale = true }
 
     /** Access points don't age between scans, because only a finished scan shows which are gone. */
-    fun record(results: List<ScanResult>, freshSinceMs: Long) {
+    fun record(results: List<ScanResult>, freshSince: Duration) {
       results.forEach { result ->
-        val firstSeenMs = accessPoints.remove(result.BSSID)?.firstSeenMs ?: result.seenAtMs
-        accessPoints[result.BSSID] = AccessPoint(result, firstSeenMs)
+        val firstSeenAt = accessPoints.remove(result.BSSID)?.firstSeenAt ?: result.seenAt
+        accessPoints[result.BSSID] = AccessPoint(result, firstSeenAt)
       }
 
-      accessPoints.values.filter { it.result.seenAtMs < freshSinceMs }.forEach { it.isStale = true }
+      accessPoints.values.filter { it.result.seenAt < freshSince }.forEach { it.isStale = true }
       while (accessPoints.size > MAX_TRACKED_ACCESS_POINTS) accessPoints.remove(accessPoints.keys.first())
     }
 
@@ -119,7 +124,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
         isFtmResponder = result.isFtmResponder,
         isPasspoint = result.isPasspointNetwork,
         isConnected = isConnected,
-        firstSeenMs = firstSeenMs,
+        firstSeenAt = firstSeenAt,
         isStale = isStale && !isConnected
       )
     }
@@ -130,7 +135,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     val executor = callbackExecutor()
     val ranger = history.ranger
     var hasScanned = false
-    var lastScanUptimeMs = SystemClock.uptimeMillis()
+    var lastScanUptime = uptime()
     var ranging: Job? = null
 
     // What was heard before Wi-Fi or location was off only counts if Android still returns it.
@@ -139,11 +144,11 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     fun publish() {
       val signals = history.signals(wifi.connectedLinks(withLiveRssi = power.isInteractive))
       val isReady = hasScanned || signals.any { !it.isStale }
-      val longestWaitMs = if (isReady) LONGEST_SCAN_GAP_MS else FIRST_SCAN_TIMEOUT_MS
-      val areScansStuck = SystemClock.uptimeMillis() - lastScanUptimeMs > longestWaitMs
+      val longestWait = if (isReady) LONGEST_SCAN_GAP else FIRST_SCAN_TIMEOUT
+      val areScansStuck = uptime() - lastScanUptime > longestWait
 
       // Neither sleep nor Doze counts, because Android doesn't scan then.
-      if (!areScansStuck && power.isDeviceIdleMode) lastScanUptimeMs = SystemClock.uptimeMillis()
+      if (!areScansStuck && power.isDeviceIdleMode) lastScanUptime = uptime()
       trySend(
         if (areScansStuck) {
           SourceState(status = SourceStatus.FAILED, ready = true)
@@ -154,14 +159,14 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     }
 
     fun ingest() {
-      val freshSinceMs = SystemClock.elapsedRealtime() - MAX_MISSED_SCANS * wifi.scanIntervalMs - PLATFORM_SCAN_TIMEOUT_MS
+      val freshSince = elapsedRealtime() - wifi.scanInterval * MAX_MISSED_SCANS - PLATFORM_SCAN_TIMEOUT
 
       // Android returns its last full scan, however old it is.
       val results = wifi.scanResults.filter { it.BSSID != null && it.level in VALID_RSSI_DBM }
-      history.record(results, freshSinceMs)
+      history.record(results, freshSince)
       if (ranger != null && ranging?.isActive != true) {
         ranging = launch {
-          if (ranger.range(results, freshSinceMs, executor)) publish()
+          if (ranger.range(results, freshSince, executor)) publish()
         }
       }
     }
@@ -169,7 +174,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     val callback = object : WifiManager.ScanResultsCallback() {
       override fun onScanResultsAvailable() {
         hasScanned = true
-        lastScanUptimeMs = SystemClock.uptimeMillis()
+        lastScanUptime = uptime()
         ingest()
         publish()
       }
@@ -178,13 +183,13 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     try {
       wifi.registerScanResultsCallback(executor, callback)
       ingest()
-      launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
+      launch { ticker(PUBLISH_INTERVAL).collect { publish() } }
       launch {
         while (true) {
           @Suppress("DEPRECATION")
           wifi.startScan()
 
-          delayRealtime(wifi.scanIntervalMs)
+          delayRealtime(wifi.scanInterval)
         }
       }
 
@@ -201,8 +206,8 @@ private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
     ?.getBooleanExtra(WifiManager.EXTRA_SCAN_AVAILABLE, false)
     ?: wifi.isWifiEnabled
 
-private val WifiManager.scanIntervalMs: Long
-  get() = if (isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL_MS else UNTHROTTLED_SCAN_INTERVAL_MS
+private val WifiManager.scanInterval: Duration
+  get() = if (isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL else UNTHROTTLED_SCAN_INTERVAL
 
 /**
  * The BSSIDs this phone is connected to, several on Wi-Fi 7, with their RSSI. Android only updates it while the screen
@@ -224,7 +229,7 @@ private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?>
   return connected.toMap(TreeMap(String.CASE_INSENSITIVE_ORDER))
 }
 
-private val ScanResult.seenAtMs: Long get() = timestamp / 1_000
+private val ScanResult.seenAt: Duration get() = timestamp.microseconds
 
 // Android 13+ gives "<unknown ssid>" for every name that isn't UTF-8. WifiSsid has its bytes in hex.
 private val ScanResult.networkName: String?

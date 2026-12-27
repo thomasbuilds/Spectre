@@ -26,14 +26,17 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-private const val CONNECT_TIMEOUT_MS = 12_000L
-private const val CONNECT_RETRY_DELAY_MS = 600L
+private val CONNECT_TIMEOUT = 12.seconds
+private val CONNECT_RETRY_DELAY = 600.milliseconds
+private val LINK_LOSS_GRACE = 1.seconds
 private const val CONNECT_ATTEMPTS = 3
-private const val LINK_LOSS_GRACE_MS = 1_000L
 
 // Long enough to answer Android's pairing dialog, which a protected value brings up.
-private const val RESPONSE_TIMEOUT_MS = 60_000L
+private val RESPONSE_TIMEOUT = 1.minutes
 
 // From the Bluetooth stack's gatt_api.h: pairing failed or was declined.
 private const val GATT_AUTH_FAIL = 0x89
@@ -90,7 +93,7 @@ class GattInspector(private val context: Context) {
       }
 
       progress(GattInspection.Connecting)
-      val link = when (val result = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connect() }) {
+      val link = when (val result = withTimeoutOrNull(CONNECT_TIMEOUT) { connect() }) {
         is ConnectResult.Connected -> result.gatt
         is ConnectResult.Failed -> return GattInspection.Failed(result.reason)
         null -> return GattInspection.Failed("Connection timed out")
@@ -120,7 +123,7 @@ class GattInspector(private val context: Context) {
 
         attempt++
         callback.current = null
-        delay(CONNECT_RETRY_DELAY_MS)
+        delay(CONNECT_RETRY_DELAY)
       }
     }
 
@@ -140,7 +143,7 @@ class GattInspector(private val context: Context) {
 
     /** Null if nothing comes. A request that didn't start gets no reply, but the loss of the link can still explain why. */
     private suspend fun awaitReply(started: Boolean, isReply: (GattEvent) -> Boolean): GattEvent? =
-      withTimeoutOrNull(if (started) RESPONSE_TIMEOUT_MS else LINK_LOSS_GRACE_MS) {
+      withTimeoutOrNull(if (started) RESPONSE_TIMEOUT else LINK_LOSS_GRACE) {
         events.receiveAsFlow().first { isReply(it) || it.isLinkLoss }
       }
 

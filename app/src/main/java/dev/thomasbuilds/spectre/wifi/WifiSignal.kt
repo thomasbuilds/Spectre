@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.wifi
 
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
+import kotlin.time.Duration
 
 enum class WifiBand(val label: String) {
   GHZ_2_4("2.4 GHz"),
@@ -55,7 +56,7 @@ data class WifiSignal(
   val isFtmResponder: Boolean,
   val isPasspoint: Boolean,
   val isConnected: Boolean,
-  val firstSeenMs: Long,
+  val firstSeenAt: Duration,
   override val isStale: Boolean
 ) : Signal {
   override val key: String get() = bssid

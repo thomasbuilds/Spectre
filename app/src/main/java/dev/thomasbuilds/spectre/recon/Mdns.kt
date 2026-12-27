@@ -14,11 +14,15 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "Mdns"
 
 // Android 12 to 14 can refuse an eleventh.
 private const val MAX_CONCURRENT_BROWSES = 10
+
+/** How long it takes to browse for every service type once. */
+internal val MDNS_PASS = 8.seconds
 
 private val SERVICE_TYPES = listOf(
   "_http._tcp",
@@ -44,8 +48,8 @@ private val SERVICE_TYPES = listOf(
 
 data class MdnsService(val name: String, val type: String)
 
-/** Browses for every type once per [passMs], over and over. Before Android 13 this can't be limited to [network]. */
-internal fun Context.mdnsServices(network: Network, passMs: Long): Flow<MdnsService> = channelFlow {
+/** Browses for every type once per [MDNS_PASS], over and over. Before Android 13 this can't be limited to [network]. */
+internal fun Context.mdnsServices(network: Network): Flow<MdnsService> = channelFlow {
   val nsd = checkNotNull(getSystemService(NsdManager::class.java))
 
   // Android 12 and some Android 13 phones filter out mDNS answers unless the app holds this.
@@ -57,7 +61,7 @@ internal fun Context.mdnsServices(network: Network, passMs: Long): Flow<MdnsServ
     // In a plain flow, the timeout could interrupt emit(), and the next emit() would then throw.
     while (true) {
       for (batch in batches) {
-        withTimeoutOrNull(passMs / batches.size) { nsd.browse(batch, network).collect { send(it) } }
+        withTimeoutOrNull(MDNS_PASS / batches.size) { nsd.browse(batch, network).collect { send(it) } }
       }
     }
   } finally {

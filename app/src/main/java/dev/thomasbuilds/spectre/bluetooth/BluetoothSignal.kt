@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.core.Signal
 import java.util.UUID
+import kotlin.time.Duration
 
 enum class BleAddressType(val label: String) {
   PUBLIC("Public"),
@@ -54,7 +55,7 @@ data class BluetoothSignal(
   val microsoftType: String?,
   val advertiseFlags: Int?,
   val advertisementHex: String?,
-  val firstSeenMs: Long,
+  val firstSeenAt: Duration,
   override val isStale: Boolean
 ) : Signal {
   val address: String get() = device.address

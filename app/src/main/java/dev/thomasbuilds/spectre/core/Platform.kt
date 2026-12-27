@@ -16,11 +16,14 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Long enough for a rotation, so that a flow doesn't stop and start again with the activity. */
-internal const val STOP_TIMEOUT_MS = 5_000L
+internal val STOP_TIMEOUT = 5.seconds
 
-private const val REALTIME_CHECK_MS = 1_000L
+private val REALTIME_CHECK_INTERVAL = 1.seconds
 
 internal fun Context.hasPermission(permission: String): Boolean = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -28,17 +31,23 @@ internal fun Context.hasPermissions(permissions: List<String>): Boolean = permis
 
 internal val Context.isLocationEnabled: Boolean get() = checkNotNull(getSystemService(LocationManager::class.java)).isLocationEnabled
 
-internal fun ticker(periodMs: Long): Flow<Unit> = flow {
+internal fun ticker(period: Duration): Flow<Unit> = flow {
   while (true) {
     emit(Unit)
-    delay(periodMs)
+    delay(period)
   }
 }
 
+/** The time since the phone started, asleep or not. */
+internal fun elapsedRealtime(): Duration = SystemClock.elapsedRealtime().milliseconds
+
+/** Like [elapsedRealtime], but without the time the phone was asleep. */
+internal fun uptime(): Duration = SystemClock.uptimeMillis().milliseconds
+
 /** Like delay(), but the time the phone spends asleep counts too. */
-internal suspend fun delayRealtime(durationMs: Long) {
-  val untilMs = SystemClock.elapsedRealtime() + durationMs
-  while (SystemClock.elapsedRealtime() < untilMs) delay(REALTIME_CHECK_MS)
+internal suspend fun delayRealtime(duration: Duration) {
+  val end = elapsedRealtime() + duration
+  while (elapsedRealtime() < end) delay(REALTIME_CHECK_INTERVAL)
 }
 
 internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> = callbackFlow {

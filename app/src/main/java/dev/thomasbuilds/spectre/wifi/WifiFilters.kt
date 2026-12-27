@@ -34,6 +34,6 @@ data class WifiFilters(
   fun sorted(signals: List<WifiSignal>): List<WifiSignal> = when (sort) {
     WifiSort.SIGNAL -> signals.sortedByDescending { it.rssi }
     WifiSort.NAME -> signals.sortedBy { it.displayName.lowercase() }
-    WifiSort.DETECTION -> signals.sortedBy { it.firstSeenMs }
+    WifiSort.DETECTION -> signals.sortedBy { it.firstSeenAt }
   }
 }

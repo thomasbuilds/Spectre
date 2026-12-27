@@ -9,11 +9,11 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.Build
-import android.os.SystemClock
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
 import dev.thomasbuilds.spectre.core.callbackExecutor
+import dev.thomasbuilds.spectre.core.elapsedRealtime
 import dev.thomasbuilds.spectre.core.statusFlow
 import dev.thomasbuilds.spectre.core.ticker
 import dev.thomasbuilds.spectre.core.whileOk
@@ -21,12 +21,14 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
-private const val WARMUP_MS = 45_000L
+private val WARMUP = 45.seconds
+private val PUBLISH_INTERVAL = 5.seconds
+private val EXPIRE_AFTER = 20.seconds
+private val RANGE_RATE_MAX_AGE = 9.seconds
 private const val GPS_INTERVAL_MS = 2_000L
-private const val PUBLISH_INTERVAL_MS = 5_000L
-private const val EXPIRE_AFTER_MS = 20_000L
-private const val RANGE_RATE_MAX_AGE_MS = 9_000L
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
 
 // Some chips still report a rate they can't vouch for, with an uncertainty of 100 m/s or more.
@@ -37,7 +39,7 @@ class GnssSource(private val context: Context) {
 
   fun states(): Flow<SourceState<GnssSignal>> = context
     .statusFlow(Source.GNSS.permissions) { radioStatus() }
-    .whileOk(Source.GNSS, WARMUP_MS) { session() }
+    .whileOk(Source.GNSS, WARMUP) { session() }
 
   private fun radioStatus(): SourceStatus =
     if (locationManager.hasProvider(LocationManager.GPS_PROVIDER)) SourceStatus.OK else SourceStatus.UNSUPPORTED
@@ -47,17 +49,17 @@ class GnssSource(private val context: Context) {
     val executor = callbackExecutor()
     val rangeRates = RangeRates()
     var satellites = emptyList<GnssSignal>()
-    var lastEpochMs = 0L
+    var lastEpochAt = Duration.ZERO
 
     fun publish() {
-      val fresh = SystemClock.elapsedRealtime() - lastEpochMs <= EXPIRE_AFTER_MS
+      val fresh = elapsedRealtime() - lastEpochAt <= EXPIRE_AFTER
       trySend(SourceState(signals = if (fresh) satellites else emptyList()))
     }
 
     val statusCallback = object : GnssStatus.Callback() {
       override fun onSatelliteStatusChanged(status: GnssStatus) {
         satellites = status.toSignals(rangeRates)
-        lastEpochMs = SystemClock.elapsedRealtime()
+        lastEpochAt = elapsedRealtime()
         publish()
       }
     }
@@ -70,7 +72,7 @@ class GnssSource(private val context: Context) {
       locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
       locationManager.registerGnssStatusCallback(executor, statusCallback)
       locationManager.registerGnssMeasurementsCallback(measurementRequest(), executor, rangeRates)
-      launch { ticker(PUBLISH_INTERVAL_MS).collect { publish() } }
+      launch { ticker(PUBLISH_INTERVAL).collect { publish() } }
       awaitClose()
     } finally {
       locationManager.removeUpdates(locationListener)
@@ -87,7 +89,7 @@ class GnssSource(private val context: Context) {
   private data class SatelliteId(val constellation: Constellation, val svid: Int)
 
   private class RangeRates : GnssMeasurementsEvent.Callback() {
-    private class Reading(val metersPerSecond: Float, val atMs: Long)
+    private class Reading(val metersPerSecond: Float, val measuredAt: Duration)
 
     private val readings = HashMap<SatelliteId, Reading>()
 
@@ -95,7 +97,7 @@ class GnssSource(private val context: Context) {
       val clock = event.clock
       if (!clock.hasDriftNanosPerSecond()) return
       val driftMps = clock.driftNanosPerSecond * 1e-9 * SPEED_OF_LIGHT_MPS
-      val now = SystemClock.elapsedRealtime()
+      val now = elapsedRealtime()
 
       event.measurements
         .filter { it.pseudorangeRateUncertaintyMetersPerSecond < UNKNOWN_RATE_UNCERTAINTY_MPS }
@@ -106,7 +108,7 @@ class GnssSource(private val context: Context) {
     }
 
     fun metersPerSecond(id: SatelliteId): Float? =
-      readings[id]?.takeIf { SystemClock.elapsedRealtime() - it.atMs <= RANGE_RATE_MAX_AGE_MS }?.metersPerSecond
+      readings[id]?.takeIf { elapsedRealtime() - it.measuredAt <= RANGE_RATE_MAX_AGE }?.metersPerSecond
   }
 
   private fun GnssStatus.toSignals(rangeRates: RangeRates): List<GnssSignal> = (0..<satelliteCount)

@@ -12,7 +12,7 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspection
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspector
 import dev.thomasbuilds.spectre.cellular.CellSignal
 import dev.thomasbuilds.spectre.cellular.cellularRows
-import dev.thomasbuilds.spectre.core.STOP_TIMEOUT_MS
+import dev.thomasbuilds.spectre.core.STOP_TIMEOUT
 import dev.thomasbuilds.spectre.core.Signal
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -68,7 +69,7 @@ class DashboardViewModel(
 
   val settings: StateFlow<AppSettings> = repository.settings.stateIn(
     viewModelScope,
-    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+    SharingStarted.WhileSubscribed(STOP_TIMEOUT),
     AppSettings()
   )
 
@@ -118,7 +119,7 @@ class DashboardViewModel(
         Source.GNSS -> gnss.map(OpenList::Gnss)
         null -> flowOf(null)
       }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
   fun toggleSource(source: Source) = setOpenSource(source.takeIf { it != openSource.value })
 

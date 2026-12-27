@@ -7,12 +7,13 @@ import android.net.wifi.rtt.RangingResult
 import android.net.wifi.rtt.RangingResultCallback
 import android.net.wifi.rtt.WifiRttManager
 import android.os.Build
-import android.os.SystemClock
 import android.util.Log
+import dev.thomasbuilds.spectre.core.elapsedRealtime
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.TreeMap
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
+import kotlin.time.Duration
 
 private const val TAG = "WifiRttRanger"
 
@@ -20,27 +21,27 @@ private const val TAG = "WifiRttRanger"
 private const val LOWEST_PLAUSIBLE_DISTANCE_MM = -2_000
 
 internal class WifiRttRanger(private val rtt: WifiRttManager) {
-  private class Reading(val meters: Double, val atMs: Long)
+  private class Reading(val meters: Double, val measuredAt: Duration)
 
   private val readings = TreeMap<String, Reading>(String.CASE_INSENSITIVE_ORDER)
-  private val attemptedAtMs = TreeMap<String, Long>(String.CASE_INSENSITIVE_ORDER)
+  private val attemptedAt = TreeMap<String, Duration>(String.CASE_INSENSITIVE_ORDER)
 
   fun distanceMeters(bssid: String): Double? = readings[bssid]?.meters
 
   /** Measures as many access points as Android takes at once, the longest waiting first. Returns whether there is a new distance. */
-  suspend fun range(results: List<ScanResult>, freshSinceMs: Long, executor: Executor): Boolean {
-    readings.values.removeAll { it.atMs < freshSinceMs }
+  suspend fun range(results: List<ScanResult>, freshSince: Duration, executor: Executor): Boolean {
+    readings.values.removeAll { it.measuredAt < freshSince }
     if (!rtt.isAvailable) return false
     val targets = results
       .filter { it.isFtmResponder }
-      .sortedBy { attemptedAtMs[it.BSSID] ?: 0L }
+      .sortedBy { attemptedAt[it.BSSID] ?: Duration.ZERO }
       .take(RangingRequest.getMaxPeers())
 
     if (targets.isEmpty()) return false
-    val now = SystemClock.elapsedRealtime()
-    targets.forEach { attemptedAtMs[it.BSSID] = now }
+    val now = elapsedRealtime()
+    targets.forEach { attemptedAt[it.BSSID] = now }
     val measured = measure(targets, executor).filter { it.isPlausible }
-    val measuredAt = SystemClock.elapsedRealtime()
+    val measuredAt = elapsedRealtime()
     measured.forEach { readings[it.macAddress.toString()] = Reading(it.distanceMm / 1000.0, measuredAt) }
     return measured.isNotEmpty()
   }

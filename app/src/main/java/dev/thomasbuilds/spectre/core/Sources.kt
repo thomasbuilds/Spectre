@@ -26,13 +26,16 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.runningReduce
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "Source"
-private const val STATUS_POLL_MS = 5_000L
-private const val GRANT_POLL_MS = 500L
+private val STATUS_POLL_INTERVAL = 5.seconds
+private val GRANT_POLL_INTERVAL = 500.milliseconds
 
 // Android refuses a sixth Bluetooth scan start within 30 seconds, so retries can't come any faster.
-private const val SESSION_RETRY_MS = 6_000L
+private val SESSION_RETRY_DELAY = 6.seconds
 
 private val LOCATION_PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
@@ -60,7 +63,7 @@ enum class Source(val title: String, val permissions: List<String>) {
 
 /** The status of a source, checked every few seconds and on every broadcast of [actions]. */
 internal fun Context.statusFlow(permissions: List<String>, vararg actions: String, radioStatus: () -> SourceStatus): Flow<SourceStatus> =
-  merge(ticker(STATUS_POLL_MS), nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION, *actions), grants(permissions))
+  merge(ticker(STATUS_POLL_INTERVAL), nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION, *actions), grants(permissions))
     .map {
       when {
         !isLocationEnabled -> SourceStatus.LOCATION_OFF
@@ -79,7 +82,7 @@ private fun (() -> SourceStatus).orOk(): SourceStatus = try {
 
 /** Emits once the permissions are granted. Android doesn't announce it, so this polls while the app is in the foreground. */
 private fun Context.grants(permissions: List<String>): Flow<Unit> = flow {
-  while (!hasPermissions(permissions)) delay(GRANT_POLL_MS)
+  while (!hasPermissions(permissions)) delay(GRANT_POLL_INTERVAL)
   emit(Unit)
 }.flowWithLifecycle(ProcessLifecycleOwner.get().lifecycle, Lifecycle.State.RESUMED)
 
@@ -92,21 +95,21 @@ private fun Context.grants(permissions: List<String>): Flow<Unit> = flow {
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Signal> Flow<SourceStatus>.whileOk(
   source: Source,
-  warmupMs: Long,
+  warmup: Duration,
   session: () -> Flow<SourceState<T>>
 ): Flow<SourceState<T>> = flatMapLatest { status ->
   if (status == SourceStatus.OK) {
-    session().readyAfter(warmupMs).restarting(source)
+    session().readyAfter(warmup).restarting(source)
   } else {
     flowOf(SourceState(status = status, ready = true))
   }
 }.conflate().flowOn(Dispatchers.IO.limitedParallelism(1)).onStart { emit(SourceState()) }
 
 /** A source is ready from its first data on, or once the warm-up is over. After that, an empty result means that nothing is there. */
-private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmupMs: Long): Flow<SourceState<T>> {
+private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmup: Duration): Flow<SourceState<T>> {
   val warmedUp = flow {
     emit(false)
-    delay(warmupMs)
+    delay(warmup)
     emit(true)
   }
 
@@ -130,7 +133,7 @@ private fun <T : Signal> Flow<SourceState<T>>.restarting(source: Source): Flow<S
         if (cause !is Exception) return@retryWhen false
         Log.w(TAG, "${source.title} session failed, restarting", cause)
         if (++failures > 1) emit(SourceState(status = SourceStatus.FAILED, ready = true))
-        delay(SESSION_RETRY_MS)
+        delay(SESSION_RETRY_DELAY)
         true
       }
   )
