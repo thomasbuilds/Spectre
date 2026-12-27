@@ -40,7 +40,6 @@ private const val DIMMED_ALPHA = 0.5f
 
 internal data class Detail(val label: String, val value: String)
 
-/** One detail per row, without the rows whose value is null. */
 internal fun detailsOf(vararg rows: Pair<String, Any?>): List<Detail> =
   rows.mapNotNull { (label, value) -> value?.let { Detail(label, "$it") } }
 
@@ -110,7 +109,7 @@ internal fun SignalRowHeader(tag: String, title: String, subtitle: List<String>,
       Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.bodyMedium)
         SmallText(
-          // A line may break between two values, but not between a value and its unit.
+          // Keeps a value and its unit on one line.
           subtitle.joinToString(" · ") { it.replace(' ', '\u00A0') }
         )
       }

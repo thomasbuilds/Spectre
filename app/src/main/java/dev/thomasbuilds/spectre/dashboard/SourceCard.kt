@@ -37,8 +37,7 @@ import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.list.counted
 import kotlin.math.roundToInt
 
-// A click can't do anything about these.
-private val DEAD_ENDS = setOf(SourceStatus.NO_SIM, SourceStatus.UNSUPPORTED, SourceStatus.FAILED)
+private val STATUSES_WITHOUT_ACTION = setOf(SourceStatus.NO_SIM, SourceStatus.UNSUPPORTED, SourceStatus.FAILED)
 
 private data class SourceSummary(
   @DrawableRes val icon: Int,
@@ -83,7 +82,7 @@ private fun SourceCard(source: Source, summary: SourceSummary, isOpen: Boolean, 
   Card(
     onClick = onClick,
     modifier = modifier.semantics { selected = isOpen },
-    enabled = summary.status !in DEAD_ENDS,
+    enabled = summary.status !in STATUSES_WITHOUT_ACTION,
     shape = RoundedCornerShape(14.dp),
     colors = CardDefaults.cardColors(
       containerColor = colors.surface,

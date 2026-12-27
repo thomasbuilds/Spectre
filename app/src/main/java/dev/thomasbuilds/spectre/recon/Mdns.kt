@@ -21,7 +21,6 @@ private const val TAG = "Mdns"
 // Android 12 to 14 can refuse an eleventh.
 private const val MAX_CONCURRENT_BROWSES = 10
 
-/** How long it takes to browse for every service type once. */
 internal val MDNS_PASS = 8.seconds
 
 private val SERVICE_TYPES = listOf(
@@ -48,7 +47,6 @@ private val SERVICE_TYPES = listOf(
 
 data class MdnsService(val name: String, val type: String)
 
-/** Browses for every type once per [MDNS_PASS], over and over. Before Android 13 this can't be limited to [network]. */
 internal fun Context.mdnsServices(network: Network): Flow<MdnsService> = channelFlow {
   val nsd = checkNotNull(getSystemService(NsdManager::class.java))
 

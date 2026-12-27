@@ -142,7 +142,7 @@ class CellularSource(private val context: Context) {
       override fun onError(errorCode: Int, detail: Throwable?) {
         Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
 
-        // No answer is an answer too: it lets old cells expire.
+        // Lets old cells expire.
         ingest(emptyList())
       }
     }
@@ -180,7 +180,7 @@ class CellularSource(private val context: Context) {
       val now = elapsedRealtime()
       val isActiveDataSubscription = subId == SubscriptionManager.getActiveDataSubscriptionId()
 
-      // A new listener first gets the last known list again. If that's old, only its registered cells count until a new list comes.
+      // A new listener first gets the last known list, however old.
       val latest = infos
         .filter { it.isRegistered || now - it.timestampMillis.milliseconds <= EXPIRE_AFTER }
         .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
@@ -188,19 +188,19 @@ class CellularSource(private val context: Context) {
       // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
       cells.values.removeAll { now - it.seenAt > EXPIRE_AFTER }
       if (latest.any { it.role == CellRole.SERVING }) {
-        // Modems sometimes list a serving cell without its strength. It keeps its last reading.
+        // Modems sometimes list a serving cell without its strength.
         val listed = infos.servingKeys(subId)
         cells.values.removeAll { it.signal.role != CellRole.NEIGHBOR && it.signal.key !in listed }
       }
 
-      // Modems leave cells they still receive out of some lists, so the others stay until they expire.
+      // Modems leave cells they still receive out of some lists.
       latest.forEach { cells[it.key] = SeenCell(it, now) }
       onChange()
     }
   }
 }
 
-// Before Android 15 this listener can only be created on a thread with a Looper, so it runs on the main thread.
+/** Before Android 15, this listener can only be created on a thread with a Looper. */
 private fun SubscriptionManager.changes(): Flow<Unit> = callbackFlow {
   val listener = object : SubscriptionManager.OnSubscriptionsChangedListener() {
     override fun onSubscriptionsChanged() {

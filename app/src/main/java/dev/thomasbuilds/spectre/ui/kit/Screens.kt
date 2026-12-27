@@ -63,7 +63,7 @@ private const val STATUS_BAR_FADE_START = 0.7f
 
 internal data class HelpText(val title: String, val text: String) : Serializable
 
-/** Scrolls what gets the keyboard focus clear of the system bars, which the content runs behind. */
+/** Keeps what has the keyboard focus clear of the system bars. */
 private class ClearOfBars(private val insets: WindowInsets, private val density: Density) : BringIntoViewSpec {
   override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
     val top = insets.getTop(density)
@@ -71,7 +71,6 @@ private class ClearOfBars(private val insets: WindowInsets, private val density:
   }
 }
 
-/** The surface of a whole screen. TalkBack announces its [title], and its content can scroll behind the status bar. */
 @Composable
 internal fun ScreenSurface(title: String, content: @Composable () -> Unit) {
   val background = MaterialTheme.colorScheme.background
@@ -131,7 +130,6 @@ internal fun SubScreen(title: String, onBack: () -> Unit, help: String? = null, 
   if (showHelp && help != null) MessageDialog(title = title, text = help, onDismiss = { showHelp = false })
 }
 
-/** For what matters less than the text next to it. */
 @Composable
 internal fun SmallText(
   text: String,
@@ -174,7 +172,7 @@ internal fun MessageDialog(
     text = {
       val scroll = rememberScrollState()
 
-      // A keyboard can only scroll it if it takes the focus. A text that fits leaves the focus to the buttons.
+      // Focusable when it doesn't fit, so that a keyboard can scroll it.
       Text(text, Modifier.verticalScroll(scroll).focusable(enabled = scroll.maxValue > 0))
     }
   )

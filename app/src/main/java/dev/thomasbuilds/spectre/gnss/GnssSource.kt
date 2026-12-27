@@ -30,8 +30,6 @@ private val EXPIRE_AFTER = 20.seconds
 private val RANGE_RATE_MAX_AGE = 9.seconds
 private const val GPS_INTERVAL_MS = 2_000L
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
-
-// Some chips still report a rate they can't vouch for, with an uncertainty of 100 m/s or more.
 private const val UNKNOWN_RATE_UNCERTAINTY_MPS = 100.0
 
 class GnssSource(private val context: Context) {
@@ -64,7 +62,7 @@ class GnssSource(private val context: Context) {
       }
     }
 
-    // The fixes are ignored, but without a request for them the chip may never mark a satellite as used in one.
+    // Without a request for fixes, the chip may never mark a satellite as used in one.
     val locationListener = LocationListener { }
     val request = LocationRequest.Builder(GPS_INTERVAL_MS).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
 
@@ -112,13 +110,11 @@ class GnssSource(private val context: Context) {
   }
 
   private fun GnssStatus.toSignals(rangeRates: RangeRates): List<GnssSignal> = (0..<satelliteCount)
-    // The chip also lists satellites it is only searching for, with a C/N0 of 0. NaN is dropped, because roundToInt() throws on it.
+    // At a C/N0 of 0, the chip is still searching for the satellite. roundToInt() throws on NaN.
     .filter { getCn0DbHz(it) > 0f || (usedInFix(it) && !getCn0DbHz(it).isNaN()) }
     .groupBy { SatelliteId(constellationOf(getConstellationType(it)), getSvid(it)) }
     .map { (id, indices) ->
       val strongestFirst = indices.sortedByDescending(::getCn0DbHz)
-
-      // Exactly (0°, 0°) means the satellite's position is not known yet.
       val locatedIndex = strongestFirst.firstOrNull { getElevationDegrees(it) != 0f || getAzimuthDegrees(it) != 0f }
 
       GnssSignal(

@@ -36,11 +36,11 @@ data class LocalSubnet(
 
   private val scannedPrefixLength: Int get() = prefixLength.coerceAtLeast(WIDEST_SCANNED_PREFIX)
 
-  /** The hosts of the scanned range, and the gateway, which can be outside it. */
+  /** The gateway can be outside the scanned range. */
   fun hostAddresses(): List<InetAddress> =
     (listOfNotNull(gateway) + block(scannedPrefixLength).drop(1).dropLast(1).map { it.toAddress() }).distinct()
 
-  /** Android hands out a new [network] on every reconnect, so only the addresses tell. */
+  /** Android hands out a new [network] on every reconnect. */
   fun isSameNetworkAs(other: LocalSubnet): Boolean =
     address == other.address && prefixLength == other.prefixLength && gateway == other.gateway
 
@@ -96,7 +96,6 @@ private fun LinkProperties.toLocalSubnet(network: Network): LocalSubnet? {
   )
 }
 
-/** Whether a VPN takes the traffic to [address]. The most specific route decides. */
 internal fun ConnectivityManager.vpnCarries(address: InetAddress): Boolean {
   val network = activeNetwork ?: return false
   if (getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) != true) return false

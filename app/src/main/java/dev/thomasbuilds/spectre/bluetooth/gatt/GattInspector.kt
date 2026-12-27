@@ -35,13 +35,12 @@ private val CONNECT_RETRY_DELAY = 600.milliseconds
 private val LINK_LOSS_GRACE = 1.seconds
 private const val CONNECT_ATTEMPTS = 3
 
-// Long enough to answer Android's pairing dialog, which a protected value brings up.
+// Long enough to answer Android's pairing dialog.
 private val RESPONSE_TIMEOUT = 1.minutes
 
-// From the Bluetooth stack's gatt_api.h: pairing failed or was declined.
+// From the Bluetooth stack's gatt_api.h.
 private const val GATT_AUTH_FAIL = 0x89
 
-// Read first, because a refused pairing ends the inspection.
 private val RARELY_PROTECTED_SERVICES = setOf(uuid16(0x1800), uuid16(0x180A)) // Generic Access, Device Information
 
 // Android's GattService keeps these from apps. Asking for one anyway blocks every read after it.
@@ -127,7 +126,6 @@ class GattInspector(private val context: Context) {
       }
     }
 
-    /** Returns what went wrong, if anything. */
     @SuppressLint("MissingPermission")
     private suspend fun BluetoothGatt.discover(): String? {
       val started = discoverServices()
@@ -141,7 +139,7 @@ class GattInspector(private val context: Context) {
       }
     }
 
-    /** Null if nothing comes. A request that didn't start gets no reply, but the loss of the link can still explain why. */
+    /** If the request didn't start, a lost link can still explain why. */
     private suspend fun awaitReply(started: Boolean, isReply: (GattEvent) -> Boolean): GattEvent? =
       withTimeoutOrNull(if (started) RESPONSE_TIMEOUT else LINK_LOSS_GRACE) {
         events.receiveAsFlow().first { isReply(it) || it.isLinkLoss }
@@ -163,7 +161,7 @@ class GattInspector(private val context: Context) {
           false
         }
 
-        // By identity, because a device can have several characteristics with the same UUID.
+        // A device can have several characteristics with the same UUID.
         val reply = awaitReply(started) { it is GattEvent.Read && it.characteristic === characteristic }
         if (reply is GattEvent.Read) readings[characteristic] = reply.toReading()
         val problem = when (reply) {

@@ -31,7 +31,6 @@ data class ReconState(
   val services: Set<MdnsService> = emptySet(),
   val vpnInterferes: Boolean = false
 ) {
-  /** Leaves out what was found on another network than [subnet]. */
   fun on(subnet: LocalSubnet?): ReconState = if (target == null || subnet == null || target.isSameNetworkAs(subnet)) this else ReconState()
 }
 
@@ -67,7 +66,7 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
     } finally {
       connectivity.bindProcessToNetwork(null)
 
-      // With "Block connections without VPN" on, this network is cut off even if the VPN leaves it alone, so no host answers.
+      // "Block connections without VPN" also cuts off a network that the VPN leaves alone.
       state.update { it.copy(phase = ReconPhase.FINISHED, vpnInterferes = throughVpn || (!isBound && it.hosts.isEmpty())) }
     }
   }
@@ -76,11 +75,11 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
 
   fun clear() = replaceScan { state.value = ReconState() }
 
-  /** Ends the current scan or question first, off the main thread because a scan has about a thousand connections open. */
   private fun replaceScan(next: suspend () -> Unit) {
     val current = scanJob
 
     scanJob = viewModelScope.launch {
+      // Off the main thread, because a scan has about a thousand connections open.
       withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
       needsVpnConsent.value = false
       withContext(Dispatchers.Default) { next() }
@@ -103,7 +102,7 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
     val mdns = launch { services.collect { service -> state.update { it.copy(services = it.services + service) } } }
 
     coroutineScope {
-      // One pass of mDNS asks for every service type, so a quick scan waits for it.
+      // A quick scan waits for one full pass of mDNS.
       launch { delay(MDNS_PASS) }
       launch { ssdpDevices().collect { device -> updateHost(device.address) { it.copy(upnp = device) } } }
       launch { scanHosts(target).collect { host -> updateHost(host.address) { host.copy(upnp = it.upnp) } } }

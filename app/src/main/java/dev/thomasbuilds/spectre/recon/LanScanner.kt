@@ -29,9 +29,7 @@ import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-// Keeps a scan from flooding the network.
 private const val MAX_OPEN_SOCKETS = 1_024
-
 private val PROBE_TIMEOUT = 1.5.seconds
 private val REVERSE_LOOKUP_TIMEOUT = 500.milliseconds
 private const val CONNECTION_REFUSED = "Connection refused"
@@ -41,12 +39,10 @@ private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
 private val reverseLookups = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS)
 
-// A lookup without an answer blocks its thread for seconds, so the many hosts without open ports only get half of them.
+// An unanswered lookup blocks its thread for seconds, so half stay free for hosts with open ports.
 private val portlessLookups = reverseLookups.limitedParallelism(REVERSE_LOOKUP_THREADS / 2)
 
-// The first byte of a TLS server's answer to plain HTTP.
 private const val TLS_ALERT = '\u0015'
-
 private val SSH_BANNER = Regex("(?m)^SSH-\\d[\\d.]*-(\\S+)")
 private val VNC_BANNER = Regex("^RFB (\\d{3}\\.\\d{3})")
 
@@ -103,7 +99,7 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
   val addresses = subnet.hostAddresses()
 
   return probes(addresses)
-    // The phone answers its own probes, so it only counts with an open port.
+    // The phone answers its own probes.
     .filterNot { it?.address == subnet.address && it.ports.isEmpty() }
     .withoutFirewall(addresses.size)
     .flatMapMerge(REVERSE_LOOKUP_THREADS) { host ->
@@ -114,7 +110,6 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
     }.flowOn(Dispatchers.IO)
 }
 
-/** Emits once per address, null if no host shows there. */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> = flow {
   val group = AsynchronousChannelGroup.withFixedThreadPool(1, Executors.defaultThreadFactory())
@@ -130,10 +125,7 @@ private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> = flow {
   }
 }
 
-/**
- * A firewall that refuses for every address looks like a network full of hosts without open ports. Such hosts are held
- * back until enough addresses stay silent.
- */
+/** A firewall that refuses for every address looks like a network full of hosts without open ports. */
 private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> = flow {
   val refusing = mutableListOf<HostInfo>()
   var silent = 0
@@ -190,10 +182,8 @@ private suspend fun AsynchronousSocketChannel.banner(probe: BannerProbe, address
   return exchange(request).let { fingerprint(it) ?: firstLine(it) }?.printable()
 }
 
-/** Text from another device, shortened and without control characters. Null if nothing is left to show. */
 internal fun String.printable(): String? = filterNot(Char::isISOControl).trim().take(MAX_SHOWN_CHARS).ifEmpty { null }
 
-/** Reads the headers that answer [request], or a greeting line without one. Keeps what arrived if the rest does not. */
 private suspend fun AsynchronousSocketChannel.exchange(request: String?): String {
   val end = if (request == null) "\n" else "\r\n\r\n"
   val buffer = ByteBuffer.allocate(MAX_RESPONSE_BYTES)
@@ -220,7 +210,6 @@ private fun fingerprint(response: String): String? {
     ?: VNC_BANNER.find(response)?.let { "vnc · ${it.groupValues[1]}" }
 }
 
-/** The value of the HTTP header [name], null if it is missing or has nothing to show. */
 internal fun String.httpHeader(name: String): String? = lineSequence()
   .drop(1)
   .takeWhile { it.isNotEmpty() }

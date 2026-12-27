@@ -37,7 +37,6 @@ class Monitor(context: Context, scope: CoroutineScope) {
     GnssSource(app).states(),
     app.dataTransport()
   ) { cellular, wifi, bluetooth, gnss, transport ->
-    // Cellular and Wi-Fi can both have a link, but only the one that carries the data is shown as connected.
     ScanState(
       cellular = if (transport == DataTransport.CELLULAR) cellular else cellular.mapSignals { it.copy(isConnected = false) },
       wifi = if (transport == DataTransport.WIFI) wifi else wifi.mapSignals { it.copy(isConnected = false) },

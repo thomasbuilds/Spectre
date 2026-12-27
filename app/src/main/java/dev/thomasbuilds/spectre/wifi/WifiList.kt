@@ -22,9 +22,9 @@ import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
 import dev.thomasbuilds.spectre.ui.list.Tag
 import dev.thomasbuilds.spectre.ui.list.TagTone
 import dev.thomasbuilds.spectre.ui.list.detailsOf
-import dev.thomasbuilds.spectre.ui.list.formatDistance
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedDistance
 import dev.thomasbuilds.spectre.ui.list.formatEstimatedRange
+import dev.thomasbuilds.spectre.ui.list.formatMeasuredDistance
 import dev.thomasbuilds.spectre.ui.list.signalList
 
 internal fun wifiRows(signals: List<WifiSignal>, filters: WifiFilters, showStale: Boolean): ListRows<WifiSignal> {
@@ -78,7 +78,7 @@ private fun WifiHeader(signal: WifiSignal) = SignalRowHeader(
 }
 
 private val WifiSignal.distance: String
-  get() = measuredDistanceMeters?.let(::formatDistance) ?: formatEstimatedDistance(estimatedDistanceMeters)
+  get() = measuredDistanceMeters?.let(::formatMeasuredDistance) ?: formatEstimatedDistance(estimatedDistanceMeters)
 
 private fun WifiSignal.details(): List<Detail> = detailsOf(
   "BSSID" to bssid,

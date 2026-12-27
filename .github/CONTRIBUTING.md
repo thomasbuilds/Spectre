@@ -49,8 +49,9 @@ A commit message explains the justification and background for a change where th
 
 Prefer code that explains itself. Most of the time clarity comes from good function and variable names and from splitting logic sensibly, not from comments.
 
-- Reach for a comment only when naming and structure cannot make the intent clear.
+- Reach for a comment only when naming and structure cannot make the intent clear: when someone would otherwise break the code without noticing, or to explain a number, a code, or a quirk of a modem or an Android version.
 - When a comment is needed, keep it to the minimum that quickly explains the point.
+- Above functions and classes, write `/** */`, which the IDE shows wherever they are used. Above properties and constants, and inside functions, write `//`.
 
 ## Releases
 

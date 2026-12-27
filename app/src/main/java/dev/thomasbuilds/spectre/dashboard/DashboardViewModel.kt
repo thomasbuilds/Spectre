@@ -102,7 +102,6 @@ class DashboardViewModel(
 
   private val gnss = rows(state.signalsOf { it.gnss }, flowOf(Unit)) { signals, _ -> gnssRows(signals) }
 
-  /** A list closes when its source stops working. */
   @OptIn(ExperimentalCoroutinesApi::class)
   val openList: StateFlow<OpenList?> = openSource
     .transformLatest { source ->
@@ -166,7 +165,7 @@ class DashboardViewModel(
   }
 
   private fun <T : Signal, F> rows(signals: Flow<List<T>>, filters: Flow<F>, build: (List<T>, F) -> ListRows<T>): Flow<ListRows<T>> {
-    // Outside the flow, so that an open row is still in its place when the app comes back from the background.
+    // Outlives the flow, which restarts when the app comes back from the background.
     var last: Pair<F, ListRows<T>>? = null
 
     return combine(signals, filters, expandedKey) { latest, filter, expanded ->

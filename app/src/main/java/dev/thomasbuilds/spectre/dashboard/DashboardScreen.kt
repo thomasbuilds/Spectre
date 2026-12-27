@@ -58,7 +58,6 @@ import java.io.Serializable
 
 private val WIDE_WINDOW_MIN_WIDTH = 600.dp
 
-/** What the open list shows over the dashboard. It closes with the list. */
 private sealed interface ListOverlay : Serializable {
   data class Help(val help: HelpText) : ListOverlay
 
@@ -130,7 +129,6 @@ private fun TopBar(onOpenRecon: () -> Unit, onOpenSettings: () -> Unit) {
   }
 }
 
-/** The total and the cards, side by side in a wide window, so that a phone in landscape shows every reading. */
 @Composable
 private fun Overview(state: ScanState, openSource: Source?, onCardClick: (Source) -> Unit) {
   if (LocalWindowInfo.current.containerDpSize.width < WIDE_WINDOW_MIN_WIDTH) {
@@ -157,7 +155,6 @@ private fun LocationButton(onClick: () -> Unit) {
   }
 }
 
-/** The open list as items of the dashboard, so that everything scrolls together. */
 @Composable
 private fun itemsOfOpenList(
   viewModel: DashboardViewModel,

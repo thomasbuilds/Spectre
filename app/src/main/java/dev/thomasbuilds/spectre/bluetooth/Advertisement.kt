@@ -50,7 +50,7 @@ internal fun ScanRecord.appleTypes(): List<String> {
       val type = data[index]
       add(APPLE_TYPES[type.toInt() and 0xFF] ?: "Continuity ${type.toPrefixedHex()}")
 
-      // The one type without a length byte: a 16-byte mask follows it.
+      // The one type without a length byte.
       index += if (type.toInt() == BACKGROUND_SERVICES_TYPE) BACKGROUND_SERVICES_SIZE else 2 + (data[index + 1].toInt() and 0xFF)
     }
   }

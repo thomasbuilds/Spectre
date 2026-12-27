@@ -27,7 +27,6 @@ internal fun Context.copyToClipboard(label: String, text: String) {
   }
 }
 
-/** Starts the first of [intents] that the phone has an app for. */
 internal fun Context.startFirstAvailable(vararg intents: Intent) {
   for (intent in intents) {
     try {
@@ -40,7 +39,6 @@ internal fun Context.startFirstAvailable(vararg intents: Intent) {
 
 internal fun settingsIntent(action: String, data: Uri? = null): Intent = Intent(action, data).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-/** Asks for permissions. [onBlocked] runs when Android may not ask for them again, which leaves only the app settings. */
 @Composable
 internal fun rememberPermissionRequest(onBlocked: () -> Unit, onGranted: () -> Unit = {}): (List<String>) -> Unit {
   val activity = checkNotNull(LocalActivity.current)

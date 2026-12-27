@@ -36,7 +36,6 @@ private val UNKNOWN_NCIS = setOf(CellInfo.UNAVAILABLE_LONG, 0L, 268_435_455L)
 private val HAS_SAMSUNG_MODEM =
   Build.SOC_MANUFACTURER == "Samsung" || Build.SOC_MODEL in setOf("Tensor", "GS201", "Tensor G3", "Tensor G4", "Tensor G5")
 
-/** What a subscription knows about its cells besides their list. */
 internal class SubscriptionSnapshot(
   val subId: Int,
   val simSlot: Int,
@@ -95,7 +94,7 @@ private fun CellInfo.toCellSignal(
   val role = role()
   val isServing = role == CellRole.SERVING
 
-  // Tensor and some Qualcomm modems list a serving cell without its strength, which SignalStrength still has.
+  // Tensor and some Qualcomm modems list a serving cell without its strength.
   val reading = when (this) {
     is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor)
     is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
@@ -153,7 +152,7 @@ private fun nrReading(strength: CellSignalStrengthNr, identity: CellIdentityNr?,
     ),
     mcc = identity?.mccString,
     mnc = identity?.mncString,
-    // An NSA carrier comes without a cell ID or an area code. The ones that modems give are the LTE anchor's.
+    // The cell ID and area code that modems give for an NSA carrier are the LTE anchor's.
     cellId = identity?.nci?.takeIf { lteAnchor == null && it !in UNKNOWN_NCIS },
     physicalId = identity?.physicalId(lteAnchor),
     areaCode = identity?.tac?.known()?.takeIf { lteAnchor == null },
@@ -250,11 +249,9 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
   )
 }
 
-// Some modems list all-zero placeholder cells during 5G NSA and network changes.
 private val CellIdentityNr.isPlaceholder: Boolean get() = nrarfcn == 0 && nci == 0L && pci == 0 && tac == 0
 private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid == 0 && psc == 0 && lac == 0
 
-// Samsung modems list 2G and 3G neighbors as LTE: RSRQ is missing or at the Ec/No floor, or the channel isn't an LTE one.
 private fun isOtherRadioListedAsLte(rsrq: Int?, earfcn: Int): Boolean =
   HAS_SAMSUNG_MODEM && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
 
@@ -262,7 +259,7 @@ private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIden
 private val CellIdentity.operatorName: String? get() = operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() }
 private val CellIdentityLte.bandwidthKhz: Int? get() = bandwidth.known()?.takeIf { it > 0 }
 
-// Many modems copy the LTE anchor's PCI along with its area code.
+/** Many modems copy the LTE anchor's PCI along with its area code. */
 private fun CellIdentityNr.physicalId(lteAnchor: CellIdentityLte?): Int? =
   pci.known()?.takeUnless { lteAnchor != null && pci == lteAnchor.pci && tac == lteAnchor.tac }
 
@@ -274,14 +271,14 @@ private fun metricsOf(vararg metrics: Pair<CellMetric, Int?>): Map<CellMetric, I
 
 private fun Int.known(): Int? = takeIf { it != CellInfo.UNAVAILABLE }
 
-// Some modems report channel 0 when they don't know it. Only on 2G can a cell be on it.
+/** Some modems report channel 0 when they don't know it. Only on 2G can a cell be on it. */
 private fun Int.knownChannel(): Int? = known()?.takeIf { it != 0 }
 
-// MediaTek modems fill unmeasured cells with the top of the reporting range, Samsung modems with the bottom.
+/** MediaTek modems fill unmeasured cells with the top of the reporting range, Samsung modems with the bottom. */
 private fun Int.isMeasuredRsrp(): Boolean = this in MEASURED_RSRP_DBM
 
-// -113 dBm stands for anything weaker. Samsung modems fill unmeasured neighbors with the other end of the range.
+/** -113 dBm stands for anything weaker. */
 private fun Int.isMeasuredRssi(): Boolean = this != RSSI_FLOOR_DBM && !(this == RSSI_CEILING_DBM && HAS_SAMSUNG_MODEM)
 
-// A share of the received power is below 0 dB. Some modems report 0 when they have none.
+/** Some modems report 0 when they have none. */
 private fun Int.validShare(): Int? = takeIf { it < 0 }

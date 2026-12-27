@@ -52,10 +52,7 @@ private fun CellSignal.subtitle(): List<String> {
 
   return when (role) {
     CellRole.SERVING -> listOfNotNull(strength, reading.distance)
-
     CellRole.SECONDARY_SERVING -> listOfNotNull(strength, frequency)
-
-    // Several neighbors can share a channel, and few come with a carrier name.
     CellRole.NEIGHBOR -> listOfNotNull(strength, frequency, reading.physicalId?.let { "${reading.type.physicalIdName} $it" })
   }
 }

@@ -12,11 +12,9 @@ private const val NO_PREFERENCE = 0xFFFF
 private const val MINUTES_PER_QUARTER_HOUR = 15
 private val TIME_ZONES_QUARTER_HOURS = -48..56
 private val SPACED_HEX = HexFormat { bytes { byteSeparator = " " } }
-
-// The Bluetooth SIG assigns these in ascending order, so this covers the ones still to come.
 private val STANDARD_CHARACTERISTICS = 0x2A00..0x2FFF
 
-// Kept by hand from the specifications, because gatt.txt only has the names.
+// Kept by hand, because gatt.txt only has the names.
 private val TEXT_CHARACTERISTICS = buildSet {
   add(0x2A00) // Device Name
   addAll(0x2A24..0x2A29) // Device Information
@@ -34,7 +32,7 @@ private val TEXT_CHARACTERISTICS = buildSet {
   addAll(listOf(0x2C31, 0x2C34, 0x2C37)) // Voice Assistant
 }
 
-/** What a value means, or null if only its bytes are certain. Text in quotes is a guess. */
+/** Null if only the bytes are certain. Text in quotes is a guess. */
 internal fun decodeGattValue(uuid: UUID, bytes: ByteArray): String? {
   if (bytes.isEmpty()) return "(empty)"
   val value = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)

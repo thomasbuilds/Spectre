@@ -11,13 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
-/** Colors that carry a meaning the Material scheme has no role for. */
 internal class StatusColors(val green: Color, val yellow: Color, val orange: Color, val red: Color, val greenText: Color = green)
 
 private val DarkStatusColors =
   StatusColors(green = Color(0xFF22C55E), yellow = Color(0xFFEAB308), orange = Color(0xFFF97316), red = Color(0xFFEF4444))
 
-// The same hues, just dark enough for a contrast of 3:1 on a light background, or 4.5:1 as text.
+// Dark enough for a contrast of 3:1 on a light background, or 4.5:1 as text.
 private val LightStatusColors = StatusColors(
   green = Color(0xFF039C46),
   yellow = Color(0xFFAA8103),

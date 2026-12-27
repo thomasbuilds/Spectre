@@ -26,7 +26,6 @@ IEEE_REGISTRIES = {  # prefix length in hex digits
   "https://standards-oui.ieee.org/iab/iab.csv": 9,
 }
 SIG_ASSIGNED_NUMBERS = "https://bitbucket.org/bluetooth-SIG/public/raw/main/assigned_numbers/"
-# Compared without dots, slashes or enclosing parentheses, so "S.A.", "A/S" and "(Pty)" match.
 LEGAL_FORMS = {
   "ab", "ag", "aktiebolag", "aktiengesellschaft", "aps", "as", "asa", "aş", "bhd", "bv", "bvba", "co", "coltd",
   "company", "corp", "corporate", "corporation", "cv", "dd", "doo", "ehf", "eireli", "ek", "ev", "gesellschaft",
@@ -49,12 +48,12 @@ SMALL_WORDS = {
   "and", "da", "das", "de", "del", "der", "des", "di", "do", "dos", "du", "e", "em", "en", "et", "for", "la",
   "le", "of", "the", "und", "van", "ve", "von", "y",
 }
-WORD = re.compile(r"(?<![\w.])[^\W\d_]+(?![\w])")  # letters only and not after a dot, so "6WIND" and "I.FARM" stay intact
+WORD = re.compile(r"(?<![\w.])[^\W\d_]+(?![\w])")  # leaves "6WIND" and "I.FARM" intact
 VOWEL = re.compile("[aeiouy]", re.IGNORECASE)  # a long word without one is an acronym, like "CJSC"
-MC_NAME = re.compile(r"^Mc([a-z])(?=[a-z]{3})")  # "Mcdonnell" -> "McDonnell"
+MC_NAME = re.compile(r"^Mc([a-z])(?=[a-z]{3})")
 PUNCTUATION = " ,;:&-"
 LATEX_COMMAND = re.compile(r"\\\w+\{(.*?)\}")  # "CO\textsubscript{2} Concentration"
-SPELLED_OUT = {"GAP": "Generic Access", "GATT": "Generic Attribute"}  # the only services listed by their acronym
+SPELLED_OUT = {"GAP": "Generic Access", "GATT": "Generic Attribute"}
 
 
 def fetch(url):
@@ -90,7 +89,7 @@ def sig_names(file, key, minimum):
   entries = re.findall(rf"^\s*- {key}: 0x([0-9A-F]{{4}})\n\s*name: (.+?)\s*$", text, re.MULTILINE)
   names = {number: unquote(name, url) for number, name in entries}
   if len(names) != text.count(f"{key}:") or len(names) < minimum or not all(name.strip() for name in names.values()):
-    sys.exit(f"error: unexpected content from {url}")  # never drop or blank entries silently
+    sys.exit(f"error: unexpected content from {url}")
   return names
 
 
@@ -99,7 +98,7 @@ def unquote(scalar, url):
     return scalar[1:-1].replace("''", "'")
   if len(scalar) > 1 and scalar[0] == scalar[-1] == '"':
     return json.loads(scalar)
-  if re.fullmatch(r"\w[^:#]*", scalar):  # unquoted, and nothing YAML would read as a key or a comment
+  if re.fullmatch(r"\w[^:#]*", scalar):  # ":" and "#" are special in YAML
     return scalar
   sys.exit(f"error: unexpected name {scalar} in {url}")
 
@@ -155,7 +154,7 @@ def recase(name, raw):
 
 def clean_gatt_name(name):
   name = LATEX_COMMAND.sub(r"\1", name)
-  return SPELLED_OUT.get(name, name).removesuffix(" String")  # "Model Number String" -> "Model Number"
+  return SPELLED_OUT.get(name, name).removesuffix(" String")
 
 
 def write(file, table):

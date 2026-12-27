@@ -70,7 +70,7 @@ class SettingsRepository(context: Context) {
     uiMode.setApplicationNightMode(ThemeMode.SYSTEM.nightMode)
   }
 
-  /** Android remembers the mode. This passes on the one chosen in 0.1.3 or older, which drew the theme itself. */
+  /** Passes on the mode chosen in 0.1.3 or older, which drew the theme itself. */
   suspend fun applyStoredNightMode() {
     uiMode.setApplicationNightMode(settings.first().themeMode.nightMode)
   }

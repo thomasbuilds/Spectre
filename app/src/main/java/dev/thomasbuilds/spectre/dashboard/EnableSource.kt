@@ -68,7 +68,6 @@ private fun EnablePermissionDialog(onDismiss: () -> Unit) {
   MissingPermissionDialog(onDismiss, hint = "Location has to be precise.".takeUnless { isLocationPrecise })
 }
 
-/** Asks to turn Bluetooth on, or opens its settings if the app can't ask. */
 @Composable
 internal fun rememberBluetoothRequest(): () -> Unit {
   val context = LocalContext.current

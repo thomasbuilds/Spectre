@@ -44,10 +44,9 @@ private val PUBLISH_INTERVAL = 5.seconds
 private val ARRIVAL_PUBLISH_SPACING = 250.milliseconds
 private val WATCHDOG_INTERVAL = 3.seconds
 
-// Android silently ignores a sixth scan start within 30 seconds, so a stalled scan can't be renewed any sooner.
+// Android silently ignores a sixth scan start within 30 seconds.
 private val STALL_TIMEOUT = 6.seconds
 
-// A scan without any result yet may just have nothing around, so it gets more time.
 private val FIRST_RESULT_TIMEOUT = 30.seconds
 
 // After 10 minutes (30 before Android 14), a scan only gets what other apps' scans find.
@@ -57,8 +56,6 @@ private val STALE_AFTER = 30.seconds
 private const val MAX_TRACKED_DEVICES = 10_000
 private const val MIN_SAMPLES_FOR_DISTANCE = 3
 private val PLAUSIBLE_RSSI_DBM = -127..-1
-
-// Scanning works without BLUETOOTH_CONNECT. Only cached names, paired devices, GATT, and the prompt to turn Bluetooth on need it.
 private val SCAN_PERMISSIONS = Source.BLUETOOTH.permissions - Manifest.permission.BLUETOOTH_CONNECT
 
 class BluetoothSource(private val context: Context, private val oui: OuiLookup) {
@@ -101,7 +98,6 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
   private inner class History {
     private val devices = LinkedHashMap<String, Device>()
 
-    /** Returns whether the device is new or was stale. */
     fun record(result: ScanResult, freshSince: Duration): Boolean {
       if (result.rssi !in PLAUSIBLE_RSSI_DBM) return false
       val address = result.device.address
@@ -179,7 +175,6 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     var startedAt = Duration.ZERO
     var lastResultAt: Duration? = null
 
-    // Devices have to be heard again after Bluetooth or location was off, but not after a failed scan.
     fun freshSince(): Duration = maxOf(elapsedRealtime() - STALE_AFTER, okSince)
 
     val callback = object : ScanCallback() {
@@ -234,7 +229,7 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
       try {
         scanner.stopScan(callback)
       } catch (_: IllegalStateException) {
-        // Android 12 to 16 throw once Bluetooth is off, which has ended the scan anyway.
+        // Android 12 to 16 throw once Bluetooth is off.
       }
     }
   }

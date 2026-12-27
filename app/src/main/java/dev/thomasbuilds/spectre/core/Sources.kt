@@ -34,7 +34,7 @@ private const val TAG = "Source"
 private val STATUS_POLL_INTERVAL = 5.seconds
 private val GRANT_POLL_INTERVAL = 500.milliseconds
 
-// Android refuses a sixth Bluetooth scan start within 30 seconds, so retries can't come any faster.
+// Android silently ignores a sixth Bluetooth scan start within 30 seconds.
 private val SESSION_RETRY_DELAY = 6.seconds
 
 private val LOCATION_PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -61,7 +61,6 @@ enum class Source(val title: String, val permissions: List<String>) {
   GNSS("GNSS", LOCATION_PERMISSIONS)
 }
 
-/** The status of a source, checked every few seconds and on every broadcast of [actions]. */
 internal fun Context.statusFlow(permissions: List<String>, vararg actions: String, radioStatus: () -> SourceStatus): Flow<SourceStatus> =
   merge(ticker(STATUS_POLL_INTERVAL), nowAndOnBroadcast(LocationManager.MODE_CHANGED_ACTION, *actions), grants(permissions))
     .map {
@@ -72,7 +71,7 @@ internal fun Context.statusFlow(permissions: List<String>, vararg actions: Strin
       }
     }.distinctUntilChanged()
 
-/** A status that can't be read counts as OK, because the session fails as well if the radio really doesn't work. */
+/** If the radio really doesn't work, the session fails as well. */
 private fun (() -> SourceStatus).orOk(): SourceStatus = try {
   this()
 } catch (e: RuntimeException) {
@@ -80,17 +79,15 @@ private fun (() -> SourceStatus).orOk(): SourceStatus = try {
   SourceStatus.OK
 }
 
-/** Emits once the permissions are granted. Android doesn't announce it, so this polls while the app is in the foreground. */
+/** Android doesn't announce a granted permission. */
 private fun Context.grants(permissions: List<String>): Flow<Unit> = flow {
   while (!hasPermissions(permissions)) delay(GRANT_POLL_INTERVAL)
   emit(Unit)
 }.flowWithLifecycle(ProcessLifecycleOwner.get().lifecycle, Lifecycle.State.RESUMED)
 
 /**
- * Runs a [session] while the status is OK. The status checks and the sessions of a source share one thread at a time,
- * so a session that takes its callbacks through [callbackExecutor] needs no locks.
- *
- * An empty state comes first, so that a slow status check doesn't hold back the other sources.
+ * The status checks and sessions of a source share one thread at a time, so a session that uses [callbackExecutor] needs no locks.
+ * The empty first state keeps a slow status check from holding back the other sources.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Signal> Flow<SourceStatus>.whileOk(
@@ -105,7 +102,7 @@ internal fun <T : Signal> Flow<SourceStatus>.whileOk(
   }
 }.conflate().flowOn(Dispatchers.IO.limitedParallelism(1)).onStart { emit(SourceState()) }
 
-/** A source is ready from its first data on, or once the warm-up is over. After that, an empty result means that nothing is there. */
+/** Once a source is ready, an empty result means that nothing is there. */
 private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmup: Duration): Flow<SourceState<T>> {
   val warmedUp = flow {
     emit(false)
@@ -118,10 +115,7 @@ private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmup: Duration): Flow
     .runningReduce { previous, latest -> latest.copy(ready = previous.ready || latest.ready) }
 }
 
-/**
- * Restarts a session that fails. Its last state stays until the new session is ready, so a brief error goes unnoticed,
- * and the source reads FAILED from the second failure in a row.
- */
+/** The last state stays until the new session is ready, so a brief error goes unnoticed. */
 private fun <T : Signal> Flow<SourceState<T>>.restarting(source: Source): Flow<SourceState<T>> = flow {
   var failures = 0
 

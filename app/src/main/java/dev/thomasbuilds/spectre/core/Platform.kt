@@ -20,7 +20,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** Long enough for a rotation, so that a flow doesn't stop and start again with the activity. */
 internal val STOP_TIMEOUT = 5.seconds
 
 private val REALTIME_CHECK_INTERVAL = 1.seconds
@@ -38,10 +37,8 @@ internal fun ticker(period: Duration): Flow<Unit> = flow {
   }
 }
 
-/** The time since the phone started, asleep or not. */
 internal fun elapsedRealtime(): Duration = SystemClock.elapsedRealtime().milliseconds
 
-/** Like [elapsedRealtime], but without the time the phone was asleep. */
 internal fun uptime(): Duration = SystemClock.uptimeMillis().milliseconds
 
 /** Like delay(), but the time the phone spends asleep counts too. */
@@ -63,5 +60,5 @@ internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> = cal
   awaitClose { unregisterReceiver(receiver) }
 }
 
-/** Runs callbacks in this scope. In a session, they take turns with everything else that uses its state. */
+/** In a session, callbacks take turns with everything else that uses its state. */
 internal fun CoroutineScope.callbackExecutor(): Executor = Executor { launch { it.run() } }

@@ -9,14 +9,12 @@ private val ESTIMATE_STEPS_M = listOf(1, 2, 5, 10, 20, 50, 100, 200)
 
 internal fun Int.counted(noun: String, plural: String = "${noun}s"): String = "$this ${if (this == 1) noun else plural}"
 
-/** For a measured distance. */
-internal fun formatDistance(meters: Double): String = if (meters < 0.5) "<1 m" else "${meters.roundToInt()} m"
+internal fun formatMeasuredDistance(meters: Double): String = if (meters < 0.5) "<1 m" else "${meters.roundToInt()} m"
 
-/** For a distance modeled from signal strength, which is easily off by a factor of two. */
+/** Estimates are easily off by a factor of two. */
 internal fun formatEstimatedDistance(meters: Double): String =
   if (meters < CLOSEST_ESTIMATE_M) "<1 m" else "~${nearestEstimateStep(meters)} m"
 
-/** From half to double an estimated distance. */
 internal fun formatEstimatedRange(meters: Double): String {
   val step = nearestEstimateStep(meters)
   return "${step / 2} to ${step * 2} m"

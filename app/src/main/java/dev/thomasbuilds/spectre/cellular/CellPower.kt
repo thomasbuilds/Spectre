@@ -12,7 +12,6 @@ private const val RESOURCE_BLOCKS_90_MHZ = 245
 private const val NR_FDD_BAND_IN_TDD_RANGE = 7
 private val NR_TDD_RANGE_MHZ = 2300.0..5000.0
 
-/** What a cell alone delivers, and everything received on its channel. */
 data class CellPower(val cellDbm: Int, val channelDbm: Int)
 
 internal fun ltePower(rsrp: Int, rsrq: Int?, bandwidthKhz: Int?): CellPower = ofdmPower(rsrp, rsrq, lteResourceBlocks(bandwidthKhz))
@@ -49,7 +48,7 @@ private fun lteResourceBlocks(bandwidthKhz: Int?): Int = when (bandwidthKhz) {
   else -> RESOURCE_BLOCKS_15_MHZ
 }
 
-// TDD carriers are the wide ones, and a carrier on an unknown channel is most likely one of them.
+/** A carrier on an unknown channel is most likely TDD. */
 private fun nrResourceBlocks(downlinkMhz: Double?, bands: List<Int>): Int {
   val isTdd = (downlinkMhz == null || downlinkMhz in NR_TDD_RANGE_MHZ) && NR_FDD_BAND_IN_TDD_RANGE !in bands
   return if (isTdd) RESOURCE_BLOCKS_90_MHZ else RESOURCE_BLOCKS_15_MHZ

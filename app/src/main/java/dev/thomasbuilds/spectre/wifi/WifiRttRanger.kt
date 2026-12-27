@@ -28,7 +28,6 @@ internal class WifiRttRanger(private val rtt: WifiRttManager) {
 
   fun distanceMeters(bssid: String): Double? = readings[bssid]?.meters
 
-  /** Measures as many access points as Android takes at once, the longest waiting first. Returns whether there is a new distance. */
   suspend fun range(results: List<ScanResult>, freshSince: Duration, executor: Executor): Boolean {
     readings.values.removeAll { it.measuredAt < freshSince }
     if (!rtt.isAvailable) return false

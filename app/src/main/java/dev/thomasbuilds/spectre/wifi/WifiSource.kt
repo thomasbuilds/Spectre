@@ -33,7 +33,7 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-// Only a finished scan shows that nothing is there, so waiting alone never makes this source ready.
+// Only a finished scan shows that nothing is there.
 private val WARMUP = Duration.INFINITE
 
 private val FIRST_SCAN_TIMEOUT = 1.minutes
@@ -88,7 +88,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
 
     fun markAllStale() = accessPoints.values.forEach { it.isStale = true }
 
-    /** Access points don't age between scans, because only a finished scan shows which are gone. */
+    /** Only a finished scan shows which access points are gone. */
     fun record(results: List<ScanResult>, freshSince: Duration) {
       results.forEach { result ->
         val firstSeenAt = accessPoints.remove(result.BSSID)?.firstSeenAt ?: result.seenAt
@@ -137,8 +137,6 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
     var hasScanned = false
     var lastScanUptime = uptime()
     var ranging: Job? = null
-
-    // What was heard before Wi-Fi or location was off only counts if Android still returns it.
     history.markAllStale()
 
     fun publish() {
@@ -160,8 +158,6 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
 
     fun ingest() {
       val freshSince = elapsedRealtime() - wifi.scanInterval * MAX_MISSED_SCANS - PLATFORM_SCAN_TIMEOUT
-
-      // Android returns its last full scan, however old it is.
       val results = wifi.scanResults.filter { it.BSSID != null && it.level in VALID_RSSI_DBM }
       history.record(results, freshSince)
       if (ranger != null && ranging?.isActive != true) {
@@ -200,7 +196,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
   }
 }
 
-// The broadcast is sticky, but missing until Wi-Fi first starts after a reboot.
+/** The broadcast is missing until Wi-Fi first starts after a reboot. */
 private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
   registerReceiver(null, IntentFilter(WifiManager.ACTION_WIFI_SCAN_AVAILABILITY_CHANGED))
     ?.getBooleanExtra(WifiManager.EXTRA_SCAN_AVAILABLE, false)
@@ -209,10 +205,7 @@ private fun Context.isScanAvailable(wifi: WifiManager): Boolean =
 private val WifiManager.scanInterval: Duration
   get() = if (isScanThrottleEnabled) THROTTLED_SCAN_INTERVAL else UNTHROTTLED_SCAN_INTERVAL
 
-/**
- * The BSSIDs this phone is connected to, several on Wi-Fi 7, with their RSSI. Android only updates it while the screen
- * is on, so it's null otherwise.
- */
+/** Android only updates the RSSI while the screen is on. */
 @Suppress("DEPRECATION")
 private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?> {
   val info = connectionInfo ?: return emptyMap()

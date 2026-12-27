@@ -78,7 +78,6 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
   }
 }
 
-/** Asks for everything at once. [onDone] runs whatever the answer is. */
 @Composable
 fun PermissionsScreen(onDone: () -> Unit) {
   val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }

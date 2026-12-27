@@ -31,7 +31,6 @@ enum class CellMetric(val label: String, val unit: String? = null) {
   RX_QUAL("RXQUAL")
 }
 
-/** The part of a cell that every radio technology reports in its own way. */
 data class CellReading(
   val type: CellNetworkType,
   val power: CellPower,

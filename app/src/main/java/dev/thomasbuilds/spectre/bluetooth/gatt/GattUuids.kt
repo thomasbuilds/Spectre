@@ -9,13 +9,11 @@ private val BASE_UUID = UUID.fromString("00000000-0000-1000-8000-00805f9b34fb")
 internal fun uuid16(code: Int): UUID =
   UUID(BASE_UUID.mostSignificantBits or (code.toLong() shl Int.SIZE_BITS), BASE_UUID.leastSignificantBits)
 
-/** The code of a 16-bit UUID, null for any other. */
 internal val UUID.shortCode: Int?
   get() = ((mostSignificantBits ushr Int.SIZE_BITS).toInt() and 0xFFFF).takeIf { this == uuid16(it) }
 
 internal fun shortUuid(uuid: UUID): String = uuid.shortCode?.let { "0x${hexCode(it)}" } ?: uuid.toString()
 
-/** Four hex digits in capitals, such as 180F. */
 internal fun hexCode(code: Int): String = code.toShort().toHexString(HexFormat.UpperCase)
 
 internal class GattUuidLookup(context: Context) {

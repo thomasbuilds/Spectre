@@ -11,7 +11,7 @@ private const val RSN_MFP_REQUIRED = 1 shl 6
 private const val RSN_MFP_CAPABLE = 1 shl 7
 private val CIPHERS = listOf("GCMP-256", "GCMP-128", "CCMP-256", "CCMP", "TKIP", "SMS4", "WEP")
 
-// A group reads like RSN-PSK+SAE-CCMP-128+GCMP-256. A hyphen before a number is part of the cipher's name.
+// A group reads like RSN-PSK+SAE-CCMP-128+GCMP-256.
 private val PART_SEPARATOR = Regex("-(?!\\d)")
 
 internal class WifiCapabilities(
@@ -24,11 +24,9 @@ internal class WifiCapabilities(
 internal fun ScanResult.parseCapabilities(): WifiCapabilities {
   val capabilities = capabilities.orEmpty()
 
-  // Android 16 renamed CCMP to CCMP-128. RSNO is only a flag: the override it stands for has its own RSN group.
+  // RSNO is only a flag: the override it stands for has its own RSN group.
   val groups = capabilities.replace("CCMP-128", "CCMP").split('[', ']').filter { it.isNotEmpty() && it != "RSNO" }
   val groupCiphers = groups.flatMap { it.split(PART_SEPARATOR).last().split('+') }
-
-  // Android 12 and 13 leave MFPR and MFPC out for most access points.
   val rsnFlags = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && "[RSN" in capabilities) rsnFlags() else 0
   val mfpRequired = "MFPR" in capabilities || rsnFlags and RSN_MFP_REQUIRED != 0
   val mfpCapable = "MFPC" in capabilities || rsnFlags and RSN_MFP_CAPABLE != 0
@@ -86,12 +84,12 @@ private fun rsnSecurity(group: String, mfpRequired: Boolean, mfpCapable: Boolean
   if (isEmpty()) add(WifiSecurity.WPA2)
 }
 
-/** The flags after the lists of ciphers and key types in the RSN element, 0 if they are missing. */
+/** The flags follow the lists of ciphers and key types. */
 private fun ScanResult.rsnFlags(): Int = try {
   val rsn = informationElements.first { it.id == RSN_ELEMENT }.bytes.order(ByteOrder.LITTLE_ENDIAN)
   val keyTypes = RSN_CIPHER_LIST_OFFSET + 2 + 4 * rsn.getShort(RSN_CIPHER_LIST_OFFSET)
   rsn.getShort(keyTypes + 2 + 4 * rsn.getShort(keyTypes)).toInt()
 } catch (_: RuntimeException) {
-  // The element is missing or cut off. Without any elements, Android's getter itself fails.
+  // Without any elements, Android's getter itself fails.
   0
 }

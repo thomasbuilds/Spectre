@@ -39,7 +39,7 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "MonitorService"
 private const val NOTIFICATION_ID = 1
 
-// Android keeps the user's settings for a channel by its ID, so these can't change.
+// Changing these would reset the user's notification settings.
 private const val FOREGROUND_CHANNEL = "spectre_quiet"
 private const val BACKGROUND_CHANNEL = "spectre_visible"
 
@@ -118,7 +118,7 @@ class MonitorService : Service() {
     super.onDestroy()
   }
 
-  // Only the total is shown, but collecting the full state keeps GPS running, so the satellites are there when the app opens again.
+  /** Collecting the full state keeps GPS running, so the satellites are there when the app opens again. */
   private fun contents(): Flow<NotificationContent> = combine(
     (application as SpectreApp)
       .monitor.state
@@ -167,7 +167,6 @@ private fun channel(id: String, name: String, importance: Int) = NotificationCha
   setSound(null, null)
 }
 
-// The total changes all the time, but a radio that was switched on or off has to show at once.
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun Flow<ExposureReading>.throttleTotals(): Flow<ExposureReading> {
   var nextTotalAt = Duration.ZERO

@@ -66,5 +66,4 @@ private fun Float?.formatRangeRate(): String {
 
 private fun Boolean.formatReported(): String = if (this) "Yes" else "Not reported"
 
-// Android passes the chip's values on unchecked, and roundToInt() throws on NaN.
 private fun Float.roundToIntOrNull(): Int? = if (isFinite()) roundToInt() else null

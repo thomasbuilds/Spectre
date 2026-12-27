@@ -1,6 +1,6 @@
 package dev.thomasbuilds.spectre.cellular
 
-// Downlink channels from 3GPP TS 38.104 (5G), 36.101 (4G), 25.101 (3G), and 45.005 (2G). The 4G and 3G tables go by band number.
+/** Downlink channels from 3GPP TS 38.104 (5G), 36.101 (4G), 25.101 (3G), and 45.005 (2G). */
 private class Band(val channels: IntRange, val firstMhz: Double)
 
 internal fun nrArfcnToMhz(nrArfcn: Int): Double? = when (nrArfcn) {
@@ -92,7 +92,7 @@ private val LTE_BANDS = listOf(
   Band(73386..73485, 1820.0)
 )
 
-// Each band's offset is already in firstMhz. The few extra channels on the 100 kHz raster are left out.
+// The few extra channels on the 100 kHz raster are left out.
 private val UMTS_BANDS = listOf(
   Band(10562..10838, 2112.4),
   Band(9662..9938, 1932.4),
