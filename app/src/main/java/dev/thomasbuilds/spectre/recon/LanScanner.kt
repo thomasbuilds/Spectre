@@ -212,20 +212,19 @@ private suspend fun AsynchronousSocketChannel.exchange(request: String?): String
 
 private fun fingerprint(response: String): String? {
   val protocol = response.substringBefore('/').lowercase()
-  if (protocol == "http" || protocol == "rtsp") return listOfNotNull(protocol, serverHeader(response)).joinToString(" · ")
+  if (protocol == "http" || protocol == "rtsp") return listOfNotNull(protocol, response.httpHeader("Server")).joinToString(" · ")
 
   return SSH_BANNER.find(response)?.let { "ssh · ${it.groupValues[1]}" }
     ?: VNC_BANNER.find(response)?.let { "vnc · ${it.groupValues[1]}" }
 }
 
-private fun serverHeader(response: String): String? = response
-  .lineSequence()
+/** The value of the HTTP header [name], null if it is missing or has nothing to show. */
+internal fun String.httpHeader(name: String): String? = lineSequence()
   .drop(1)
   .takeWhile { it.isNotEmpty() }
-  .firstOrNull { it.startsWith("Server:", ignoreCase = true) }
+  .firstOrNull { it.startsWith("$name:", ignoreCase = true) }
   ?.substringAfter(':')
-  ?.trim()
-  ?.takeIf { it.isNotEmpty() }
+  ?.printable()
 
 private fun firstLine(response: String): String? = response.lineSequence().first().takeUnless { it.startsWith(TLS_ALERT) }
 

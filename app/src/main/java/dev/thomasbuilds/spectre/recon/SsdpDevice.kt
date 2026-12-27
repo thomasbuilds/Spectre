@@ -66,12 +66,6 @@ internal fun ssdpDevices(): Flow<SsdpDevice> = flow {
 }.flowOn(Dispatchers.IO)
 
 private fun parseSearchResponse(raw: String, address: InetAddress): SsdpDevice? {
-  val lines = raw.lines()
-  if (!lines.first().trimStart().startsWith("HTTP/1.1 200", ignoreCase = true)) return null
-  val headers = lines
-    .drop(1)
-    .filter { ':' in it }
-    .associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':') }
-
-  return SsdpDevice(address, location = headers["location"]?.printable(), server = headers["server"]?.printable())
+  if (!raw.startsWith("HTTP/1.1 200", ignoreCase = true)) return null
+  return SsdpDevice(address, location = raw.httpHeader("Location"), server = raw.httpHeader("Server"))
 }
