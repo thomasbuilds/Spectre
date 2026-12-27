@@ -27,7 +27,7 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-// More connections at once can fail with ENOBUFS.
+// Keeps a scan from flooding the network.
 private const val MAX_OPEN_SOCKETS = 1_024
 
 private const val PROBE_TIMEOUT_MS = 1_500L
@@ -57,10 +57,7 @@ enum class TcpService(val port: Int, val label: String, val probe: BannerProbe =
   NETBIOS(139, "SMB"),
   HTTPS(443, "HTTPS"),
   SMB(445, "SMB"),
-
-  // LPD and JetDirect must not get a probe, because printers print whatever they receive there.
   LPD(515, "LPD"),
-
   AFP(548, "AFP"),
   RTSP(554, "RTSP", BannerProbe.RTSP),
   IPP(631, "IPP", BannerProbe.HTTP),
@@ -74,7 +71,10 @@ enum class TcpService(val port: Int, val label: String, val probe: BannerProbe =
   CHROMECAST(8008, "Chromecast", BannerProbe.HTTP),
   HTTP_PROXY(8080, "HTTP-proxy", BannerProbe.HTTP),
   HTTPS_ALT(8443, "HTTPS-alt", BannerProbe.HTTP),
+
+  // No probe, because printers print whatever they receive there.
   JETDIRECT(9100, "JetDirect"),
+
   PLEX(32400, "Plex", BannerProbe.HTTP)
 }
 

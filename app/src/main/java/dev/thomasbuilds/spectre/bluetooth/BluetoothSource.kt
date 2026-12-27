@@ -56,7 +56,7 @@ private const val MAX_TRACKED_DEVICES = 10_000
 private const val MIN_SAMPLES_FOR_DISTANCE = 3
 private val PLAUSIBLE_RSSI_DBM = -127..-1
 
-// Scanning works without BLUETOOTH_CONNECT. Only cached names, paired devices, and GATT need it.
+// Scanning works without BLUETOOTH_CONNECT. Only cached names, paired devices, GATT, and the prompt to turn Bluetooth on need it.
 private val SCAN_PERMISSIONS = Source.BLUETOOTH.permissions - Manifest.permission.BLUETOOTH_CONNECT
 
 class BluetoothSource(private val context: Context, private val oui: OuiLookup) {

@@ -62,10 +62,10 @@ base {
   archivesName = "spectre"
 }
 
-// baseline.prof is not always deterministic, which would break the reproducible build F-Droid needs
+// baseline.prof is not always deterministic, which would break the reproducible build F-Droid needs.
 tasks.named { it.contains("ArtProfile") }.configureEach { enabled = false }
 
-// Compose brings this library along to install that profile. Without one, it only costs time at every start.
+// AndroidX brings this library along to install that profile. Without one, it only costs time at every start.
 configurations.configureEach { exclude(group = "androidx.profileinstaller") }
 
 kotlin {

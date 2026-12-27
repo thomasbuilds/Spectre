@@ -25,10 +25,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 private const val CONNECT_TIMEOUT_MS = 12_000L
-private const val RESPONSE_TIMEOUT_MS = 60_000L
 private const val CONNECT_RETRY_DELAY_MS = 600L
 private const val CONNECT_ATTEMPTS = 3
 private const val LINK_LOSS_GRACE_MS = 1_000L
+
+// Long enough to answer Android's pairing dialog, which a protected value brings up.
+private const val RESPONSE_TIMEOUT_MS = 60_000L
 
 // From the Bluetooth stack's gatt_api.h: pairing failed or was declined.
 private const val GATT_AUTH_FAIL = 0x89
@@ -69,6 +71,7 @@ class GattInspector(private val context: Context) {
   private val handler = Handler(Looper.getMainLooper())
   private val uuids = GattUuidLookup(context)
 
+  /** Runs on the main thread, like Android's callbacks, so that a session needs no locks. */
   fun inspect(device: BluetoothDevice): Flow<GattInspection> = flow {
     Session(device).use { session -> emit(session.execute(progress = ::emit)) }
   }.flowOn(Dispatchers.Main.immediate)

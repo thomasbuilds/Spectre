@@ -52,7 +52,7 @@ internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> = cal
   awaitClose { unregisterReceiver(receiver) }
 }
 
-/** Runs callbacks in this scope. In a session, that puts them on the one thread that its state belongs to. */
+/** Runs callbacks in this scope. In a session, they take turns with everything else that uses its state. */
 internal fun CoroutineScope.callbackExecutor(): Executor = Executor { launch { it.run() } }
 
 internal val Context.isLocationEnabled: Boolean get() = checkNotNull(getSystemService(LocationManager::class.java)).isLocationEnabled

@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "Mdns"
+
+// Android 12 to 14 can refuse an eleventh.
 private const val MAX_CONCURRENT_BROWSES = 10
 
 private val SERVICE_TYPES = listOf(

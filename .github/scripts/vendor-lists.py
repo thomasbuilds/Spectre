@@ -49,7 +49,7 @@ SMALL_WORDS = {
   "and", "da", "das", "de", "del", "der", "des", "di", "do", "dos", "du", "e", "em", "en", "et", "for", "la",
   "le", "of", "the", "und", "van", "ve", "von", "y",
 }
-WORD = re.compile(r"(?<![\w.])[^\W\d_]+(?![\w])")  # letters only, so "3COM" and "3bumen.com" stay intact
+WORD = re.compile(r"(?<![\w.])[^\W\d_]+(?![\w])")  # letters only and not after a dot, so "6WIND" and "I.FARM" stay intact
 VOWEL = re.compile("[aeiouy]", re.IGNORECASE)  # a long word without one is an acronym, like "CJSC"
 MC_NAME = re.compile(r"^Mc([a-z])(?=[a-z]{3})")  # "Mcdonnell" -> "McDonnell"
 PUNCTUATION = " ,;:&-"

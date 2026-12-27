@@ -83,7 +83,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
 
     fun markAllStale() = accessPoints.values.forEach { it.isStale = true }
 
-    /** Access points age here and not by the clock, because only a finished scan shows which are gone. */
+    /** Access points don't age between scans, because only a finished scan shows which are gone. */
     fun record(results: List<ScanResult>, freshSinceMs: Long) {
       results.forEach { result ->
         val firstSeenMs = accessPoints.remove(result.BSSID)?.firstSeenMs ?: result.seenAtMs
@@ -226,7 +226,7 @@ private fun WifiManager.connectedLinks(withLiveRssi: Boolean): Map<String, Int?>
 
 private val ScanResult.seenAtMs: Long get() = timestamp / 1_000
 
-// Android 13+ calls every name that isn't UTF-8 unknown. WifiSsid gives its bytes in hex.
+// Android 13+ gives "<unknown ssid>" for every name that isn't UTF-8. WifiSsid has its bytes in hex.
 private val ScanResult.networkName: String?
   get() {
     @Suppress("DEPRECATION")

@@ -60,6 +60,7 @@ private fun Context.dataTransport(): Flow<DataTransport?> = callbackFlow {
     }
   }
 
+  // Without any network the callback stays silent, and combine() would emit nothing until there is one.
   trySend(connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.dataTransport)
   connectivity.registerDefaultNetworkCallback(callback)
   awaitClose { connectivity.unregisterNetworkCallback(callback) }

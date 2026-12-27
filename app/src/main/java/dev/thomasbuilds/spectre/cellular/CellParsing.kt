@@ -121,7 +121,7 @@ private fun CellInfo.toCellSignal(
 private fun CellInfo.role(): CellRole = when {
   isRegistered || cellConnectionStatus == CellInfo.CONNECTION_PRIMARY_SERVING -> CellRole.SERVING
 
-  // Except on 5G, Galaxy phones with a Samsung modem flag plain neighbors as secondary serving. Pixels with one only flag the real ones.
+  // Except on 5G, Galaxy phones with a Samsung modem flag plain neighbors as secondary serving. Pixels with one no longer do.
   this !is CellInfoNr && Build.SOC_MANUFACTURER == "Samsung" -> CellRole.NEIGHBOR
 
   cellConnectionStatus == CellInfo.CONNECTION_SECONDARY_SERVING -> CellRole.SECONDARY_SERVING
@@ -179,7 +179,7 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?, c
     metrics = metricsOf(
       CellMetric.RSRP to strength.rsrp,
       CellMetric.RSRQ to rsrq,
-      // Neighbors have neither, though some modems report 0. Tensor lists the serving cell's SNR ten times too low.
+      // Neighbors have neither, though some modems report 0. Older Tensor firmware lists the serving cell's SNR ten times too low.
       CellMetric.SNR to (connectionStrength?.rssnr?.known() ?: reported.rssnr.known()).takeIf { isRegistered },
       CellMetric.CQI to strength.cqi.known().takeIf { isRegistered }
     ),

@@ -169,7 +169,7 @@ private fun foregroundServiceType(): Int = if (Build.VERSION.SDK_INT >= Build.VE
   ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
 }
 
-// The total changes all the time, but a radio that was switched has to show at once.
+// The total changes all the time, but a radio that was switched on or off has to show at once.
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun Flow<ExposureReading>.throttleTotals(): Flow<ExposureReading> {
   var nextTotalMs = 0L

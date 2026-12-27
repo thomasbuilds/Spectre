@@ -15,7 +15,7 @@ internal val UUID.shortCode: Int?
 
 internal fun shortUuid(uuid: UUID): String = uuid.shortCode?.let { "0x${hexCode(it)}" } ?: uuid.toString()
 
-/** A 16-bit number the way the Bluetooth SIG writes it, such as 180F. */
+/** Four hex digits in capitals, such as 180F. */
 internal fun hexCode(code: Int): String = code.toShort().toHexString(HexFormat.UpperCase)
 
 internal class GattUuidLookup(context: Context) {

@@ -86,7 +86,7 @@ private fun rsnSecurity(group: String, mfpRequired: Boolean, mfpCapable: Boolean
   if (isEmpty()) add(WifiSecurity.WPA2)
 }
 
-/** The flags behind the lists of ciphers and key types in the RSN element, 0 if they are missing. */
+/** The flags after the lists of ciphers and key types in the RSN element, 0 if they are missing. */
 private fun ScanResult.rsnFlags(): Int = try {
   val rsn = informationElements.first { it.id == RSN_ELEMENT }.bytes.order(ByteOrder.LITTLE_ENDIAN)
   val keyTypes = RSN_CIPHER_LIST_OFFSET + 2 + 4 * rsn.getShort(RSN_CIPHER_LIST_OFFSET)
