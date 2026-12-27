@@ -18,8 +18,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
@@ -109,7 +112,7 @@ class GattInspector(private val context: Context) {
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)
         val link = gatt ?: return ConnectResult.Failed("Bluetooth is off")
         callback.current = link
-        val outcome = events.next<GattEvent.Connection>()
+        val outcome = events.receiveAsFlow().filterIsInstance<GattEvent.Connection>().first()
         if (outcome.connected) return ConnectResult.Connected(link)
         if (outcome.status == BluetoothGatt.GATT_SUCCESS || attempt == CONNECT_ATTEMPTS) {
           return ConnectResult.Failed("Disconnected (status ${outcome.status})")
@@ -138,7 +141,7 @@ class GattInspector(private val context: Context) {
     /** Null if nothing comes. A request that didn't start gets no reply, but the loss of the link can still explain why. */
     private suspend fun awaitReply(started: Boolean, isReply: (GattEvent) -> Boolean): GattEvent? =
       withTimeoutOrNull(if (started) RESPONSE_TIMEOUT_MS else LINK_LOSS_GRACE_MS) {
-        events.next<GattEvent> { isReply(it) || it.isLinkLoss }
+        events.receiveAsFlow().first { isReply(it) || it.isLinkLoss }
       }
 
     private suspend fun BluetoothGatt.readAll(onProgress: suspend (done: Int, total: Int) -> Unit): GattInspection.Done {
@@ -220,13 +223,6 @@ class GattInspector(private val context: Context) {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) =
       onCharacteristicRead(gatt, characteristic, characteristic.value ?: ByteArray(0), status)
-  }
-}
-
-private suspend inline fun <reified E : GattEvent> Channel<GattEvent>.next(accept: (E) -> Boolean = { true }): E {
-  while (true) {
-    val event = receive()
-    if (event is E && accept(event)) return event
   }
 }
 
