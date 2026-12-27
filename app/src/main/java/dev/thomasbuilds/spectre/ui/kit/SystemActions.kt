@@ -15,8 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -46,30 +44,26 @@ internal fun settingsIntent(action: String, data: Uri? = null): Intent = Intent(
 @Composable
 internal fun rememberPermissionRequest(onBlocked: () -> Unit, onGranted: () -> Unit = {}): (List<String>) -> Unit {
   val activity = checkNotNull(LocalActivity.current)
-  val currentOnBlocked by rememberUpdatedState(onBlocked)
-  val currentOnGranted by rememberUpdatedState(onGranted)
   var rationaleBefore by rememberSaveable { mutableStateOf(emptySet<String>()) }
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
     val denied = results.filterValues { !it }.keys
 
     when {
-      results.isNotEmpty() && denied.isEmpty() -> currentOnGranted()
+      results.isNotEmpty() && denied.isEmpty() -> onGranted()
 
       // To the app, a dismissed prompt and a refusal without one look the same.
-      denied.any { it !in rationaleBefore && !activity.shouldShowRequestPermissionRationale(it) } -> currentOnBlocked()
+      denied.any { it !in rationaleBefore && !activity.shouldShowRequestPermissionRationale(it) } -> onBlocked()
     }
   }
 
-  return remember(activity, launcher) {
-    { permissions ->
-      val missing = permissions.filterNot(activity::hasPermission)
+  return { permissions ->
+    val missing = permissions.filterNot(activity::hasPermission)
 
-      if (missing.isEmpty()) {
-        currentOnGranted()
-      } else {
-        rationaleBefore = missing.filter(activity::shouldShowRequestPermissionRationale).toSet()
-        launcher.launch(missing.toTypedArray())
-      }
+    if (missing.isEmpty()) {
+      onGranted()
+    } else {
+      rationaleBefore = missing.filter(activity::shouldShowRequestPermissionRationale).toSet()
+      launcher.launch(missing.toTypedArray())
     }
   }
 }
