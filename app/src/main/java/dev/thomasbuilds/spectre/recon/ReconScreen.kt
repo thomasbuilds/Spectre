@@ -220,13 +220,7 @@ private fun HostHeader(host: HostInfo) {
 
     host.hostname?.let { SmallText(it) }
     host.upnp?.server?.let {
-      Text(
-        "UPnP · $it",
-        Modifier.padding(top = 4.dp),
-        color = MaterialTheme.colorScheme.primary,
-        fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.bodySmall
-      )
+      SmallText("UPnP · $it", Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.primary, FontFamily.Monospace)
     }
   }
 }
@@ -247,13 +241,7 @@ private fun HostDetails(host: HostInfo) {
         }
 
         port.banner?.let {
-          Text(
-            it,
-            Modifier.padding(start = 12.dp, top = 1.dp),
-            color = MaterialTheme.colorScheme.primary,
-            fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall
-          )
+          SmallText(it, Modifier.padding(start = 12.dp, top = 1.dp), MaterialTheme.colorScheme.primary, FontFamily.Monospace)
         }
       }
     }

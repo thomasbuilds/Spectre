@@ -58,15 +58,7 @@ internal fun <T : Signal> LazyListScope.signalList(
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
       }
 
-      if (subtitle != null) {
-        Text(
-          subtitle,
-          Modifier.padding(top = 4.dp),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.primary
-        )
-      }
-
+      if (subtitle != null) SmallText(subtitle, Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.primary)
       HorizontalDivider(Modifier.padding(vertical = 10.dp))
       if (rows.isFiltered) {
         SmallText("Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}", Modifier.padding(bottom = 8.dp))
