@@ -24,8 +24,8 @@ private val FIND_HUB_FRAME_TYPES = 0x40..0x41
 
 internal fun Byte.toPrefixedHex(): String = "0x${toHexString(HexFormat.UpperCase)}"
 
-internal fun ibeacon(record: ScanRecord): IBeacon? {
-  val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return null
+internal fun ScanRecord.ibeacon(): IBeacon? {
+  val data = getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return null
   if (data.size < IBEACON_SIZE || data[0].toInt() != IBEACON_TYPE || data[1].toInt() != IBEACON_LENGTH) return null
   val content = ByteBuffer.wrap(data, 2, IBEACON_LENGTH)
 
@@ -37,11 +37,11 @@ internal fun ibeacon(record: ScanRecord): IBeacon? {
   )
 }
 
-internal fun manufacturers(record: ScanRecord, companies: Map<String, String>): List<Manufacturer> =
-  buildList { record.manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies[hexCode(id)])) } }
+internal fun ScanRecord.manufacturers(companies: Map<String, String>): List<Manufacturer> =
+  buildList { manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies[hexCode(id)])) } }
 
-internal fun appleTypes(record: ScanRecord): List<String> {
-  val data = record.getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptyList()
+internal fun ScanRecord.appleTypes(): List<String> {
+  val data = getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptyList()
 
   return buildList {
     var index = 0
@@ -56,35 +56,34 @@ internal fun appleTypes(record: ScanRecord): List<String> {
   }
 }
 
-internal fun microsoftType(record: ScanRecord): String? =
-  record.getManufacturerSpecificData(MICROSOFT_COMPANY_ID)?.firstOrNull()?.let { scenario ->
-    when (scenario.toInt() and 0xFF) {
-      0x01 -> "Connected Devices Platform"
-      0x03 -> "Swift Pair"
-      else -> "Microsoft ${scenario.toPrefixedHex()}"
-    }
+internal fun ScanRecord.microsoftType(): String? = getManufacturerSpecificData(MICROSOFT_COMPANY_ID)?.firstOrNull()?.let { scenario ->
+  when (scenario.toInt() and 0xFF) {
+    0x01 -> "Connected Devices Platform"
+    0x03 -> "Swift Pair"
+    else -> "Microsoft ${scenario.toPrefixedHex()}"
   }
+}
 
-internal fun googleType(record: ScanRecord): String? {
-  val eddystoneFrame = record.getServiceData(EDDYSTONE_UUID)?.firstOrNull()?.let { it.toInt() and 0xFF }
+internal fun ScanRecord.googleType(): String? {
+  val eddystoneFrame = getServiceData(EDDYSTONE_UUID)?.firstOrNull()?.let { it.toInt() and 0xFF }
 
   return when {
     eddystoneFrame in FIND_HUB_FRAME_TYPES -> "Find Hub network"
     eddystoneFrame != null -> "Eddystone"
-    record.getServiceData(FAST_PAIR_UUID) != null -> "Fast Pair"
+    getServiceData(FAST_PAIR_UUID) != null -> "Fast Pair"
     else -> null
   }
 }
 
-internal fun advertisementHex(record: ScanRecord, companies: Map<String, String>): String? = buildList {
-  record.manufacturerSpecificData?.forEach { id, bytes ->
+internal fun ScanRecord.advertisementHex(companies: Map<String, String>): String? = buildList {
+  manufacturerSpecificData?.forEach { id, bytes ->
     if (bytes.isNotEmpty()) {
       val code = hexCode(id)
       add("Manufacturer 0x$code (${companies[code] ?: "Unknown"}): ${bytes.toSpacedHex()}")
     }
   }
 
-  record.serviceData?.forEach { (uuid, bytes) ->
+  serviceData?.forEach { (uuid, bytes) ->
     if (bytes.isNotEmpty()) add("Service ${shortUuid(uuid.uuid)}: ${bytes.toSpacedHex()}")
   }
 }.joinToString("\n").ifEmpty { null }
