@@ -53,7 +53,13 @@ internal fun Context.mdnsServices(network: Network, passMs: Long): Flow<MdnsServ
   multicastLock?.acquire()
   try {
     val batches = SERVICE_TYPES.chunked(MAX_CONCURRENT_BROWSES)
-    while (true) batches.forEach { batch -> withTimeoutOrNull(passMs / batches.size) { nsd.browse(batch, network).collect { send(it) } } }
+
+    // In a plain flow, the timeout could interrupt emit(), and the next emit() would then throw.
+    while (true) {
+      for (batch in batches) {
+        withTimeoutOrNull(passMs / batches.size) { nsd.browse(batch, network).collect { send(it) } }
+      }
+    }
   } finally {
     multicastLock?.release()
   }
