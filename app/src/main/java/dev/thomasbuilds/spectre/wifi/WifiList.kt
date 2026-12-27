@@ -97,8 +97,7 @@ private fun WifiSignal.details(): List<Detail> = detailsOf(
   "Passpoint" to if (isPasspoint) "Yes" else null
 )
 
-private val THROTTLING_HELP =
-  HelpText(
-    "Wi-Fi scan throttling",
-    """Android lets a foreground app scan Wi-Fi 4 times every 2 minutes, so Spectre scans every 31 seconds. To scan every 5 seconds, enable Developer options in your phone's settings and turn off "Wi-Fi scan throttling" under Networking."""
-  )
+private val THROTTLING_HELP = HelpText(
+  "Wi-Fi scan throttling",
+  """Android lets a foreground app scan Wi-Fi 4 times every 2 minutes, so Spectre scans every 31 seconds. To scan every 5 seconds, enable Developer options in your phone's settings and turn off "Wi-Fi scan throttling" under Networking."""
+)

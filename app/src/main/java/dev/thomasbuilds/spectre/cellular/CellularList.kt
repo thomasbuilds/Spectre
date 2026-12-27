@@ -38,14 +38,12 @@ internal fun LazyListScope.cellularList(
 )
 
 @Composable
-private fun CellHeader(cell: CellSignal) {
-  SignalRowHeader(
-    tag = cell.reading.type.generation,
-    title = cell.operator ?: "Unknown carrier",
-    subtitle = cell.subtitle()
-  ) {
-    if (cell.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
-  }
+private fun CellHeader(signal: CellSignal) = SignalRowHeader(
+  tag = signal.reading.type.generation,
+  title = signal.operator ?: "Unknown carrier",
+  subtitle = signal.subtitle()
+) {
+  if (signal.isConnected) Tag("Connected", tone = TagTone.POSITIVE)
 }
 
 private fun CellSignal.subtitle(): List<String> {
@@ -91,12 +89,13 @@ private fun CellReading.details(): List<Detail> {
 
 private fun formatMhz(mhz: Double): String = "%.1f MHz".format(Locale.ROOT, mhz)
 
-private val HELP =
-  HelpText(
-    "Cellular monitoring",
-    """5G NSA networks anchor your phone to a 4G cell and add a 5G carrier on top for speed. If your phone lists the 5G carrier as a separate cell, it gets its own row. Otherwise Spectre adds it from the connection's signal strength, without its identity or channel.
+private val HELP = HelpText(
+  "Cellular monitoring",
+  """
+    5G NSA networks anchor your phone to a 4G cell and add a 5G carrier on top for speed. If your phone lists the 5G carrier as a separate cell, it gets its own row. Otherwise Spectre adds it from the connection's signal strength, without its identity or channel.
 
-You'll normally see only your own carrier's cells. Your phone measures the frequencies your SIM's network points it to, plus any roaming partners, so cells from other carriers rarely appear and the cellular figure leaves them out.
+    You'll normally see only your own carrier's cells. Your phone measures the frequencies your SIM's network points it to, plus any roaming partners, so cells from other carriers rarely appear and the cellular figure leaves them out.
 
-The signal strength shown is an estimate. For 4G, 5G, and 3G, a phone's main reading is a smaller reference measurement rather than a cell's total power. Spectre converts it into the cell's total power. The cellular card counts everything received on each channel, so it can read higher than the strongest cell. Both describe cells while they transmit, so averaged over time quiet cells deliver less. Expand a cell to see the raw measurement (RSRP, SS-RSRP, or RSCP). 2G reports total power, but Android caps it at -51 dBm, so -51 means that or stronger."""
-  )
+    The signal strength shown is an estimate. For 4G, 5G, and 3G, a phone's main reading is a smaller reference measurement rather than a cell's total power. Spectre converts it into the cell's total power. The cellular card counts everything received on each channel, so it can read higher than the strongest cell. Both describe cells while they transmit, so averaged over time quiet cells deliver less. Expand a cell to see the raw measurement (RSRP, SS-RSRP, or RSCP). 2G reports total power, but Android caps it at -51 dBm, so -51 means that or stronger.
+  """.trimIndent()
+)

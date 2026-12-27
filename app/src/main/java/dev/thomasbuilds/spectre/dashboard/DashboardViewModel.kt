@@ -89,10 +89,10 @@ class DashboardViewModel(
 
   private val cellular = rows(state.signalsOf { it.cellular }, flowOf(Unit)) { signals, _ -> cellularRows(signals) }
 
-  private val wifi =
-    rows(state.signalsOf { it.wifi }, combine(wifiFilters, settings.map { it.showStaleWifi }, ::Pair)) { signals, (filters, showStale) ->
-      wifiRows(signals, filters, showStale)
-    }
+  private val wifi = rows(
+    state.signalsOf { it.wifi },
+    combine(wifiFilters, settings.map { it.showStaleWifi }, ::Pair)
+  ) { signals, (filters, showStale) -> wifiRows(signals, filters, showStale) }
 
   private val bluetooth = rows(
     state.signalsOf { it.bluetooth },

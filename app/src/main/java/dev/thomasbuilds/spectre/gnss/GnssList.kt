@@ -34,7 +34,7 @@ private fun GnssHeader(signal: GnssSignal) {
     "SV ${signal.svid}"
   }
 
-  SignalRowHeader(signal.constellation.shortLabel, title, listOf("${signal.cn0DbHz.roundToInt()} dB-Hz"))
+  SignalRowHeader(tag = signal.constellation.shortLabel, title = title, subtitle = listOf("${signal.cn0DbHz.roundToInt()} dB-Hz"))
 }
 
 private fun GnssSignal.details(): List<Detail> = detailsOf(
