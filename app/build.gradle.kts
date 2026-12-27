@@ -15,18 +15,16 @@ android {
     targetSdk = 37
     versionCode = 103999
     versionName = "0.1.3"
-    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
   }
 
   buildTypes {
     debug {
       applicationIdSuffix = ".debug"
       versionNameSuffix = providers.gradleProperty("commit").map { "-debug-$it" }.getOrElse("-debug")
-      isMinifyEnabled = providers.gradleProperty("minify").isPresent
+      optimization { enable = providers.gradleProperty("minify").isPresent }
     }
     release {
-      isMinifyEnabled = true
-      isShrinkResources = true
+      optimization { enable = true }
       vcsInfo { include = false }
     }
   }
