@@ -114,10 +114,11 @@ class MonitorService : Service() {
     super.onDestroy()
   }
 
+  // Only the total is shown, but collecting the full state keeps GPS running, so the satellites are there when the app opens again.
   private fun contents(): Flow<NotificationContent> = combine(
     (application as SpectreApp)
-      .monitor.exposure
-      .map { it.total }
+      .monitor.state
+      .map { it.exposure.total }
       .distinctUntilChanged()
       .throttleTotals(),
     ProcessLifecycleOwner

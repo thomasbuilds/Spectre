@@ -86,6 +86,8 @@ private fun Context.grants(permissions: List<String>): Flow<Unit> = flow {
 /**
  * Runs a [session] while the status is OK. The status checks and the sessions of a source share one thread at a time,
  * so a session that takes its callbacks through [callbackExecutor] needs no locks.
+ *
+ * An empty state comes first, so that a slow status check doesn't hold back the other sources.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Signal> Flow<SourceStatus>.whileOk(
@@ -98,7 +100,7 @@ internal fun <T : Signal> Flow<SourceStatus>.whileOk(
   } else {
     flowOf(SourceState(status = status, ready = true))
   }
-}.conflate().flowOn(Dispatchers.IO.limitedParallelism(1))
+}.conflate().flowOn(Dispatchers.IO.limitedParallelism(1)).onStart { emit(SourceState()) }
 
 /** A source is ready from its first data on, or once the warm-up is over. After that, an empty result means that nothing is there. */
 private fun <T : Signal> Flow<SourceState<T>>.readyAfter(warmupMs: Long): Flow<SourceState<T>> {

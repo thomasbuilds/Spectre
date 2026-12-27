@@ -24,32 +24,26 @@ import kotlinx.coroutines.flow.stateIn
 
 private enum class DataTransport { WIFI, CELLULAR }
 
-class Monitor(context: Context, private val scope: CoroutineScope) {
+class Monitor(context: Context, scope: CoroutineScope) {
   private val app = context.applicationContext
   private val oui = OuiLookup(app)
-  private val cellular = CellularSource(app).states().shared()
-  private val wifi = WifiSource(app, oui).states().shared()
-  private val bluetooth = BluetoothSource(app, oui).states().shared()
 
-  // The notification only needs this, and GPS would keep running if it collected the full state.
-  val exposure: StateFlow<Exposure> = combine(cellular, wifi, bluetooth, ::exposureOf)
-    .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), Exposure())
-
-  // Stops while another screen is open, and keeps its last value so that the dashboard doesn't start over on the way back.
-  val state: StateFlow<ScanState> =
-    combine(cellular, wifi, bluetooth, GnssSource(app).states(), app.dataTransport()) { cellular, wifi, bluetooth, gnss, transport ->
-      // Cellular and Wi-Fi can both have a link, but only the one that carries the data is shown as connected.
-      ScanState(
-        cellular = if (transport == DataTransport.CELLULAR) cellular else cellular.mapSignals { it.copy(isConnected = false) },
-        wifi = if (transport == DataTransport.WIFI) wifi else wifi.mapSignals { it.copy(isConnected = false) },
-        bluetooth = bluetooth,
-        gnss = gnss,
-        exposure = exposureOf(cellular, wifi, bluetooth)
-      )
-    }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ScanState())
-
-  private fun <T : Signal> Flow<SourceState<T>>.shared(): StateFlow<SourceState<T>> =
-    stateIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), SourceState())
+  val state: StateFlow<ScanState> = combine(
+    CellularSource(app).states(),
+    WifiSource(app, oui).states(),
+    BluetoothSource(app, oui).states(),
+    GnssSource(app).states(),
+    app.dataTransport()
+  ) { cellular, wifi, bluetooth, gnss, transport ->
+    // Cellular and Wi-Fi can both have a link, but only the one that carries the data is shown as connected.
+    ScanState(
+      cellular = if (transport == DataTransport.CELLULAR) cellular else cellular.mapSignals { it.copy(isConnected = false) },
+      wifi = if (transport == DataTransport.WIFI) wifi else wifi.mapSignals { it.copy(isConnected = false) },
+      bluetooth = bluetooth,
+      gnss = gnss,
+      exposure = exposureOf(cellular, wifi, bluetooth)
+    )
+  }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), ScanState())
 }
 
 private fun <T : Signal> SourceState<T>.mapSignals(transform: (T) -> T): SourceState<T> = copy(signals = signals.map(transform))
