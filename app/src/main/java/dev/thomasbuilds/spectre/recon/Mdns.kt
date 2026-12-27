@@ -63,7 +63,8 @@ private fun NsdManager.browse(types: List<String>, network: Network): Flow<MdnsS
   val listeners = types.associateWith {
     object : NsdManager.DiscoveryListener {
       override fun onServiceFound(info: NsdServiceInfo) {
-        trySend(MdnsService(info.serviceName, info.serviceType.removeSuffix(".")))
+        val name = info.serviceName.printable() ?: return
+        trySend(MdnsService(name, info.serviceType.removeSuffix(".")))
       }
 
       override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {

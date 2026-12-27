@@ -230,7 +230,7 @@ private val ScanResult.seenAtMs: Long get() = timestamp / 1_000
 private val ScanResult.networkName: String?
   get() {
     @Suppress("DEPRECATION")
-    val name = SSID?.takeIf { it.isNotBlank() }
+    val name = SSID?.filterNot(Char::isISOControl)?.takeIf { it.isNotBlank() }
 
     return if (name == WifiManager.UNKNOWN_SSID && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) wifiSsid?.toString() else name
   }
