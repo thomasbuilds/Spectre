@@ -111,6 +111,9 @@ class MonitorService : Service() {
 
   override fun onDestroy() {
     scope.cancel()
+
+    // Android removes the notification only if it accepted the service as a foreground service.
+    notifications.cancel(NOTIFICATION_ID)
     super.onDestroy()
   }
 
