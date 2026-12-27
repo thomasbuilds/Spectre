@@ -74,34 +74,19 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
   val foundNothing = hosts.isEmpty() && serviceGroups.isEmpty()
   val scanning = state.phase == ReconPhase.SCANNING
 
+  fun scan() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+      requestPermission(listOf(Manifest.permission.ACCESS_LOCAL_NETWORK))
+    } else {
+      viewModel.scan()
+    }
+  }
+
   SubScreen("Local network scan", onBack, help = HELP) {
     item(key = "subnet", contentType = "subnet") { SubnetCard(subnet) }
-    if (state.vpnInterferes) {
-      item(key = "vpn", contentType = "notice") {
-        ReconCard(12.dp, Modifier.padding(top = 8.dp)) {
-          Text(
-            "This scan couldn't bypass your VPN, so the results may be wrong",
-            Modifier.padding(16.dp),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium
-          )
-        }
-      }
-    }
-
+    if (state.vpnInterferes) item(key = "vpn", contentType = "notice") { VpnNotice() }
     item(key = "controls", contentType = "controls") {
-      ScanControls(
-        scanning = scanning,
-        canScan = subnet?.isScannable == true,
-        onScan = {
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            requestPermission(listOf(Manifest.permission.ACCESS_LOCAL_NETWORK))
-          } else {
-            viewModel.scan()
-          }
-        },
-        onStop = viewModel::stop
-      )
+      ScanControls(scanning, canScan = subnet?.isScannable == true, onScan = ::scan, onStop = viewModel::stop)
     }
 
     if (target != null && !foundNothing) {
@@ -166,6 +151,18 @@ private fun SubnetCard(subnet: LocalSubnet?) {
         subnet.scanNote()?.let { SmallText(it, Modifier.padding(top = 4.dp)) }
       }
     }
+  }
+}
+
+@Composable
+private fun VpnNotice() {
+  ReconCard(12.dp, Modifier.padding(top = 8.dp)) {
+    Text(
+      "This scan couldn't bypass your VPN, so the results may be wrong",
+      Modifier.padding(16.dp),
+      color = MaterialTheme.colorScheme.error,
+      style = MaterialTheme.typography.bodyMedium
+    )
   }
 }
 
