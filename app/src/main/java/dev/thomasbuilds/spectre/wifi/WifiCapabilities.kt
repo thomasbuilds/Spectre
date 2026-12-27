@@ -61,7 +61,7 @@ internal fun ScanResult.parseCapabilities(): WifiCapabilities {
   return WifiCapabilities(
     security = security,
     ciphers = CIPHERS.filter { it in groupCiphers } + listOfNotNull("Unknown".takeIf { "?" in groupCiphers || "None" in groupCiphers }),
-    hasWps = "WPS]" in capabilities,
+    hasWps = "WPS" in groups,
     managementFrameProtection = when {
       mfpRequired -> ManagementFrameProtection.REQUIRED
       mfpCapable -> ManagementFrameProtection.CAPABLE
