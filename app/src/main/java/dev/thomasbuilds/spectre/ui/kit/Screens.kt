@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.ui.kit
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
@@ -170,7 +171,12 @@ internal fun MessageDialog(
     confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
     dismissButton = dismissLabel?.let { label -> { TextButton(onClick = onDismiss) { Text(label) } } },
     title = { Text(title) },
-    text = { Text(text, Modifier.verticalScroll(rememberScrollState())) }
+    text = {
+      val scroll = rememberScrollState()
+
+      // A keyboard can only scroll it if it takes the focus. A text that fits leaves the focus to the buttons.
+      Text(text, Modifier.verticalScroll(scroll).focusable(enabled = scroll.maxValue > 0))
+    }
   )
 }
 
