@@ -177,9 +177,9 @@ class CellularSource(private val context: Context) {
       val now = SystemClock.elapsedRealtime()
       val isActiveDataSubscription = subId == SubscriptionManager.getActiveDataSubscriptionId()
 
-      // A new listener first gets the last known list again, which can be old. Some modems leave the timestamp at 0.
+      // A new listener first gets the last known list again. If that's old, only its registered cells count until a new list comes.
       val latest = infos
-        .filterNot { !it.isRegistered && it.timestampMillis > 0 && now - it.timestampMillis > EXPIRE_AFTER_MS }
+        .filter { it.isRegistered || now - it.timestampMillis <= EXPIRE_AFTER_MS }
         .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
 
       // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
