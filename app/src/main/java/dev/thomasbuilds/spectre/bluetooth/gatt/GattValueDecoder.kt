@@ -17,21 +17,22 @@ private val SPACED_HEX = HexFormat { bytes { byteSeparator = " " } }
 private val STANDARD_CHARACTERISTICS = 0x2A00..0x2FFF
 
 // Kept by hand from the specifications, because gatt.txt only has the names.
-private val TEXT_CHARACTERISTICS =
-  setOf(0x2A00) + // Device Name
-    (0x2A24..0x2A29) + // Device Information
-    0x2A3D + // String, withdrawn but still used
-    setOf(0x2A87, 0x2A8A, 0x2A90, 0x2AA2, 0x2B48) + // User Data
-    0x2AB5 + // Location Name
-    setOf(0x2AB6, 0x2AB7, 0x2AB9) + // HTTP Proxy
-    0x2ABE + // Object Name
-    (0x2AF5..0x2AF8) + 0x2BDE + // Fixed String
-    0x2B2E + // Emergency Text
-    setOf(0x2B7C, 0x2B83) + // Audio Input Description, Audio Output Description
-    setOf(0x2B93, 0x2B95, 0x2B97) + // Media Control
-    setOf(0x2BB3, 0x2BB4, 0x2BB6) + // Telephone Bearer
-    0x2C1A + // Coordinated Set Name
-    setOf(0x2C31, 0x2C34, 0x2C37) // Voice Assistant
+private val TEXT_CHARACTERISTICS = buildSet {
+  add(0x2A00) // Device Name
+  addAll(0x2A24..0x2A29) // Device Information
+  add(0x2A3D) // String, withdrawn but still used
+  addAll(listOf(0x2A87, 0x2A8A, 0x2A90, 0x2AA2, 0x2B48)) // User Data
+  add(0x2AB5) // Location Name
+  addAll(listOf(0x2AB6, 0x2AB7, 0x2AB9)) // HTTP Proxy
+  add(0x2ABE) // Object Name
+  addAll((0x2AF5..0x2AF8) + 0x2BDE) // Fixed String
+  add(0x2B2E) // Emergency Text
+  addAll(listOf(0x2B7C, 0x2B83)) // Audio Input Description, Audio Output Description
+  addAll(listOf(0x2B93, 0x2B95, 0x2B97)) // Media Control
+  addAll(listOf(0x2BB3, 0x2BB4, 0x2BB6)) // Telephone Bearer
+  add(0x2C1A) // Coordinated Set Name
+  addAll(listOf(0x2C31, 0x2C34, 0x2C37)) // Voice Assistant
+}
 
 /** What a value means, or null if only its bytes are certain. Text in quotes is a guess. */
 internal fun decodeGattValue(uuid: UUID, bytes: ByteArray): String? {
