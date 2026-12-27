@@ -135,7 +135,13 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
 private fun SubnetCard(subnet: LocalSubnet?) {
   ReconCard(14.dp) {
     Column(Modifier.padding(16.dp)) {
-      Text("This network", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+      Text(
+        "This network",
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary
+      )
+
       Spacer(Modifier.height(8.dp))
       if (subnet == null) {
         Text(
