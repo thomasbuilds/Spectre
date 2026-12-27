@@ -33,7 +33,7 @@ private val LTE_TA_STEP_M = if (Build.SOC_MANUFACTURER in setOf("QTI", "Qualcomm
 private val UNKNOWN_NCIS = setOf(CellInfo.UNAVAILABLE_LONG, 0L, 268_435_455L)
 
 // Google's Tensor chips had a Samsung modem up to the G5.
-private val hasSamsungModem =
+private val HAS_SAMSUNG_MODEM =
   Build.SOC_MANUFACTURER == "Samsung" || Build.SOC_MODEL in setOf("Tensor", "GS201", "Tensor G3", "Tensor G4", "Tensor G5")
 
 /** What a subscription knows about its cells besides their list. */
@@ -256,7 +256,7 @@ private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid 
 
 // Samsung modems list 2G and 3G neighbors as LTE: RSRQ is missing or at the Ec/No floor, or the channel isn't an LTE one.
 private fun isOtherRadioListedAsLte(rsrq: Int?, earfcn: Int): Boolean =
-  hasSamsungModem && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
+  HAS_SAMSUNG_MODEM && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
 private val CellIdentity.operatorName: String? get() = operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() }
@@ -281,7 +281,7 @@ private fun Int.knownChannel(): Int? = known()?.takeIf { it != 0 }
 private fun Int.isMeasuredRsrp(): Boolean = this in MEASURED_RSRP_DBM
 
 // -113 dBm stands for anything weaker. Samsung modems fill unmeasured neighbors with the other end of the range.
-private fun Int.isMeasuredRssi(): Boolean = this != RSSI_FLOOR_DBM && !(this == RSSI_CEILING_DBM && hasSamsungModem)
+private fun Int.isMeasuredRssi(): Boolean = this != RSSI_FLOOR_DBM && !(this == RSSI_CEILING_DBM && HAS_SAMSUNG_MODEM)
 
 // A share of the received power is below 0 dB. Some modems report 0 when they have none.
 private fun Int.validShare(): Int? = takeIf { it < 0 }

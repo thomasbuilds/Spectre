@@ -56,9 +56,9 @@ internal fun GattSection(signal: BluetoothSignal, inspection: GattInspection?, o
           IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }, modifier = Modifier.size(32.dp)) {
             Icon(
               painterResource(R.drawable.ic_content_copy),
-              "Copy GATT output",
-              Modifier.size(16.dp),
-              MaterialTheme.colorScheme.onSurfaceVariant
+              contentDescription = "Copy GATT output",
+              modifier = Modifier.size(16.dp),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
         }

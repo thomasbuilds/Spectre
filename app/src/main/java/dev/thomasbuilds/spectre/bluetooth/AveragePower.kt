@@ -9,9 +9,9 @@ private const val AVERAGING_MS = 3_000.0
 
 /** The mean power of the packets from the last few seconds, however many there are. */
 internal class AveragePower private constructor(private val sumMw: Double, private val weight: Double) {
-  constructor(rssi: Int) : this(dbmToMw(rssi), weight = 1.0)
-
   val dbm: Double get() = mwToDbm(sumMw / weight)
+
+  constructor(rssi: Int) : this(dbmToMw(rssi), weight = 1.0)
 
   fun plus(rssi: Int, elapsedMs: Long): AveragePower {
     val fading = exp(-elapsedMs / AVERAGING_MS)

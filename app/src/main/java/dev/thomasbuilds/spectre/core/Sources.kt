@@ -27,13 +27,13 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.runningReduce
 
+private const val TAG = "Source"
 private const val STATUS_POLL_MS = 5_000L
 private const val GRANT_POLL_MS = 500L
 
 // Android refuses a sixth Bluetooth scan start within 30 seconds, so retries can't come any faster.
 private const val SESSION_RETRY_MS = 6_000L
 
-private const val TAG = "Source"
 private val LOCATION_PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
 enum class SourceStatus { OK, LOCATION_OFF, NO_PERMISSION, UNSUPPORTED, RADIO_OFF, NO_SIM, FAILED }

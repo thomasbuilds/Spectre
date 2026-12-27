@@ -37,10 +37,10 @@ private const val REVERSE_LOOKUP_TIMEOUT_MS = 500L
 private const val MAX_SHOWN_CHARS = 200
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
-private val REVERSE_LOOKUPS = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS)
+private val reverseLookups = Dispatchers.IO.limitedParallelism(REVERSE_LOOKUP_THREADS)
 
 // A lookup without an answer blocks its thread for seconds, so the many hosts without open ports only get half of them.
-private val PORTLESS_LOOKUPS = REVERSE_LOOKUPS.limitedParallelism(REVERSE_LOOKUP_THREADS / 2)
+private val portlessLookups = reverseLookups.limitedParallelism(REVERSE_LOOKUP_THREADS / 2)
 
 // The first byte of a TLS server's answer to plain HTTP.
 private const val TLS_ALERT = '\u0015'
@@ -230,7 +230,7 @@ private fun firstLine(response: String): String? = response.lineSequence().first
 
 private suspend fun reverseLookup(host: HostInfo): String? = withTimeoutOrNull(REVERSE_LOOKUP_TIMEOUT_MS) {
   suspendCancellableCoroutine { continuation ->
-    val lookups = if (host.ports.isEmpty()) PORTLESS_LOOKUPS else REVERSE_LOOKUPS
+    val lookups = if (host.ports.isEmpty()) portlessLookups else reverseLookups
 
     lookups.asExecutor().execute {
       if (continuation.isActive) continuation.resume(host.address.canonicalHostName.takeIf { it != host.address.hostAddress })

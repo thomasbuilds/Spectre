@@ -26,6 +26,8 @@ internal fun Context.hasPermission(permission: String): Boolean = checkSelfPermi
 
 internal fun Context.hasPermissions(permissions: List<String>): Boolean = permissions.all(::hasPermission)
 
+internal val Context.isLocationEnabled: Boolean get() = checkNotNull(getSystemService(LocationManager::class.java)).isLocationEnabled
+
 internal fun ticker(periodMs: Long): Flow<Unit> = flow {
   while (true) {
     emit(Unit)
@@ -54,5 +56,3 @@ internal fun Context.nowAndOnBroadcast(vararg actions: String): Flow<Unit> = cal
 
 /** Runs callbacks in this scope. In a session, they take turns with everything else that uses its state. */
 internal fun CoroutineScope.callbackExecutor(): Executor = Executor { launch { it.run() } }
-
-internal val Context.isLocationEnabled: Boolean get() = checkNotNull(getSystemService(LocationManager::class.java)).isLocationEnabled

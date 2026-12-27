@@ -38,7 +38,7 @@ import dev.thomasbuilds.spectre.ui.theme.LocalStatusColors
 
 private const val DIMMED_ALPHA = 0.5f
 
-data class Detail(val label: String, val value: String)
+internal data class Detail(val label: String, val value: String)
 
 /** One detail per row, without the rows whose value is null. */
 internal fun detailsOf(vararg rows: Pair<String, Any?>): List<Detail> =
@@ -68,7 +68,7 @@ private fun LabeledValue(label: String, value: String) {
   }
 }
 
-enum class TagTone { BADGE, NEUTRAL, POSITIVE, OUTLINED, EMPHASIZED }
+internal enum class TagTone { BADGE, NEUTRAL, POSITIVE, OUTLINED, EMPHASIZED }
 
 @Composable
 internal fun Tag(text: String, tone: TagTone = TagTone.NEUTRAL, onClick: (() -> Unit)? = null) {

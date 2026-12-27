@@ -61,7 +61,7 @@ import java.io.Serializable
 
 private const val STATUS_BAR_FADE_START = 0.7f
 
-data class HelpText(val title: String, val text: String) : Serializable
+internal data class HelpText(val title: String, val text: String) : Serializable
 
 /** Scrolls what gets the keyboard focus clear of the system bars, which the content runs behind. */
 private class ClearOfBars(private val insets: WindowInsets, private val density: Density) : BringIntoViewSpec {

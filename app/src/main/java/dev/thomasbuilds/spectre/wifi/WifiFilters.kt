@@ -4,16 +4,16 @@ import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.ui.list.TextFilter
 import java.io.Serializable
 
-enum class WpsFilter(val label: String) {
-  ANY("Any"),
-  ENABLED("Yes"),
-  DISABLED("No")
-}
-
 enum class WifiSort(val label: String) {
   SIGNAL("Signal strength"),
   NAME("Name"),
   DETECTION("Detection order")
+}
+
+enum class WpsFilter(val label: String) {
+  ANY("Any"),
+  ENABLED("Yes"),
+  DISABLED("No")
 }
 
 @Immutable

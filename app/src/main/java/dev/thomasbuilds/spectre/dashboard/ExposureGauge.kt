@@ -56,7 +56,7 @@ internal fun ExposureGauge(reading: ExposureReading, modifier: Modifier = Modifi
     horizontalAlignment = Alignment.CenterHorizontally
   ) {
     Box(Modifier.size(240.dp), contentAlignment = Alignment.Center) {
-      Arc(color) { if (dbm != null) scaleFraction(animatedDbm.value) else null }
+      Arc(color, fraction = { if (dbm != null) scaleFraction(animatedDbm.value) else null })
       when (reading) {
         ExposureReading.WarmingUp -> {
           Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -43,7 +43,7 @@ private const val BACKGROUND_CHANNEL = "spectre_visible"
 
 private const val ACTION_STOP = "dev.thomasbuilds.spectre.action.SHUTDOWN"
 private const val REFRESH_INTERVAL_MS = 5_000L
-private val canSwipeAway = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+private val CAN_SWIPE_AWAY = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 private data class NotificationContent(val exposure: ExposureReading, val appVisible: Boolean)
 
@@ -138,10 +138,10 @@ class MonitorService : Service() {
     .Builder(this, if (content.appVisible) FOREGROUND_CHANNEL else BACKGROUND_CHANNEL)
     .setSmallIcon(R.drawable.ic_notification)
     .setContentTitle(content.exposure.headline)
-    .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { canSwipeAway }).joinToString(" · "))
+    .setContentText(listOfNotNull(content.exposure.reason, "Swipe to close app".takeIf { CAN_SWIPE_AWAY }).joinToString(" · "))
     .setContentIntent(openApp)
     .setDeleteIntent(stop)
-    .apply { if (!canSwipeAway) addAction(0, "Close app", stop) }
+    .apply { if (!CAN_SWIPE_AWAY) addAction(0, "Close app", stop) }
     .setShowWhen(false)
     .setSilent(true)
     .setCategory(NotificationCompat.CATEGORY_SERVICE)
