@@ -30,7 +30,7 @@ data class ReconState(
   val target: LocalSubnet? = null,
   val hosts: Map<InetAddress, HostInfo> = emptyMap(),
   val services: Set<MdnsService> = emptySet(),
-  val pinnedToLan: Boolean = true
+  val vpnInterferes: Boolean = false
 ) {
   /** Leaves out what was found on another network than [subnet]. */
   fun on(subnet: LocalSubnet?): ReconState = if (target == null || subnet == null || target.isSameNetworkAs(subnet)) this else ReconState()
@@ -52,21 +52,24 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
   val needsVpnConsent: StateFlow<Boolean>
     field = MutableStateFlow(false)
 
-  fun scan(throughVpn: Boolean = false) = replaceScan {
+  fun scan(hasVpnConsent: Boolean = false) = replaceScan {
     val target = subnet.value?.takeIf { it.isScannable } ?: return@replaceScan
-    val pinnedToLan = connectivity.bindProcessToNetwork(target.network)
+    val isBound = connectivity.bindProcessToNetwork(target.network)
+    val throughVpn = !isBound && connectivity.vpnCarries(target.address)
 
-    if (!pinnedToLan && !throughVpn && connectivity.vpnCarries(target.address)) {
+    if (throughVpn && !hasVpnConsent) {
       needsVpnConsent.value = true
       return@replaceScan
     }
 
-    state.value = ReconState(ReconPhase.SCANNING, target, pinnedToLan = pinnedToLan)
+    state.value = ReconState(ReconPhase.SCANNING, target, vpnInterferes = throughVpn)
     try {
       discoverWhileOn(target)
     } finally {
       connectivity.bindProcessToNetwork(null)
-      state.update { it.copy(phase = ReconPhase.FINISHED) }
+
+      // With "Block connections without VPN" on, this network is cut off even if the VPN leaves it alone, so no host answers.
+      state.update { it.copy(phase = ReconPhase.FINISHED, vpnInterferes = throughVpn || (!isBound && it.hosts.isEmpty())) }
     }
   }
 

@@ -76,7 +76,7 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
 
   SubScreen("Local network scan", onBack, help = HELP) {
     item(key = "subnet", contentType = "subnet") { SubnetCard(subnet) }
-    if (!state.pinnedToLan) {
+    if (state.vpnInterferes) {
       item(key = "vpn", contentType = "notice") {
         ReconCard(12.dp, Modifier.padding(top = 8.dp)) {
           Text(
@@ -136,7 +136,7 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
       text = VPN_QUESTION,
       onDismiss = viewModel::stop,
       confirmLabel = "Scan anyway",
-      onConfirm = { viewModel.scan(throughVpn = true) },
+      onConfirm = { viewModel.scan(hasVpnConsent = true) },
       dismissLabel = "Cancel"
     )
   }
