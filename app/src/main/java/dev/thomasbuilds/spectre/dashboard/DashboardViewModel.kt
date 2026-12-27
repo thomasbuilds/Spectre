@@ -46,11 +46,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
-private const val OPEN_SOURCE = "open_source"
-private const val EXPANDED_KEY = "expanded_key"
-private const val WIFI_FILTERS = "wifi_filters"
-private const val BLUETOOTH_FILTERS = "bluetooth_filters"
-
 sealed interface OpenList {
   data class Cellular(val rows: ListRows<CellSignal>) : OpenList
 
@@ -61,12 +56,11 @@ sealed interface OpenList {
   data class Gnss(val rows: ListRows<GnssSignal>) : OpenList
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
   monitor: Monitor,
   private val repository: SettingsRepository,
   private val inspector: GattInspector,
-  private val saved: SavedStateHandle
+  saved: SavedStateHandle
 ) : ViewModel() {
   private var inspectionJob: Job? = null
 
@@ -78,10 +72,17 @@ class DashboardViewModel(
     AppSettings()
   )
 
-  val openSource: StateFlow<Source?> = saved.getStateFlow(OPEN_SOURCE, null)
-  val expandedKey: StateFlow<String?> = saved.getStateFlow(EXPANDED_KEY, null)
-  val wifiFilters: StateFlow<WifiFilters> = saved.getStateFlow(WIFI_FILTERS, WifiFilters())
-  val bluetoothFilters: StateFlow<BluetoothFilters> = saved.getStateFlow(BLUETOOTH_FILTERS, BluetoothFilters())
+  val openSource: StateFlow<Source?>
+    field = saved.getMutableStateFlow("open_source", null)
+
+  val expandedKey: StateFlow<String?>
+    field = saved.getMutableStateFlow("expanded_key", null)
+
+  val wifiFilters: StateFlow<WifiFilters>
+    field = saved.getMutableStateFlow("wifi_filters", WifiFilters())
+
+  val bluetoothFilters: StateFlow<BluetoothFilters>
+    field = saved.getMutableStateFlow("bluetooth_filters", BluetoothFilters())
 
   val inspection: StateFlow<DeviceInspection?>
     field = MutableStateFlow(null)
@@ -101,6 +102,7 @@ class DashboardViewModel(
   private val gnss = rows(state.signalsOf { it.gnss }, flowOf(Unit)) { signals, _ -> gnssRows(signals) }
 
   /** A list closes when its source stops working. */
+  @OptIn(ExperimentalCoroutinesApi::class)
   val openList: StateFlow<OpenList?> = openSource
     .transformLatest { source ->
       emit(source)
@@ -121,23 +123,23 @@ class DashboardViewModel(
   fun toggleSource(source: Source) = setOpenSource(source.takeIf { it != openSource.value })
 
   private fun setOpenSource(source: Source?) {
-    saved[OPEN_SOURCE] = source
-    saved[EXPANDED_KEY] = null
+    openSource.value = source
+    expandedKey.value = null
     cancelBusyInspection(except = null)
   }
 
   fun toggleRow(key: String) {
     val expanded = key.takeIf { it != expandedKey.value }
-    saved[EXPANDED_KEY] = expanded
+    expandedKey.value = expanded
     cancelBusyInspection(except = expanded)
   }
 
   fun setWifiFilters(filters: WifiFilters) {
-    saved[WIFI_FILTERS] = filters
+    wifiFilters.value = filters
   }
 
   fun setBluetoothFilters(filters: BluetoothFilters) {
-    saved[BLUETOOTH_FILTERS] = filters
+    bluetoothFilters.value = filters
   }
 
   fun setShowStaleWifi(show: Boolean) {
