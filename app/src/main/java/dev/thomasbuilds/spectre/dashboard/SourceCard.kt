@@ -48,18 +48,6 @@ private data class SourceSummary(
   val reading: String
 )
 
-private fun ScanState.summary(source: Source): SourceSummary = when (source) {
-  Source.CELLULAR -> summaryOf(R.drawable.ic_signal_cellular_alt, cellular, "cell", exposure.cellularDbm, "dBm")
-  Source.WIFI -> summaryOf(R.drawable.ic_wifi, wifi, "AP", exposure.wifiDbm, "dBm")
-  Source.BLUETOOTH -> summaryOf(R.drawable.ic_bluetooth, bluetooth, "device", exposure.bluetoothDbm, "dBm")
-  Source.GNSS -> summaryOf(R.drawable.ic_satellite_alt, gnss, "satellite", gnss.signals.maxOfOrNull { it.cn0DbHz }?.roundToInt(), "dB-Hz")
-}
-
-private fun summaryOf(@DrawableRes icon: Int, state: SourceState<*>, noun: String, level: Int?, unit: String): SourceSummary {
-  val count = state.signals.count { !it.isStale }.counted(noun)
-  return SourceSummary(icon, state.status, state.ready, count, reading = if (level == null) "—" else "$level $unit")
-}
-
 @Composable
 internal fun SourceCards(
   state: ScanState,
@@ -136,6 +124,18 @@ private fun SourceCard(source: Source, summary: SourceSummary, isOpen: Boolean, 
       }
     }
   }
+}
+
+private fun ScanState.summary(source: Source): SourceSummary = when (source) {
+  Source.CELLULAR -> summaryOf(R.drawable.ic_signal_cellular_alt, cellular, "cell", exposure.cellularDbm, "dBm")
+  Source.WIFI -> summaryOf(R.drawable.ic_wifi, wifi, "AP", exposure.wifiDbm, "dBm")
+  Source.BLUETOOTH -> summaryOf(R.drawable.ic_bluetooth, bluetooth, "device", exposure.bluetoothDbm, "dBm")
+  Source.GNSS -> summaryOf(R.drawable.ic_satellite_alt, gnss, "satellite", gnss.signals.maxOfOrNull { it.cn0DbHz }?.roundToInt(), "dB-Hz")
+}
+
+private fun summaryOf(@DrawableRes icon: Int, state: SourceState<*>, noun: String, level: Int?, unit: String): SourceSummary {
+  val count = state.signals.count { !it.isStale }.counted(noun)
+  return SourceSummary(icon, state.status, state.ready, count, reading = if (level == null) "—" else "$level $unit")
 }
 
 private val SourceStatus.message: String?

@@ -44,9 +44,6 @@ class CellularSource(private val context: Context) {
     .statusFlow(Source.CELLULAR.permissions, Intent.ACTION_AIRPLANE_MODE_CHANGED) { radioStatus() }
     .whileOk(Source.CELLULAR, WARMUP_MS) { session(checkNotNull(telephony), checkNotNull(subscriptions)) }
 
-  @SuppressLint("MissingPermission")
-  private fun activeSubscriptions(): List<SubscriptionInfo> = subscriptions?.activeSubscriptionInfoList.orEmpty()
-
   private fun radioStatus(): SourceStatus =
     if (telephony == null || subscriptions == null || !hasTelephony) SourceStatus.UNSUPPORTED else subscriptionStatus(telephony)
 
@@ -66,6 +63,9 @@ class CellularSource(private val context: Context) {
   } catch (_: UnsupportedOperationException) {
     SourceStatus.UNSUPPORTED
   }
+
+  @SuppressLint("MissingPermission")
+  private fun activeSubscriptions(): List<SubscriptionInfo> = subscriptions?.activeSubscriptionInfoList.orEmpty()
 
   private fun session(telephony: TelephonyManager, subscriptions: SubscriptionManager): Flow<SourceState<CellSignal>> = channelFlow {
     val executor = callbackExecutor()

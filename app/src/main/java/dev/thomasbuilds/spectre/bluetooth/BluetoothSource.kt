@@ -113,6 +113,41 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
     private fun Device.currentSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal =
       built?.takeIf { it.isBonded == isBonded && it.isStale == isStale } ?: buildSignal(isBonded, isStale).also { built = it }
 
+    private fun Device.buildSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal {
+      val record = result.scanRecord
+      val addressType = result.device.bleAddressType()
+
+      return BluetoothSignal(
+        device = result.device,
+        name = name,
+        rssi = averagePower.dbm.roundToInt(),
+        distanceMeters = if (samples < MIN_SAMPLES_FOR_DISTANCE) {
+          null
+        } else {
+          estimatedDistanceMeters(averagePower.dbm, ibeacon?.rssiAtOneMeterDbm)
+        },
+        vendor = if (addressType == null || addressType == BleAddressType.PUBLIC) oui.vendor(result.device.address) else null,
+        addressType = addressType,
+        seenConnectable = seenConnectable,
+        seenNonConnectable = seenNonConnectable,
+        isBonded = isBonded,
+        txPowerDbm = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE },
+        ibeacon = ibeacon,
+        primaryPhy = result.primaryPhy.toBlePhy(),
+        secondaryPhy = result.secondaryPhy.toBlePhy(),
+        serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid) },
+        serviceDataCount = record?.serviceData?.size ?: 0,
+        manufacturers = manufacturers,
+        appleTypes = record?.appleTypes().orEmpty(),
+        googleType = record?.googleType(),
+        microsoftType = record?.microsoftType(),
+        advertiseFlags = record?.advertiseFlags?.takeIf { it >= 0 },
+        advertisementHex = record?.advertisementHex(companies),
+        firstSeenMs = firstSeenMs,
+        isStale = isStale
+      )
+    }
+
     private fun ScanResult.toDevice(previous: Device?): Device {
       val now = SystemClock.elapsedRealtime()
 
@@ -216,41 +251,6 @@ class BluetoothSource(private val context: Context, private val oui: OuiLookup) 
   @SuppressLint("MissingPermission")
   private fun BluetoothAdapter.bondedAddresses(): Set<String> =
     if (hasConnectPermission) bondedDevices.orEmpty().mapTo(HashSet()) { it.address } else emptySet()
-
-  private fun Device.buildSignal(isBonded: Boolean, isStale: Boolean): BluetoothSignal {
-    val record = result.scanRecord
-    val addressType = result.device.bleAddressType()
-
-    return BluetoothSignal(
-      device = result.device,
-      name = name,
-      rssi = averagePower.dbm.roundToInt(),
-      distanceMeters = if (samples < MIN_SAMPLES_FOR_DISTANCE) {
-        null
-      } else {
-        estimatedDistanceMeters(averagePower.dbm, ibeacon?.rssiAtOneMeterDbm)
-      },
-      vendor = if (addressType == null || addressType == BleAddressType.PUBLIC) oui.vendor(result.device.address) else null,
-      addressType = addressType,
-      seenConnectable = seenConnectable,
-      seenNonConnectable = seenNonConnectable,
-      isBonded = isBonded,
-      txPowerDbm = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE },
-      ibeacon = ibeacon,
-      primaryPhy = result.primaryPhy.toBlePhy(),
-      secondaryPhy = result.secondaryPhy.toBlePhy(),
-      serviceUuids = record?.serviceUuids.orEmpty().map { shortUuid(it.uuid) },
-      serviceDataCount = record?.serviceData?.size ?: 0,
-      manufacturers = manufacturers,
-      appleTypes = record?.appleTypes().orEmpty(),
-      googleType = record?.googleType(),
-      microsoftType = record?.microsoftType(),
-      advertiseFlags = record?.advertiseFlags?.takeIf { it >= 0 },
-      advertisementHex = record?.advertisementHex(companies),
-      firstSeenMs = firstSeenMs,
-      isStale = isStale
-    )
-  }
 }
 
 private val ScanResult.advertisedName: String?

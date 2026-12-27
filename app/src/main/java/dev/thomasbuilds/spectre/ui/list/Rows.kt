@@ -44,6 +44,30 @@ data class Detail(val label: String, val value: String)
 internal fun detailsOf(vararg rows: Pair<String, Any?>): List<Detail> =
   rows.mapNotNull { (label, value) -> value?.let { Detail(label, "$it") } }
 
+@Composable
+internal fun DetailTable(details: List<Detail>) {
+  SelectionContainer {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .padding(vertical = 4.dp)
+        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+      details.forEach { LabeledValue(it.label, it.value) }
+    }
+  }
+}
+
+@Composable
+private fun LabeledValue(label: String, value: String) {
+  Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
+    SmallText(label, Modifier.padding(end = 8.dp))
+    Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+  }
+}
+
 enum class TagTone { BADGE, NEUTRAL, POSITIVE, OUTLINED, EMPHASIZED }
 
 @Composable
@@ -75,30 +99,6 @@ internal fun Tag(text: String, tone: TagTone = TagTone.NEUTRAL, onClick: (() -> 
       labelMedium
     }
   )
-}
-
-@Composable
-private fun LabeledValue(label: String, value: String) {
-  Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
-    SmallText(label, Modifier.padding(end = 8.dp))
-    Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-  }
-}
-
-@Composable
-internal fun DetailTable(details: List<Detail>) {
-  SelectionContainer {
-    Column(
-      Modifier
-        .fillMaxWidth()
-        .padding(vertical = 4.dp)
-        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
-        .padding(horizontal = 12.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-      details.forEach { LabeledValue(it.label, it.value) }
-    }
-  }
 }
 
 @Composable
