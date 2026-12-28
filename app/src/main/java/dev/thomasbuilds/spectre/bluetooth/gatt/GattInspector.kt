@@ -165,7 +165,7 @@ class GattInspector(private val context: Context) {
         val reply = awaitReply(started) { it is GattEvent.Read && it.characteristic === characteristic }
         if (reply is GattEvent.Read) readings[characteristic] = reply.toReading()
         val problem = when (reply) {
-          is GattEvent.Read if reply.status == GATT_AUTH_FAIL -> "Stopped because pairing failed"
+          is GattEvent.Read if reply.status == GATT_AUTH_FAIL -> "Pairing failed, so some values are missing"
           is GattEvent.Read -> null
           is GattEvent.Connection -> "Connection lost (status ${reply.status})"
           null if !started -> "Android refused to read ${shortUuid(characteristic.uuid)}"
