@@ -187,6 +187,7 @@ private val GLOSSARY = mapOf(
       "Vendor",
       "Usually the maker of the device or of its Bluetooth module, from the start of the address (the OUI). Random addresses have none, but before Android 15, one can show a wrong maker."
     ),
+    GlossaryTerm("Device type", "What the device says it is, such as Watch or Keyboard. Many devices don't say. Shown on Android 13+."),
     GlossaryTerm("RSSI", "Received Signal Strength Indicator: the signal strength in dBm, averaged over the last few seconds."),
     GlossaryTerm(
       "Distance",

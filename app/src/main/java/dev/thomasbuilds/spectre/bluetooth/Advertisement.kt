@@ -1,8 +1,10 @@
 package dev.thomasbuilds.spectre.bluetooth
 
 import android.bluetooth.le.ScanRecord
+import android.os.Build
 import android.os.ParcelUuid
 import androidx.core.util.forEach
+import dev.thomasbuilds.spectre.bluetooth.gatt.decodeGattValue
 import dev.thomasbuilds.spectre.bluetooth.gatt.hexCode
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
 import dev.thomasbuilds.spectre.bluetooth.gatt.toSpacedHex
@@ -21,6 +23,7 @@ private val PLAUSIBLE_RSSI_AT_ONE_METER_DBM = -100..-20
 private val FAST_PAIR_UUID = ParcelUuid(uuid16(0xFE2C))
 private val EDDYSTONE_UUID = ParcelUuid(uuid16(0xFEAA))
 private val FIND_HUB_FRAME_TYPES = 0x40..0x41
+private val APPEARANCE_UUID = uuid16(0x2A01)
 
 internal fun Byte.toPrefixedHex(): String = "0x${toHexString(HexFormat.UpperCase)}"
 
@@ -35,6 +38,13 @@ internal fun ScanRecord.ibeacon(): IBeacon? {
     minor = content.getShort().toInt() and 0xFFFF,
     rssiAtOneMeterDbm = content.get().toInt().takeIf { it in PLAUSIBLE_RSSI_AT_ONE_METER_DBM }
   )
+}
+
+/** The GAP appearance. All zeros mean unknown. */
+internal fun ScanRecord.deviceType(): String? {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+  val appearance = advertisingDataMap[ScanRecord.DATA_TYPE_APPEARANCE] ?: return null
+  return if (appearance.all { it.toInt() == 0 }) null else decodeGattValue(APPEARANCE_UUID, appearance)
 }
 
 internal fun ScanRecord.manufacturers(companies: Map<String, String>): List<Manufacturer> =

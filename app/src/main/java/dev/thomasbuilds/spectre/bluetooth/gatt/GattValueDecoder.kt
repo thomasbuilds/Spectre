@@ -79,9 +79,9 @@ private fun ByteArray.textOrNull(): String? {
 }
 
 private fun appearance(code: Int): String? {
-  val category = APPEARANCE_CATEGORIES[code shr 6] ?: return null
+  val category = code shr 6
   val subcategory = code and 0x3F
-  return if (subcategory == 0) category else "$category (#$subcategory)"
+  return APPEARANCE_SUBCATEGORIES[category]?.getOrNull(subcategory - 1) ?: APPEARANCE_CATEGORIES[category]
 }
 
 private fun connectionParameters(value: ByteBuffer): String {
@@ -124,7 +124,7 @@ private val APPEARANCE_CATEGORIES = mapOf(
   0x0C to "Thermometer",
   0x0D to "Heart-rate sensor",
   0x0E to "Blood pressure",
-  0x0F to "HID",
+  0x0F to "Input device",
   0x10 to "Glucose meter",
   0x11 to "Running / walking sensor",
   0x12 to "Cycling",
@@ -164,4 +164,21 @@ private val APPEARANCE_CATEGORIES = mapOf(
   0x52 to "Industrial measurement device",
   0x53 to "Industrial tools",
   0x54 to "Cookware device"
+)
+
+private val APPEARANCE_SUBCATEGORIES = mapOf(
+  0x03 to listOf("Sports watch", "Smartwatch"),
+  0x0F to listOf(
+    "Keyboard",
+    "Mouse",
+    "Joystick",
+    "Gamepad",
+    "Digitizer tablet",
+    "Card reader",
+    "Digital pen",
+    "Barcode scanner",
+    "Touchpad",
+    "Presentation remote"
+  ),
+  0x25 to listOf("Earbud", "Headset", "Headphones", "Neckband", "Left earbud", "Right earbud")
 )

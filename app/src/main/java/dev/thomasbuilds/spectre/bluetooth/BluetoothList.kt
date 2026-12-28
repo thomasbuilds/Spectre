@@ -67,6 +67,7 @@ private fun BluetoothSignal.details(): List<Detail> = detailsOf(
   "Name" to displayName,
   "MAC" to address,
   "Vendor" to vendor,
+  "Device type" to deviceType,
   "Adv TX power" to txPowerDbm?.let { "$it dBm" },
   "iBeacon UUID" to ibeacon?.uuid,
   "iBeacon major" to ibeacon?.major,

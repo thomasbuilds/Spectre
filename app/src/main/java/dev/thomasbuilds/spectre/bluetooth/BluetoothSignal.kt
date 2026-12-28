@@ -49,6 +49,7 @@ data class BluetoothSignal(
   val secondaryPhy: BlePhy?,
   val serviceUuids: List<String>,
   val serviceDataCount: Int,
+  val deviceType: String?,
   val manufacturers: List<Manufacturer>,
   val appleTypes: Set<String>,
   val googleType: String?,
