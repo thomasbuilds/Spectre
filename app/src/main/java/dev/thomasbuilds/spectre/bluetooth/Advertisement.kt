@@ -40,10 +40,10 @@ internal fun ScanRecord.ibeacon(): IBeacon? {
 internal fun ScanRecord.manufacturers(companies: Map<String, String>): List<Manufacturer> =
   buildList { manufacturerSpecificData?.forEach { id, _ -> add(Manufacturer(id, companies[hexCode(id)])) } }
 
-internal fun ScanRecord.appleTypes(): List<String> {
-  val data = getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptyList()
+internal fun ScanRecord.appleTypes(): Set<String> {
+  val data = getManufacturerSpecificData(APPLE_COMPANY_ID) ?: return emptySet()
 
-  return buildList {
+  return buildSet {
     var index = 0
 
     while (index + 1 < data.size) {

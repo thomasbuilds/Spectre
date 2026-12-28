@@ -50,7 +50,7 @@ data class BluetoothSignal(
   val serviceUuids: List<String>,
   val serviceDataCount: Int,
   val manufacturers: List<Manufacturer>,
-  val appleTypes: List<String>,
+  val appleTypes: Set<String>,
   val googleType: String?,
   val microsoftType: String?,
   val advertiseFlags: Int?,
