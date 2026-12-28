@@ -128,7 +128,9 @@ class CellularSource(private val context: Context) {
     private val simSlot = info.simSlotIndex + 1
     private val cells = HashMap<String, SeenCell>()
     private var signalStrength: SignalStrength? = null
-    private var listsNsaCarrier = false
+
+    // Pixels with a Samsung modem list the 5G carrier of every NSA connection.
+    private var listsNsaCarrier = IS_PIXEL_WITH_SAMSUNG_MODEM
 
     val signals: List<CellSignal> get() = cells.values.map { it.signal }
 

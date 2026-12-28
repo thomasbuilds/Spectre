@@ -33,8 +33,8 @@ private val LTE_TA_STEP_M = if (Build.SOC_MANUFACTURER in setOf("QTI", "Qualcomm
 private val UNKNOWN_NCIS = setOf(CellInfo.UNAVAILABLE_LONG, 0L, 268_435_455L)
 
 // Google's Tensor chips had a Samsung modem up to the G5.
-private val HAS_SAMSUNG_MODEM =
-  Build.SOC_MANUFACTURER == "Samsung" || Build.SOC_MODEL in setOf("Tensor", "GS201", "Tensor G3", "Tensor G4", "Tensor G5")
+internal val IS_PIXEL_WITH_SAMSUNG_MODEM = Build.SOC_MODEL in setOf("Tensor", "GS201", "Tensor G3", "Tensor G4", "Tensor G5")
+private val HAS_SAMSUNG_MODEM = Build.SOC_MANUFACTURER == "Samsung" || IS_PIXEL_WITH_SAMSUNG_MODEM
 
 internal class SubscriptionSnapshot(
   val subId: Int,
