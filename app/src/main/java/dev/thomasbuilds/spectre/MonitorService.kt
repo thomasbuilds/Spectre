@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.thomasbuilds.spectre.core.LOG_TAG
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.isLocationEnabled
 import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
@@ -36,7 +37,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-private const val TAG = "MonitorService"
 private const val NOTIFICATION_ID = 1
 
 // Changing these would reset the user's notification settings.
@@ -155,9 +155,9 @@ internal fun Context.startMonitoring() {
   try {
     startForegroundService(Intent(this, MonitorService::class.java))
   } catch (e: IllegalStateException) {
-    Log.w(TAG, "Android refused to start the service", e)
+    Log.w(LOG_TAG, "Android refused to start the service", e)
   } catch (e: SecurityException) {
-    Log.w(TAG, "Foreground services are blocked for this app", e)
+    Log.w(LOG_TAG, "Foreground services are blocked for this app", e)
   }
 }
 

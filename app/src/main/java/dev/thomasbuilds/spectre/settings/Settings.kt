@@ -10,13 +10,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.thomasbuilds.spectre.core.LOG_TAG
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private const val TAG = "Settings"
 private val THEME_MODE = stringPreferencesKey("theme_mode")
 private val SHOW_STALE_WIFI = booleanPreferencesKey("show_stale_wifi")
 private val SHOW_STALE_BLUETOOTH = booleanPreferencesKey("show_stale_bluetooth")
@@ -79,7 +79,7 @@ class SettingsRepository(context: Context) {
     try {
       store.edit(transform)
     } catch (e: IOException) {
-      Log.w(TAG, "Saving settings failed", e)
+      Log.w(LOG_TAG, "Saving settings failed", e)
     }
   }
 }

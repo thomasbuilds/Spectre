@@ -30,6 +30,8 @@ import dev.thomasbuilds.spectre.help.HelpScreen
 import dev.thomasbuilds.spectre.onboarding.PermissionsScreen
 import dev.thomasbuilds.spectre.recon.ReconScreen
 import dev.thomasbuilds.spectre.recon.ReconViewModel
+import dev.thomasbuilds.spectre.report.ReportScreen
+import dev.thomasbuilds.spectre.report.problemReport
 import dev.thomasbuilds.spectre.settings.SettingsScreen
 import dev.thomasbuilds.spectre.settings.SettingsViewModel
 import dev.thomasbuilds.spectre.ui.theme.SpectreTheme
@@ -38,6 +40,7 @@ private enum class Screen(val parent: Screen?) {
   DASHBOARD(null),
   SETTINGS(DASHBOARD),
   HELP(SETTINGS),
+  REPORT(SETTINGS),
   RECON(DASHBOARD)
 }
 
@@ -100,11 +103,20 @@ class MainActivity : ComponentActivity() {
         }
 
         Screen.SETTINGS -> {
-          SettingsScreen(settingsViewModel, onBack = ::navigateUp, onOpenHelp = { screen = Screen.HELP })
+          SettingsScreen(
+            settingsViewModel,
+            onBack = ::navigateUp,
+            onOpenHelp = { screen = Screen.HELP },
+            onOpenReport = { screen = Screen.REPORT }
+          )
         }
 
         Screen.HELP -> {
           HelpScreen(onBack = ::navigateUp)
+        }
+
+        Screen.REPORT -> {
+          ReportScreen(createReport = { problemReport(app.monitor.state) }, onBack = ::navigateUp)
         }
 
         Screen.RECON -> {

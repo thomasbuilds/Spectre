@@ -30,7 +30,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private const val TAG = "Source"
 private val STATUS_POLL_INTERVAL = 5.seconds
 private val GRANT_POLL_INTERVAL = 500.milliseconds
 
@@ -75,7 +74,7 @@ internal fun Context.statusFlow(permissions: List<String>, vararg actions: Strin
 private fun (() -> SourceStatus).orOk(): SourceStatus = try {
   this()
 } catch (e: RuntimeException) {
-  Log.w(TAG, "Status check failed", e)
+  Log.w(LOG_TAG, "Status check failed", e)
   SourceStatus.OK
 }
 
@@ -125,7 +124,7 @@ private fun <T : Signal> Flow<SourceState<T>>.restarting(source: Source): Flow<S
       .filter { it.ready || failures == 0 }
       .retryWhen { cause, _ ->
         if (cause !is Exception) return@retryWhen false
-        Log.w(TAG, "${source.title} session failed, restarting", cause)
+        Log.w(LOG_TAG, "${source.title} session failed, restarting", cause)
         if (++failures > 1) emit(SourceState(status = SourceStatus.FAILED, ready = true))
         delay(SESSION_RETRY_DELAY)
         true

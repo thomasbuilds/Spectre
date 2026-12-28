@@ -7,6 +7,7 @@ import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
+import dev.thomasbuilds.spectre.core.LOG_TAG
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -15,8 +16,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
-
-private const val TAG = "Mdns"
 
 // Android 12 to 14 can refuse an eleventh.
 private const val MAX_CONCURRENT_BROWSES = 10
@@ -51,7 +50,7 @@ internal fun Context.mdnsServices(network: Network): Flow<MdnsService> = channel
   val nsd = checkNotNull(getSystemService(NsdManager::class.java))
 
   // Android 12 and some Android 13 phones filter out mDNS answers unless the app holds this.
-  val multicastLock = getSystemService(WifiManager::class.java)?.createMulticastLock(TAG)
+  val multicastLock = getSystemService(WifiManager::class.java)?.createMulticastLock("Spectre mDNS")
   multicastLock?.acquire()
   try {
     val batches = SERVICE_TYPES.chunked(MAX_CONCURRENT_BROWSES)
@@ -76,7 +75,7 @@ private fun NsdManager.browse(types: List<String>, network: Network): Flow<MdnsS
       }
 
       override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-        Log.w(TAG, "Browsing $serviceType failed with code $errorCode")
+        Log.w(LOG_TAG, "Browsing $serviceType failed with code $errorCode")
       }
 
       override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit

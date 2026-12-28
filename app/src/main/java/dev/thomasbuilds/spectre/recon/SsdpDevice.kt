@@ -1,6 +1,7 @@
 package dev.thomasbuilds.spectre.recon
 
 import android.util.Log
+import dev.thomasbuilds.spectre.core.LOG_TAG
 import dev.thomasbuilds.spectre.core.elapsedRealtime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,7 +19,6 @@ import java.net.SocketTimeoutException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private const val TAG = "Ssdp"
 private const val MULTICAST_HOST = "239.255.255.250"
 private const val SSDP_PORT = 1900
 private val SEARCH_SPACING = 200.milliseconds
@@ -64,7 +64,7 @@ internal fun ssdpDevices(): Flow<SsdpDevice> = flow {
   }
 }.catch { cause ->
   if (cause !is IOException) throw cause
-  Log.w(TAG, "SSDP discovery failed", cause)
+  Log.w(LOG_TAG, "SSDP discovery failed", cause)
 }.flowOn(Dispatchers.IO)
 
 private fun parseSearchResponse(raw: String, address: InetAddress): SsdpDevice? {

@@ -13,6 +13,7 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import android.util.Log
+import dev.thomasbuilds.spectre.core.LOG_TAG
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
@@ -33,7 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private const val TAG = "CellularSource"
 private val WARMUP = 8.seconds
 private val REFRESH_INTERVAL = 5.seconds
 private val EXPIRE_AFTER = 20.seconds
@@ -144,7 +144,7 @@ class CellularSource(private val context: Context) {
       override fun onCellInfo(cellInfo: List<CellInfo>) = ingest(cellInfo)
 
       override fun onError(errorCode: Int, detail: Throwable?) {
-        Log.w(TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
+        Log.w(LOG_TAG, "Cell info refresh failed for subscription $subId with code $errorCode", detail)
 
         // Lets old cells expire.
         ingest(emptyList())
@@ -157,7 +157,7 @@ class CellularSource(private val context: Context) {
       try {
         telephony.requestCellInfoUpdate(executor, refreshCallback)
       } catch (e: IllegalArgumentException) {
-        Log.w(TAG, "Subscription $subId is gone", e)
+        Log.w(LOG_TAG, "Subscription $subId is gone", e)
         ingest(emptyList())
       }
     }

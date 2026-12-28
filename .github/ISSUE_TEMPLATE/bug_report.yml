@@ -1,0 +1,20 @@
+name: Bug report
+description: Something is wrong or missing, or Spectre crashes
+labels: [bug]
+
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Write what you did, what you saw, and what you expected. Screenshots help, but they can show the names and addresses of networks and devices.
+    validations:
+      required: true
+
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the app
+      description: While you can see the problem, open Settings > Report a problem in Spectre, tap "Copy report", and paste it here. If that doesn't work, write your phone model and the versions of Android and Spectre.
+    validations:
+      required: true

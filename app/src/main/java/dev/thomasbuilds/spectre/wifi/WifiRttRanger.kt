@@ -8,14 +8,13 @@ import android.net.wifi.rtt.RangingResultCallback
 import android.net.wifi.rtt.WifiRttManager
 import android.os.Build
 import android.util.Log
+import dev.thomasbuilds.spectre.core.LOG_TAG
 import dev.thomasbuilds.spectre.core.elapsedRealtime
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.TreeMap
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.time.Duration
-
-private const val TAG = "WifiRttRanger"
 
 // Noise puts very close access points slightly below zero.
 private const val LOWEST_PLAUSIBLE_DISTANCE_MM = -2_000
@@ -52,7 +51,7 @@ internal class WifiRttRanger(private val rtt: WifiRttManager) {
         override fun onRangingResults(results: List<RangingResult>) = continuation.resume(results)
 
         override fun onRangingFailure(code: Int) {
-          Log.w(TAG, "Ranging failed with code $code")
+          Log.w(LOG_TAG, "Wi-Fi ranging failed with code $code")
           continuation.resume(emptyList())
         }
       }
@@ -60,7 +59,7 @@ internal class WifiRttRanger(private val rtt: WifiRttManager) {
       try {
         rtt.startRanging(RangingRequest.Builder().addAccessPoints(targets).build(), executor, callback)
       } catch (e: RuntimeException) {
-        Log.w(TAG, "Ranging could not start", e)
+        Log.w(LOG_TAG, "Wi-Fi ranging could not start", e)
         continuation.resume(emptyList())
       }
     }

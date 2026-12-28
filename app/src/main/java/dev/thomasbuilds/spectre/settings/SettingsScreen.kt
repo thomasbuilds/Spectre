@@ -53,7 +53,7 @@ private const val BTC_ADDRESS = "bc1qphgd8leqsf06qlm6jjxpuw2rtq9f9hdjnhfluh"
 private const val XMR_ADDRESS = "85fzziWM1pH77HWHNhE6aAN9uaHrLL7CMFA72rVecmMDR1fUjfv9YmS6GGeiV3hDEn7e9d8v4hfMSRmmEp171fpR4nipNfZ"
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp: () -> Unit, onOpenReport: () -> Unit) {
   val settings by viewModel.settings.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val version = remember(context) {
@@ -76,19 +76,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
 
     item(key = "help", contentType = "section") {
       SettingsSection("Help", R.drawable.ic_help) {
-        SettingsRow(Modifier.clickable(onClick = onOpenHelp), verticalPadding = 12.dp) {
-          Column(Modifier.weight(1f)) {
-            Text("Help & glossary", style = MaterialTheme.typography.bodyLarge)
-            SmallText("What the labels, acronyms, and readings mean")
-          }
-
-          Text(
-            "›",
-            Modifier.clearAndSetSemantics {},
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        }
+        ScreenRow("Help & glossary", "What the labels, acronyms, and readings mean", onOpenHelp)
+        ScreenRow("Report a problem", "Facts about your phone for a bug report", onOpenReport)
       }
     }
 
@@ -146,6 +135,23 @@ private fun ThemeRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     RadioButton(selected = selected, onClick = null, modifier = Modifier.minimumInteractiveComponentSize())
     Spacer(Modifier.width(8.dp))
     Text(label, style = MaterialTheme.typography.bodyLarge)
+  }
+}
+
+@Composable
+private fun ScreenRow(title: String, description: String, onClick: () -> Unit) {
+  SettingsRow(Modifier.clickable(onClick = onClick), verticalPadding = 12.dp) {
+    Column(Modifier.weight(1f)) {
+      Text(title, style = MaterialTheme.typography.bodyLarge)
+      SmallText(description)
+    }
+
+    Text(
+      "›",
+      Modifier.clearAndSetSemantics {},
+      style = MaterialTheme.typography.titleLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
   }
 }
 
