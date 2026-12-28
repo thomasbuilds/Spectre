@@ -1,39 +1,34 @@
 # Contributing
 
-Contributions are greatly appreciated. Hands-on testing happens on a single device so contributors running Spectre on other phones, carriers, and RF environments are the best way for it to improve. Pull requests are very welcome, and bug reports about device-specific radio behavior are especially useful.
-
-Feature requests from the community are equally welcome. If there is something Spectre should surface or do please open an issue and describe it.
+Pull requests, bug reports, and feature requests are very welcome. Spectre is tested by hand on a single phone, so reports from other phones and carriers help the most.
 
 ## Building
 
-Building needs the Android SDK with platform 37 and JDK 25. Gradle itself must run on JDK 25 too because lint refuses to run on an older Gradle JVM. Before opening a pull request run the checks CI runs:
+Building needs JDK 25, also for Gradle itself, and the Android SDK with platform 37.2. Before opening a pull request, run the checks CI runs:
 
 ```
 CI=true ./gradlew spotlessCheck :app:lintDebug :app:assembleRelease
 ```
 
-Lint warnings fail `:app:lintDebug` and `CI=true` makes Kotlin warnings fail the build too, as in CI. Run `./gradlew spotlessApply` to fix the formatting that can be fixed automatically. CI does not lint the `release` script so run `shellcheck release` after changing it.
+Warnings fail these checks. `./gradlew spotlessApply` fixes most formatting. After changing the `release` script, also run `shellcheck release`.
 
-Keep builds reproducible since F-Droid rebuilds each release and must get the same APK apart from the signature. Don't add build timestamps or VCS details and keep `versionCode` and `versionName` as literal values because F-Droid reads them that way.
+F-Droid rebuilds each release and must get the same APK, so don't add build timestamps or VCS details, and keep `versionCode` and `versionName` as literal values.
+
+## Code
+
+- Every feature has its own package. Shared code goes in `ui` if only the screens need it, and in `core` otherwise.
+- Imports go one way: the dashboard uses `monitor`, `settings`, and the radios, and `monitor` uses the radios. A radio never uses another radio.
+- After changing what counts toward RF exposure, also check the help texts, the glossary, and "Android limitations" in the README.
+- The style is the official [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html) with 2 spaces. Blank lines inside functions are up to you: put one after every statement that spans several lines, and before every comment.
+- Prefer clear names over comments. A comment is only needed if someone would otherwise break the code without noticing, or to explain a number or a quirk of a modem or Android version.
+- Comments are `/** */` above functions and classes, and `//` everywhere else.
 
 ## Commit messages
 
-Write the summary line in the imperative, starting with an uppercase letter, and make it ~50 characters.
-
-A commit message explains the justification and background for a change where the code alone does not make them clear. Write it for the people reading the history later, including your future self, and get straight to the point.
-
-- Trivial or obvious changes need only a summary line. Do not pad them with detail.
-- Write a body when the reason for a change is not obvious, or when the change is invasive or complex. Explain why it is being made and the background that matters, such as the issue it fixes or a measurement that motivated it.
-- Leave out the obvious. Do not explain how well-known technologies work, and do not restate what the diff already shows. Details about how something is implemented usually belong in the code, not the message.
-- Be accurate and proportional. A wrong detail misleads whoever reads the history later and adds noise to review, so include only what you are sure of. A long message implies there is a lot to understand, so keep its length matched to the change.
-
-## Code comments
-
-Prefer code that explains itself. Most of the time clarity comes from good function and variable names and from splitting logic sensibly, not from comments.
-
-- Reach for a comment only when naming and structure cannot make the intent clear.
-- When a comment is needed, keep it to the minimum that quickly explains the point.
+- Start the summary line with an uppercase imperative verb, such as "Add" or "Fix".
+- Keep it within 72 characters, because GitHub moves the rest into the body.
+- Add a body only if the reason for the change isn't obvious. Say why, not how, and keep it short.
 
 ## Releases
 
-`./release vX.Y.Z` releases the tip of `main` once its CI run has passed: it signs the APK, drafts the GitHub release, and reports what the commit still needs, such as the version or changelog. Publishing the draft locks its tag and assets. F-Droid builds the newest `vX.Y.Z` tag and ships the release's `spectre-vX.Y.Z.apk` only if its own build matches it apart from the signature.
+`./release vX.Y.Z` releases the tip of `main` once its CI run has passed, and reports what's still missing. F-Droid ships the release's APK only if its own build matches it.

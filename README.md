@@ -1,6 +1,6 @@
 ![Banner](metadata/en-US/images/featureGraphic.png)
 
-**Spectre** is an Android app for observing and interacting with the wireless environment around you. It monitors signals from Bluetooth devices, Wi-Fi access points, cellular towers, and GNSS satellites. Spectre also features a growing set of pentesting tools, constrained by Android's security model.
+**Spectre** is an Android app for observing and interacting with the wireless environment around you. It shows the signals of Bluetooth devices, Wi-Fi access points, cell towers, and navigation satellites such as GPS: what is there, how strong it is, and often roughly how far away. Spectre also features a growing set of pentesting tools, constrained by Android's security model.
 
 ## Installation
 
@@ -10,33 +10,38 @@
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/dev.thomasbuilds.spectre)
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/thomasbuilds/Spectre)
 
-It's good practice to verify the APK's signing certificate against the [CERT.sha256](CERT.sha256) fingerprint before installing. Once Spectre is installed, grant the permissions it requests - they power the scanners and nothing else. The app has no ads, trackers, or analytics.
+It's good practice to verify the APK's signing certificate against the [CERT.sha256](CERT.sha256) fingerprint before installing. Once Spectre is installed, grant the permissions it requests - they power its features and nothing else. Android requires the precise location permission for reading these signals, but Spectre never stores or sends your location. The app has no ads, trackers, or analytics.
 
 ## Features
 
-- **RF exposure:** A single live dBm figure for the total received RF power across cellular, Wi-Fi, and Bluetooth.
-- **Cellular:** Serving and neighbor cells on 5G, 4G, 3G, and 2G with operator, identifiers, bands, reference measurements, and a timing-advance distance estimate where available, across every active SIM.
-- **Wi-Fi:** Access points on the 2.4, 5, and 6 GHz bands with vendor, security, cipher, channel, width, and a distance estimate, including true 802.11mc FTM ranging where the hardware supports it.
-- **Bluetooth LE:** Advertising devices with name, MAC, vendor, RSSI, address type, PHY, service UUIDs, and decoded manufacturer data including iBeacon.
-- **GNSS:** Multi-constellation tracking with dual-frequency support, carrier-to-noise, elevation, azimuth, range rate, used-in-fix status, and a computed sub-satellite ground point.
-- **Local-network scan:** Host discovery via TCP-connect probes and SSDP / UPnP, with banner grabbing, service fingerprinting, and reverse DNS, plus mDNS / DNS-SD service discovery.
-- **GATT inspector:** Connect to a BLE device, enumerate its services and characteristics, read and decode their values, and write to writable ones.
-- **iBeacon broadcast:** Broadcast as an iBeacon with configurable UUID, major, minor, and measured power.
-- **Filter and sort:** Narrow and reorder the Wi-Fi and Bluetooth lists by band, security, vendor, address type, or manufacturer.
+- **RF exposure:** One live number for how strong the cellular, Wi-Fi, and Bluetooth signals around you are together, on a gauge and in a notification. It needs all three to be measuring.
+- **Cellular:** The cell your phone uses and its neighbors on 5G, 4G, 3G, and 2G, across every active SIM, with carrier, identifiers, bands, and signal measurements as far as the modem reports them, and often a rough distance to the 4G or 2G cell in use.
+- **Wi-Fi:** The access points around you on 2.4, 5, and 6 GHz with vendor, security, channel, width, and distance, which is measured (FTM: 802.11mc, on Android 15+ also 802.11az) where the hardware supports it.
+- **Bluetooth LE:** Nearby devices such as headphones, watches, and trackers with name, vendor, signal strength, rough distance, and what they reveal about themselves: services, manufacturer, and iBeacon IDs.
+- **GNSS:** The satellites of GPS, Galileo, GLONASS, BeiDou, and others with signal strength per frequency, position in the sky, range rate, and whether your phone uses them for its position.
+- **Local network scan:** The devices in your network with their names and common open ports, and the services they announce, found with TCP probes, reverse DNS, SSDP / UPnP, and mDNS.
+- **GATT inspector:** Connect to a Bluetooth LE device, list its services and characteristics, and read their values, such as the battery level.
+- **Filter and sort:** Narrow and reorder the Wi-Fi and Bluetooth lists.
+
+Tap an entry for its details. A glossary in the app explains the technical terms.
 
 ## Android limitations
 
-**Signal strength is a reference measurement, not total power.** Modems report RSRP (4G/5G) or RSCP (3G), the power of a single reference element, not the power of the whole channel. Spectre reconstructs a wideband estimate per network type. LTE uses the modem's own RSSI when it exposes one, otherwise a bandwidth-derived offset. NR (5G) uses a fixed offset because Android does not expose the NR channel bandwidth at all. WCDMA derives it from Ec/No, and GSM is already a total-power figure. The result is usually within a few dB of the true value.
+**RF exposure is a signal level, not a health reading.** It only covers what your phone can identify. Other carriers' towers and most of what nearby phones send are left out, and so is your own phone, although it's usually the strongest source. Expect errors of 6 dB, a factor of four, or more.
 
-**Powers cannot be added in dBm.** dBm is logarithmic, so per-emitter strengths cannot meaningfully be summed. Spectre converts each to linear power (milliwatts), adds them, and converts back, so the exposure figure is dominated by the strongest emitters, which is the physically correct result for total received power. Cellular readings are first normalized to the wideband-equivalent figure above, so they are comparable to Wi-Fi and Bluetooth.
+**Modems report a reference measurement, not total power.** On 5G, 4G, and 3G, that's mainly the power of a reference signal (SS-RSRP, RSRP, or RSCP). Spectre calculates the full power from it and the signal quality, so that cells can be compared with Wi-Fi and Bluetooth. For a whole channel, as in the total, the result is usually within 3 dB of the modem's own reading on 4G and within 5 dB on 5G. A row only counts its own cell, so it can be lower. Expand it to see the raw value.
 
-**5G NSA is invisible.** On most 5G networks the phone rides on a 4G anchor cell and adds a 5G carrier on top, and Android exposes only the 4G anchor to apps. The strength shown for a connected 5G NSA cell is therefore the anchor's, not the 5G signal carrying the data. Only standalone 5G (5G SA) returns a real 5G reading. This cannot be worked around, so it is disclosed clearly in the app.
+**Powers cannot be added in dBm.** dBm is logarithmic: 10 dB more is ten times the power. Spectre converts each reading to milliwatts, adds them, and converts back, so the strongest sources dominate. Only the strongest cell per channel, the strongest access point per Wi-Fi channel, and the strongest Bluetooth device count, because the others are already included or send at other moments.
 
-**Only your carrier's cells appear.** The modem decodes only the spectrum your SIM's network and its roaming partners use, so cells from other carriers never show up. Android's telephony APIs also report a single subscription by default, so Spectre monitors every active SIM to cover both carriers on a dual-SIM phone.
+**5G NSA depends on the modem.** On most 5G networks, the phone rides on a 4G cell and adds a 5G carrier on top. Not every modem tells Android about that carrier and its strength. Without the strength, its row says so or is missing, and the total leaves the carrier out.
 
-**Wi-Fi scan throttling.** Android limits an app to roughly four Wi-Fi scans every two minutes. Spectre paces itself to about one scan every 30 seconds while throttling is on, and faster once it is disabled in Developer options. It also consumes the results of system-initiated scans, so the list keeps updating even when its own scans are throttled.
+**Only your carrier's cells normally appear.** The modem usually measures only the frequencies of your SIM's network and its roaming partners. Samsung modems can also list cells that don't exist. Spectre leaves out what looks like one, which also hides a few weak real cells.
 
-**Distance is not handed to you.** Android gives no distance to most emitters. Spectre uses true ranging where it exists (Wi-Fi 802.11mc FTM, cellular timing advance) and a path-loss model otherwise, calibrated from the iBeacon measured-power field when present, and labels every estimate with its confidence so you know which is which.
+**Wi-Fi scan throttling.** Android allows an app in the foreground four Wi-Fi scans every two minutes. Spectre therefore scans every 31 seconds, or every 5 seconds once you disable throttling in Developer options.
+
+**Only advertising Bluetooth devices are visible.** Headphones, watches, and other accessories often stop advertising while they're connected, and Bluetooth Classic is never heard.
+
+**Distance is not handed to you.** Spectre measures it where that's possible: Wi-Fi FTM is usually good to 2 m, or 4 m through walls, and the timing advance of a 4G cell to about 250 m, although Samsung modems rarely update it. For all other Wi-Fi and Bluetooth devices, it's estimated from the signal strength. Indoors, an access point is between half and double that distance away about two times in three. Bluetooth estimates are typically off by a factor of 2 to 3, and sometimes far more.
 
 ## Sponsor
 

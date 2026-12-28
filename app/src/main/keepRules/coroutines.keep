@@ -1,0 +1,5 @@
+# R8 9.5 narrows the type of this method's last parameter only in some builds, so F-Droid's rebuild could differ.
+# Remove with R8 9.6, which should have the fix.
+-keepclassmembers,allowobfuscation,allowshrinking class kotlinx.coroutines.flow.FlowKt__LimitKt {
+  *** *emitAbort*(...);
+}

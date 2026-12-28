@@ -1,7 +1,8 @@
-"""Regenerates the vendor tables shipped in app/src/main/assets.
+"""Regenerates the lookup tables shipped in app/src/main/assets.
 
 oui.txt maps MAC prefixes to organizations, from IEEE's MA-L, MA-M, MA-S and IAB registries.
 cid.txt maps Bluetooth company identifiers to companies, from the Bluetooth SIG's assigned numbers.
+gatt.txt maps the 16-bit UUIDs of standard GATT services and characteristics to names, from the same source.
 The Vendor lists workflow runs this monthly and opens a pull request with the result.
 """
 
@@ -24,11 +25,7 @@ IEEE_REGISTRIES = {  # prefix length in hex digits
   "https://standards-oui.ieee.org/oui36/oui36.csv": 9,
   "https://standards-oui.ieee.org/iab/iab.csv": 9,
 }
-SIG_COMPANY_IDS = (
-  "https://bitbucket.org/bluetooth-SIG/public/raw/main/"
-  "assigned_numbers/company_identifiers/company_identifiers.yaml"
-)
-# Compared without dots, slashes or enclosing parentheses, so "S.A.", "A/S" and "(Pty)" match.
+SIG_ASSIGNED_NUMBERS = "https://bitbucket.org/bluetooth-SIG/public/raw/main/assigned_numbers/"
 LEGAL_FORMS = {
   "ab", "ag", "aktiebolag", "aktiengesellschaft", "aps", "as", "asa", "aş", "bhd", "bv", "bvba", "co", "coltd",
   "company", "corp", "corporate", "corporation", "cv", "dd", "doo", "ehf", "eireli", "ek", "ev", "gesellschaft",
@@ -51,10 +48,12 @@ SMALL_WORDS = {
   "and", "da", "das", "de", "del", "der", "des", "di", "do", "dos", "du", "e", "em", "en", "et", "for", "la",
   "le", "of", "the", "und", "van", "ve", "von", "y",
 }
-WORD = re.compile(r"(?<![\w.])[^\W\d_]+(?![\w])")  # letters only, so "3COM" and "3bumen.com" stay intact
+WORD = re.compile(r"(?<![\w.])[^\W\d_]+(?![\w])")  # leaves "6WIND" and "I.FARM" intact
 VOWEL = re.compile("[aeiouy]", re.IGNORECASE)  # a long word without one is an acronym, like "CJSC"
-MC_NAME = re.compile(r"^Mc([a-z])(?=[a-z]{3})")  # "Mcdonnell" -> "McDonnell"
+MC_NAME = re.compile(r"^Mc([a-z])(?=[a-z]{3})")
 PUNCTUATION = " ,;:&-"
+LATEX_COMMAND = re.compile(r"\\\w+\{(.*?)\}")  # "CO\textsubscript{2} Concentration"
+SPELLED_OUT = {"GAP": "Generic Access", "GATT": "Generic Attribute"}
 
 
 def fetch(url):
@@ -84,27 +83,30 @@ def ieee_names():
   return names
 
 
-def sig_names():
-  text = fetch(SIG_COMPANY_IDS)
-  entries = re.findall(r"^\s*- value: 0x([0-9A-F]{4})\n\s*name: (.+?)\s*$", text, re.MULTILINE)
-  names = {value: unquote(name) for value, name in entries}
-  if len(names) != text.count("value:") or len(names) < 1000 or not all(name.strip() for name in names.values()):
-    sys.exit(f"error: unexpected content from {SIG_COMPANY_IDS}")  # never drop or blank entries silently
+def sig_names(file, key, minimum):
+  url = SIG_ASSIGNED_NUMBERS + file
+  text = fetch(url)
+  entries = re.findall(rf"^\s*- {key}: 0x([0-9A-F]{{4}})\n\s*name: (.+?)\s*$", text, re.MULTILINE)
+  names = {number: unquote(name, url) for number, name in entries}
+  if len(names) != text.count(f"{key}:") or len(names) < minimum or not all(name.strip() for name in names.values()):
+    sys.exit(f"error: unexpected content from {url}")
   return names
 
 
-def unquote(scalar):
+def unquote(scalar, url):
   if len(scalar) > 1 and scalar[0] == scalar[-1] == "'":
     return scalar[1:-1].replace("''", "'")
   if len(scalar) > 1 and scalar[0] == scalar[-1] == '"':
     return json.loads(scalar)
-  sys.exit(f"error: unexpected name {scalar} in {SIG_COMPANY_IDS}")
+  if re.fullmatch(r"\w[^:#]*", scalar):  # ":" and "#" are special in YAML
+    return scalar
+  sys.exit(f"error: unexpected name {scalar} in {url}")
 
 
 def is_legal_form(token):
   if token.startswith("(") and token.endswith(")"):
     token = token[1:-1]
-  return "(" not in token and ")" not in token and re.sub(r"[./]", "", token).lower() in LEGAL_FORMS
+  return re.sub(r"[./]", "", token).lower() in LEGAL_FORMS
 
 
 def ends_with_legal_form(name):
@@ -150,6 +152,11 @@ def recase(name, raw):
   return WORD.sub(fix, name)
 
 
+def clean_gatt_name(name):
+  name = LATEX_COMMAND.sub(r"\1", name)
+  return SPELLED_OUT.get(name, name).removesuffix(" String")
+
+
 def write(file, table):
   if not all(table.values()):
     sys.exit(f"error: an entry in {file} has no name left after cleaning")
@@ -165,9 +172,15 @@ def write(file, table):
 def main():
   if not shutil.which("curl"):
     sys.exit("error: curl not found")
-  tables = {"oui.txt": ieee_names(), "cid.txt": sig_names()}
-  for file, names in tables.items():
+  vendors = {
+    "oui.txt": ieee_names(),
+    "cid.txt": sig_names("company_identifiers/company_identifiers.yaml", "value", 1000),
+  }
+  services = sig_names("uuids/service_uuids.yaml", "uuid", 50)
+  characteristics = sig_names("uuids/characteristic_uuids.yaml", "uuid", 400)
+  for file, names in vendors.items():
     write(file, {key: recase(strip_legal_forms(raw), raw) for key, raw in names.items()})
+  write("gatt.txt", {uuid: clean_gatt_name(raw) for uuid, raw in (services | characteristics).items()})
 
 
 if __name__ == "__main__":

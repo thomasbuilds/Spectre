@@ -15,21 +15,16 @@ android {
     targetSdk = 37
     versionCode = 103999
     versionName = "0.1.3"
-    proguardFiles(
-      getDefaultProguardFile("proguard-android-optimize.txt"),
-      "proguard-rules.pro"
-    )
   }
 
   buildTypes {
     debug {
       applicationIdSuffix = ".debug"
       versionNameSuffix = providers.gradleProperty("commit").map { "-debug-$it" }.getOrElse("-debug")
-      isMinifyEnabled = providers.gradleProperty("minify").isPresent
+      optimization { enable = providers.gradleProperty("minify").isPresent }
     }
     release {
-      isMinifyEnabled = true
-      isShrinkResources = true
+      optimization { enable = true }
       vcsInfo { include = false }
     }
   }
@@ -42,7 +37,7 @@ android {
     checkAllWarnings = true
     warningsAsErrors = true
     checkReleaseBuilds = false
-    disable += setOf("SyntheticAccessor", "LogConditional", "MemberExtensionConflict")
+    disable += setOf("SyntheticAccessor", "MemberExtensionConflict")
     disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
   }
 
@@ -52,6 +47,7 @@ android {
 
   packaging {
     jniLibs {
+      // The libraries come stripped. Where an NDK is installed, stripping them again would change the APK.
       keepDebugSymbols += "**/*.so"
     }
     resources {
@@ -64,11 +60,16 @@ base {
   archivesName = "spectre"
 }
 
+// baseline.prof is not always deterministic, which would break the reproducible build F-Droid needs.
 tasks.named { it.contains("ArtProfile") }.configureEach { enabled = false }
+configurations.configureEach { exclude(group = "androidx.profileinstaller") }
 
 kotlin {
   jvmToolchain(25)
-  compilerOptions { allWarningsAsErrors = providers.environmentVariable("CI").isPresent }
+  compilerOptions {
+    allWarningsAsErrors = providers.environmentVariable("CI").isPresent
+    freeCompilerArgs.add("-Xreturn-value-checker=full")
+  }
 }
 
 dependencies {
@@ -76,7 +77,6 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.foundation)
   implementation(libs.androidx.compose.material3)
-  implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.core)
@@ -84,5 +84,7 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.process)
+  implementation(libs.androidx.lifecycle.viewmodel)
+  implementation(libs.androidx.lifecycle.viewmodel.savedstate)
   implementation(libs.kotlinx.coroutines.android)
 }

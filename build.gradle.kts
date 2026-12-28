@@ -12,7 +12,6 @@ spotless {
       "**/*.md",
       "**/*.yml",
       "**/*.toml",
-      "**/*.pro",
       "**/*.py",
       "**/src/**/*.xml",
       "gradle.properties",
