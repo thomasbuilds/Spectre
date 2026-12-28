@@ -82,12 +82,14 @@ class MainActivity : ComponentActivity() {
     fun navigateUp() {
       val parent = screen.parent ?: return
       if (screen == Screen.RECON) reconViewModel.clear()
-      states.removeState(screen)
+      states.removeState(screen.name)
       screen = parent
     }
 
     BackHandler(enabled = screen.parent != null, onBack = ::navigateUp)
-    states.SaveableStateProvider(screen) {
+
+    // An enum has a different hash code in every process, and Compose uses it to find the saved state.
+    states.SaveableStateProvider(screen.name) {
       when (screen) {
         Screen.DASHBOARD -> {
           DashboardScreen(
