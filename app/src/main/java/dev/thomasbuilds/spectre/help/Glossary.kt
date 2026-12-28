@@ -67,7 +67,7 @@ private val GLOSSARY = mapOf(
   "Cellular" to listOf(
     GlossaryTerm(
       "Serving / Secondary serving / Neighbor",
-      "The serving cell is the one your phone uses. Secondary serving cells can add speed to it. Neighbors are other cells in range. Many phones list the cells that add speed as neighbors, too."
+      "The serving cell is the one your phone uses. Secondary serving cells can add speed to it and come and go with your data traffic. Neighbors are other cells in range. Many phones list the cells that add speed as neighbors, too."
     ),
     GlossaryTerm(
       "Connected",
