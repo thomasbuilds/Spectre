@@ -16,7 +16,7 @@ import java.util.Locale
 private const val GSM_MAX_TIMING_ADVANCE = 63
 
 internal fun cellularRows(signals: List<CellSignal>): ListRows<CellSignal> =
-  ListRows(signals.sortedWith(compareByDescending<CellSignal> { it.reading.power.cellDbm }.thenBy { it.key }), signals.size)
+  ListRows(signals.sortedWith(compareByDescending<CellSignal> { it.reading.power?.cellDbm }.thenBy { it.key }), signals.size)
 
 internal fun LazyListScope.cellularList(
   rows: ListRows<CellSignal>,
@@ -47,7 +47,7 @@ private fun CellHeader(signal: CellSignal) = SignalRowHeader(
 }
 
 private fun CellSignal.subtitle(): List<String> {
-  val strength = "${reading.power.cellDbm} dBm"
+  val strength = reading.power?.let { "${it.cellDbm} dBm" } ?: "Strength not reported"
   val frequency = reading.downlinkMhz?.let(::formatMhz)
 
   return when (role) {
@@ -89,7 +89,7 @@ private fun formatMhz(mhz: Double): String = "%.1f MHz".format(Locale.ROOT, mhz)
 private val HELP = HelpText(
   "Cellular monitoring",
   """
-    5G NSA networks anchor your phone to a 4G cell and add a 5G carrier on top for speed. If your phone lists the 5G carrier as a separate cell, it gets its own row. Otherwise Spectre adds it from the connection's signal strength, without its identity or channel.
+    5G NSA networks anchor your phone to a 4G cell and add a 5G carrier on top for speed. If your phone lists the 5G carrier as a separate cell, it gets its own row. Otherwise Spectre adds it from the connection's signal strength, without its identity or channel. Some phones often don't know the strength of that carrier. Its row says so then, and the cellular figure leaves it out.
 
     You'll normally see only your own carrier's cells. Your phone measures the frequencies your SIM's network points it to, plus any roaming partners, so cells from other carriers rarely appear and the cellular figure leaves them out.
 

@@ -40,6 +40,7 @@ internal class SubscriptionSnapshot(
   val subId: Int,
   val simSlot: Int,
   val isActiveDataSubscription: Boolean,
+  val hasUnlistedNr: Boolean,
   signalStrength: SignalStrength?
 ) {
   val lteStrength: CellSignalStrengthLte? =
@@ -53,14 +54,20 @@ internal fun List<CellInfo>.toCellSignals(subscription: SubscriptionSnapshot): L
   val lteAnchor = lteAnchor()
   val lteBandwidthsKhz = lteBandwidthsKhz()
   val signals = mapNotNull { it.toCellSignal(subscription, lteAnchor, lteBandwidthsKhz) }
-  if (lteAnchor == null || subscription.nrStrength == null || signals.any { it.reading.type == CellNetworkType.NR }) return signals
+  if (lteAnchor == null || subscription.nrStrength == null) return signals
+  if (signals.any { it.reading.type == CellNetworkType.NR && it.reading.power != null }) return signals
 
   // Many modems list an NSA connection's 5G carrier without its strength, or not at all.
-  val carrier = filterIsInstance<CellInfoNr>().singleOrNull { !it.identity.isPlaceholder }
+  val listed = filterIsInstance<CellInfoNr>().filterNot { it.identity.isPlaceholder }
+  val carrier = listed.firstOrNull { it.role() != CellRole.NEIGHBOR } ?: listed.singleOrNull()
 
-  return signals +
+  // Android only renews SignalStrength when the signal crosses a threshold, so the 5G part can be left over from an earlier connection.
+  if (carrier == null && !subscription.hasUnlistedNr) return signals
+  val key = carrier?.identityKey(subscription.subId, lteAnchor) ?: "${subscription.subId}:NR-NSA"
+
+  return signals.filterNot { it.key == key } +
     CellSignal(
-      key = carrier?.identityKey(subscription.subId, lteAnchor) ?: "${subscription.subId}:NR-NSA",
+      key = key,
       role = CellRole.SECONDARY_SERVING,
       isConnected = subscription.isActiveDataSubscription,
       operator = lteAnchor.operatorName,
@@ -68,6 +75,9 @@ internal fun List<CellInfo>.toCellSignals(subscription: SubscriptionSnapshot): L
       reading = nrReading(subscription.nrStrength, carrier?.identity, lteAnchor)
     )
 }
+
+internal fun List<CellInfo>.hasNsaCarrier(): Boolean =
+  lteAnchor() != null && any { it is CellInfoNr && it.role() != CellRole.NEIGHBOR && !it.identity.isPlaceholder }
 
 internal fun List<CellInfo>.servingKeys(subId: Int): Set<String> {
   val lteAnchor = lteAnchor()
@@ -96,7 +106,7 @@ private fun CellInfo.toCellSignal(
 
   // Tensor and some Qualcomm modems list a serving cell without its strength.
   val reading = when (this) {
-    is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor)
+    is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor, isInUse = role != CellRole.NEIGHBOR)
     is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
     is CellInfoWcdma -> wcdmaReading()
     is CellInfoGsm -> gsmReading()
@@ -128,27 +138,27 @@ private fun CellInfo.role(): CellRole = when {
   else -> CellRole.NEIGHBOR
 }
 
-private fun CellInfoNr.nrReading(connectionStrength: CellSignalStrengthNr?, lteAnchor: CellIdentityLte?): CellReading? {
+private fun CellInfoNr.nrReading(connectionStrength: CellSignalStrengthNr?, lteAnchor: CellIdentityLte?, isInUse: Boolean): CellReading? {
   if (identity.isPlaceholder) return null
   val reported = cellSignalStrength as CellSignalStrengthNr
-  val strength = reported.takeIf { it.ssRsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
-  return nrReading(strength, identity, lteAnchor)
+  val strength = reported.takeIf { it.ssRsrp.isMeasuredRsrp() } ?: connectionStrength
+  return if (strength != null || isInUse) nrReading(strength, identity, lteAnchor) else null
 }
 
-private fun nrReading(strength: CellSignalStrengthNr, identity: CellIdentityNr?, lteAnchor: CellIdentityLte?): CellReading {
-  val ssRsrq = strength.ssRsrq.validShare()
+private fun nrReading(strength: CellSignalStrengthNr?, identity: CellIdentityNr?, lteAnchor: CellIdentityLte?): CellReading {
+  val ssRsrq = strength?.ssRsrq?.validShare()
   val arfcn = identity?.nrarfcn?.knownChannel()
   val downlinkMhz = arfcn?.let(::nrArfcnToMhz)
   val bands = identity?.bands?.toList().orEmpty()
 
   return CellReading(
     type = CellNetworkType.NR,
-    power = nrPower(strength.ssRsrp, ssRsrq, downlinkMhz, bands),
+    power = strength?.let { nrPower(it.ssRsrp, ssRsrq, downlinkMhz, bands) },
     metrics = metricsOf(
-      CellMetric.SS_RSRP to strength.ssRsrp,
+      CellMetric.SS_RSRP to strength?.ssRsrp,
       CellMetric.SS_RSRQ to ssRsrq,
-      CellMetric.SS_SINR to strength.ssSinr.known(),
-      CellMetric.CSI_RSRP to strength.csiRsrp.takeIf { it.isMeasuredRsrp() }
+      CellMetric.SS_SINR to strength?.ssSinr?.known(),
+      CellMetric.CSI_RSRP to strength?.csiRsrp?.takeIf { it.isMeasuredRsrp() }
     ),
     mcc = identity?.mccString,
     mnc = identity?.mncString,

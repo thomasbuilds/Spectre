@@ -57,7 +57,7 @@ internal fun exposureOf(
 private fun cellularPowerMw(cells: List<CellSignal>): Double = cells
   .groupBy({ it.channel ?: it.key }, { it.reading.power })
   .values
-  .sumOf { powers -> dbmToMw(powers.maxBy { it.cellDbm }.channelDbm) }
+  .sumOf { powers -> powers.filterNotNull().maxByOrNull { it.cellDbm }?.let { dbmToMw(it.channelDbm) } ?: 0.0 }
 
 private val CellSignal.channel: Pair<CellNetworkType, Int>? get() = reading.arfcn?.let { reading.type to it }
 

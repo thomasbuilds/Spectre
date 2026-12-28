@@ -33,7 +33,7 @@ enum class CellMetric(val label: String, val unit: String? = null) {
 
 data class CellReading(
   val type: CellNetworkType,
-  val power: CellPower,
+  val power: CellPower?,
   val metrics: Map<CellMetric, Int>,
   val mcc: String?,
   val mnc: String?,

@@ -37,6 +37,7 @@ private const val TAG = "CellularSource"
 private val WARMUP = 8.seconds
 private val REFRESH_INTERVAL = 5.seconds
 private val EXPIRE_AFTER = 20.seconds
+private val NR_OVERRIDES = setOf(TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA, TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED)
 
 class CellularSource(private val context: Context) {
   private val telephony: TelephonyManager? = context.getSystemService(TelephonyManager::class.java)
@@ -127,6 +128,7 @@ class CellularSource(private val context: Context) {
     private val simSlot = info.simSlotIndex + 1
     private val cells = HashMap<String, SeenCell>()
     private var signalStrength: SignalStrength? = null
+    private var listsNsaCarrier = false
 
     val signals: List<CellSignal> get() = cells.values.map { it.signal }
 
@@ -180,10 +182,15 @@ class CellularSource(private val context: Context) {
       val now = elapsedRealtime()
       val isActiveDataSubscription = subId == SubscriptionManager.getActiveDataSubscriptionId()
 
+      // Only some modems list the 5G carrier of an NSA connection. With the others, the 5G icon is the only sign of it.
+      listsNsaCarrier = listsNsaCarrier || infos.hasNsaCarrier()
+      val hasUnlistedNr = !listsNsaCarrier && displayInfo?.overrideNetworkType in NR_OVERRIDES
+      val subscription = SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, hasUnlistedNr, signalStrength)
+
       // A new listener first gets the last known list, however old.
       val latest = infos
         .filter { it.isRegistered || now - it.timestampMillis.milliseconds <= EXPIRE_AFTER }
-        .toCellSignals(SubscriptionSnapshot(subId, simSlot, isActiveDataSubscription, signalStrength))
+        .toCellSignals(subscription)
 
       // Done on a timer, this would empty the list for a moment whenever the phone wakes up.
       cells.values.removeAll { now - it.seenAt > EXPIRE_AFTER }
@@ -193,8 +200,8 @@ class CellularSource(private val context: Context) {
         cells.values.removeAll { it.signal.role != CellRole.NEIGHBOR && it.signal.key !in listed }
       }
 
-      // Modems leave cells they still receive out of some lists.
-      latest.forEach { cells[it.key] = SeenCell(it, now) }
+      // Modems leave cells they still receive out of some lists, or their strength.
+      latest.filterNot { it.reading.power == null && it.key in cells }.forEach { cells[it.key] = SeenCell(it, now) }
       onChange()
     }
   }

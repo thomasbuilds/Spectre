@@ -80,7 +80,7 @@ private val GLOSSARY = mapOf(
     ),
     GlossaryTerm(
       "5G NSA",
-      "5G Non-Standalone: a 4G anchor cell with a 5G carrier added for speed. If the phone doesn't list the 5G carrier as a cell, its row shows only the signal readings."
+      "5G Non-Standalone: a 4G anchor cell with a 5G carrier added for speed. Many phones only know part of that carrier, so its row can lack the identity or the strength."
     ),
     GlossaryTerm("5G SA", "5G Standalone: pure 5G with no 4G anchor, so the serving cell and its reading are 5G."),
     GlossaryTerm("MCC", "Mobile Country Code: identifies the carrier's country."),
