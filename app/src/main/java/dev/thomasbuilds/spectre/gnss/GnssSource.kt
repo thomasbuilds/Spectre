@@ -2,6 +2,7 @@ package dev.thomasbuilds.spectre.gnss
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.location.GnssClock
 import android.location.GnssMeasurementsEvent
 import android.location.GnssStatus
 import android.location.LocationListener
@@ -19,6 +20,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -29,6 +31,9 @@ private val RANGE_RATE_MAX_AGE = 5.seconds
 private const val GPS_INTERVAL_MS = 2_000L
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
 private const val UNKNOWN_RATE_UNCERTAINTY_MPS = 100.0
+
+// Phones' clocks drift by less than 3,000. Far more means that the chip is still setting its clock, as at the first fix.
+private val DRIFT_RANGE_NANOS_PER_SECOND = -10_000.0..10_000.0
 
 class GnssSource(private val context: Context) {
   private val locationManager = checkNotNull(context.getSystemService(LocationManager::class.java))
@@ -67,8 +72,6 @@ class GnssSource(private val context: Context) {
     try {
       locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
       locationManager.registerGnssStatusCallback(executor, statusCallback)
-
-      // Samsung's chips report the clock's drift per measurement, so it's only right at the default rate of one per second.
       locationManager.registerGnssMeasurementsCallback(executor, rangeRates)
       launch { ticker(PUBLISH_INTERVAL).collect { publish() } }
       awaitClose()
@@ -85,11 +88,16 @@ class GnssSource(private val context: Context) {
     private class Reading(val metersPerSecond: Float, val measuredAt: Duration)
 
     private val readings = HashMap<SatelliteId, Reading>()
+    private var lastClock: GnssClock? = null
 
     override fun onGnssMeasurementsReceived(event: GnssMeasurementsEvent) {
-      val clock = event.clock
-      if (!clock.hasDriftNanosPerSecond()) return
-      val driftMps = clock.driftNanosPerSecond * 1e-9 * SPEED_OF_LIGHT_MPS
+      val clock = event.clock.takeIf { it.hasDriftNanosPerSecond() }
+      val last = lastClock
+      lastClock = clock
+      if (clock == null || last == null) return
+      val drift = clock.driftNanosPerSecondSince(last)
+      if (drift !in DRIFT_RANGE_NANOS_PER_SECOND) return
+      val driftMps = drift * 1e-9 * SPEED_OF_LIGHT_MPS
       val now = elapsedRealtime()
 
       event.measurements
@@ -135,6 +143,13 @@ class GnssSource(private val context: Context) {
       usedInFix = usedInFix(index)
     )
   }
+}
+
+/** The chip in the Pixel 9 and 10 reports the change since its last measurement, which isn't always a second ago. */
+private fun GnssClock.driftNanosPerSecondSince(last: GnssClock): Double {
+  val change = fullBiasNanos - last.fullBiasNanos + biasNanos - last.biasNanos
+  val isPerMeasurement = abs(driftNanosPerSecond - change) < 2
+  return if (isPerMeasurement) driftNanosPerSecond * 1e9 / (timeNanos - last.timeNanos) else driftNanosPerSecond
 }
 
 private fun constellationOf(type: Int): Constellation = when (type) {
