@@ -167,8 +167,9 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?, c
   val reported = cellSignalStrength
   val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
   val rsrq = strength.rsrq.validShare()
-  if (!isRegistered && isOtherRadioListedAsLte(rsrq, identity.earfcn)) return null
   val arfcn = identity.earfcn.knownChannel()
+  val downlinkMhz = arfcn?.let(::earfcnToMhz)
+  if (!isRegistered && isFalseNeighbor(rsrq, downlinkMhz)) return null
   val bandwidthKhz = identity.bandwidthKhz
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
 
@@ -188,7 +189,7 @@ private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?, c
     physicalId = identity.pci.known(),
     areaCode = identity.tac.known(),
     arfcn = arfcn,
-    downlinkMhz = arfcn?.let(::earfcnToMhz),
+    downlinkMhz = downlinkMhz,
     bandwidthKhz = bandwidthKhz,
     bands = identity.bands.toList(),
     timingAdvance = timingAdvance,
@@ -252,8 +253,9 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
 private val CellIdentityNr.isPlaceholder: Boolean get() = nrarfcn == 0 && nci == 0L && pci == 0 && tac == 0
 private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid == 0 && psc == 0 && lac == 0
 
-private fun isOtherRadioListedAsLte(rsrq: Int?, earfcn: Int): Boolean =
-  HAS_SAMSUNG_MODEM && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || earfcnToMhz(earfcn) == null)
+/** Samsung modems list 2G and 3G neighbors as LTE, and cells that don't exist. */
+private fun isFalseNeighbor(rsrq: Int?, downlinkMhz: Double?): Boolean =
+  HAS_SAMSUNG_MODEM && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || downlinkMhz == null)
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
 private val CellIdentity.operatorName: String? get() = operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() }
