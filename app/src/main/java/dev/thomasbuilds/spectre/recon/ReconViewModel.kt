@@ -79,7 +79,7 @@ class ReconViewModel(private val application: Application) : AndroidViewModel(ap
     val current = scanJob
 
     scanJob = viewModelScope.launch {
-      // Off the main thread, because a scan has about a thousand connections open.
+      // Off the main thread, because a scan has hundreds of connections open.
       withContext(NonCancellable + Dispatchers.Default) { current?.cancelAndJoin() }
       needsVpnConsent.value = false
       withContext(Dispatchers.Default) { next() }

@@ -48,7 +48,7 @@ private const val HELP =
   "Scans the local network you're connected to and lists the devices it finds, with the open ports and services on each. It combines direct port probing with mDNS and UPnP discovery, so it also catches devices that announce themselves, such as AirPlay, Chromecast, printers, and media servers."
 
 private const val INTRO =
-  "Tap Scan local network to find the hosts on the network you're connected to.\n\nHost discovery tries common TCP ports on each address and searches for UPnP devices. mDNS lists the services that devices advertise (AirPlay, Chromecast, IPP printers, Plex, etc.). Scanning is limited to your current network. Host names come from your DNS server, which may be outside it."
+  "Tap Scan local network to find the hosts on the network you're connected to.\n\nHost discovery checks every address, tries common TCP ports on those in use, and searches for UPnP devices. mDNS lists the services that devices advertise (AirPlay, Chromecast, IPP printers, Plex, etc.). Scanning is limited to your current network. Host names come from your DNS server, which may be outside it."
 
 private const val VPN_QUESTION =
   "Your VPN takes all traffic to this network's addresses, so the scan may reach the far end of the VPN instead of the devices around you."

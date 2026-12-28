@@ -276,7 +276,7 @@ private val GLOSSARY = mapOf(
     GlossaryTerm("Interface", "The network interface in use, for example wlan0."),
     GlossaryTerm(
       "Host",
-      "A device found responding on the local network. One that refuses every connection counts too, unless nearly every address refuses, which points to a firewall."
+      "A device found on the local network. One without open ports counts too, unless nearly every address is like that, which points to a router or firewall that answers for all of them."
     ),
     GlossaryTerm("Open port", "A TCP port accepting connections, labeled with its usual service such as SSH or HTTP."),
     GlossaryTerm("Banner", "Text a service returns when connected to, often revealing its software and version."),

@@ -1,24 +1,30 @@
 package dev.thomasbuilds.spectre.recon
 
 import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.core.elapsedRealtime
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.NoRouteToHostException
 import java.nio.ByteBuffer
 import java.nio.channels.AsynchronousChannelGroup
 import java.nio.channels.AsynchronousSocketChannel
@@ -26,14 +32,22 @@ import java.nio.channels.CompletionHandler
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private const val MAX_OPEN_SOCKETS = 1_024
+private const val MAX_PORT_PROBES = 1_024
 private val PROBE_TIMEOUT = 1.5.seconds
+
+// If nobody has an address, connecting to it fails within about 3 seconds, because nobody answers the phone's 3 ARP requests.
+private val ARP_TIMEOUT = 4.seconds
+
+// Access points keep about 128 broadcasts for sleeping devices, and Linux only reports about 50 of these errors at once.
+private val ARP_SPACING = 10.milliseconds
+
 private val REVERSE_LOOKUP_TIMEOUT = 500.milliseconds
 private const val CONNECTION_REFUSED = "Connection refused"
-private const val MIN_SILENT_SHARE = 0.1
+private const val MIN_WEAKER_SHARE = 0.1
 private const val MAX_SHOWN_CHARS = 200
 private const val MAX_RESPONSE_BYTES = 4096
 private const val REVERSE_LOOKUP_THREADS = 64
@@ -94,14 +108,19 @@ private sealed interface Answer {
   data object Refused : Answer
 }
 
+/** From the weakest answer to the strongest. */
+private enum class Presence { ABSENT, SILENT, REFUSING, OPEN }
+
+private class Probe(val host: HostInfo, val presence: Presence)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
   val addresses = subnet.hostAddresses()
 
   return probes(addresses)
     // The phone answers its own probes.
-    .filterNot { it?.address == subnet.address && it.ports.isEmpty() }
-    .withoutFirewall(addresses.size)
+    .filterNot { it.host.address == subnet.address && it.presence != Presence.OPEN }
+    .withoutPhantoms(addresses.size)
     .flatMapMerge(REVERSE_LOOKUP_THREADS) { host ->
       flow {
         emit(host)
@@ -110,52 +129,86 @@ internal fun scanHosts(subnet: LocalSubnet): Flow<HostInfo> {
     }.flowOn(Dispatchers.IO)
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun probes(addresses: List<InetAddress>): Flow<HostInfo?> = flow {
+private fun probes(addresses: List<InetAddress>): Flow<Probe> = channelFlow {
   val group = AsynchronousChannelGroup.withFixedThreadPool(1, Executors.defaultThreadFactory())
+  val portScans = Semaphore(MAX_PORT_PROBES / TcpService.entries.size)
 
   try {
-    emitAll(
-      addresses.asFlow().flatMapMerge(MAX_OPEN_SOCKETS / TcpService.entries.size) { address ->
-        flow { emit(group.probe(address)) }
+    coroutineScope {
+      for (address in addresses) {
+        // Undispatched, so that the connections really start one by one.
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          send(if (group.isTaken(address)) portScans.withPermit { group.probe(address) } else Probe(HostInfo(address), Presence.ABSENT))
+        }
+
+        delay(ARP_SPACING)
       }
-    )
+    }
   } finally {
     group.shutdownNow()
   }
 }
 
-/** A firewall that refuses for every address looks like a network full of hosts without open ports. */
-private fun Flow<HostInfo?>.withoutFirewall(addressCount: Int): Flow<HostInfo> = flow {
-  val refusing = mutableListOf<HostInfo>()
-  var silent = 0
+/** Some routers and firewalls answer for every address. Without an open port, a device only counts if enough addresses answered less. */
+private fun Flow<Probe>.withoutPhantoms(addressCount: Int): Flow<HostInfo> = flow {
+  val unproven = mutableListOf<Probe>()
+  val counts = IntArray(Presence.entries.size)
 
-  collect { host ->
-    when {
-      host == null -> silent++
-      host.ports.isEmpty() -> refusing += host
-      else -> emit(host)
+  collect { probe ->
+    counts[probe.presence.ordinal]++
+    when (probe.presence) {
+      Presence.ABSENT -> {}
+      Presence.SILENT, Presence.REFUSING -> unproven += probe
+      Presence.OPEN -> emit(probe.host)
     }
 
-    if (silent > addressCount * MIN_SILENT_SHARE) {
-      refusing.forEach { emit(it) }
-      refusing.clear()
-    }
+    val proven = unproven.filter { counts.take(it.presence.ordinal).sum() > addressCount * MIN_WEAKER_SHARE }
+    unproven -= proven
+    proven.forEach { emit(it.host) }
   }
 }
 
-private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): HostInfo? {
+private suspend fun AsynchronousChannelGroup.isTaken(address: InetAddress): Boolean {
+  val target = InetSocketAddress(address, TcpService.HTTP.port)
+
+  // Linux drops some of these errors when many occur at once, so silence only counts the second time.
+  repeat(2) {
+    val startedAt = elapsedRealtime()
+
+    try {
+      val isConnected = AsynchronousSocketChannel.open(this).use { it.connects(target, ARP_TIMEOUT) }
+      if (isConnected) return true
+    } catch (_: NoRouteToHostException) {
+      // A firewall can cause the same error, but at once.
+      return elapsedRealtime() - startedAt < 1.seconds
+    } catch (e: IOException) {
+      return e.message == CONNECTION_REFUSED
+    }
+  }
+
+  return true
+}
+
+private suspend fun AsynchronousChannelGroup.probe(address: InetAddress): Probe {
   val answers = coroutineScope { TcpService.entries.map { async { answer(address, it) } }.awaitAll() }
   val ports = answers.filterIsInstance<Answer.Open>().map { it.port }
 
-  // A few refusals prove nothing: a firewall that rejects with ICMP may only do so once a second, for any address.
-  val refuses = answers.count { it == Answer.Refused } >= answers.size / 2
-  return if (ports.isNotEmpty() || refuses) HostInfo(address, ports = ports) else null
+  return Probe(
+    HostInfo(address, ports = ports),
+    when {
+      ports.isNotEmpty() -> Presence.OPEN
+
+      // A firewall that rejects with ICMP may only do so once a second, for any address.
+      answers.count { it == Answer.Refused } >= answers.size / 2 -> Presence.REFUSING
+
+      else -> Presence.SILENT
+    }
+  )
 }
 
 private suspend fun AsynchronousChannelGroup.answer(address: InetAddress, service: TcpService): Answer? = try {
   AsynchronousSocketChannel.open(this).use { channel ->
-    if (channel.connects(InetSocketAddress(address, service.port))) {
+    if (channel.connects(InetSocketAddress(address, service.port), PROBE_TIMEOUT)) {
       Answer.Open(OpenPort(service, channel.banner(service.probe, address)))
     } else {
       null
@@ -166,10 +219,11 @@ private suspend fun AsynchronousChannelGroup.answer(address: InetAddress, servic
   if (e.message == CONNECTION_REFUSED) Answer.Refused else null
 }
 
-private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress): Boolean = withTimeoutOrNull(PROBE_TIMEOUT) {
-  await<Void?> { connect(address, null, it) }
-  true
-} == true
+private suspend fun AsynchronousSocketChannel.connects(address: InetSocketAddress, timeout: Duration): Boolean =
+  withTimeoutOrNull(timeout) {
+    await<Void?> { connect(address, null, it) }
+    true
+  } == true
 
 private suspend fun AsynchronousSocketChannel.banner(probe: BannerProbe, address: InetAddress): String? {
   val request = when (probe) {
