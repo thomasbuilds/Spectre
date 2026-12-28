@@ -57,233 +57,239 @@ private val GLOSSARY = mapOf(
   "RF exposure" to listOf(
     GlossaryTerm(
       "dBm",
-      "Decibel-milliwatts, a logarithmic measure of power. Less negative is stronger, and every 10 dB is a factor of ten: -40 dBm is 100,000 times as strong as -90 dBm."
+      "Decibel-milliwatts: the unit for signal strength. Closer to zero is stronger, and every 10 dB is a factor of ten."
     ),
     GlossaryTerm(
       "RF exposure",
-      "The cellular, Wi-Fi, and Bluetooth signals your phone can identify, added into one figure once all three are measuring. The strongest few dominate it. It is a signal level, not a dose or a safety reading: packets count at full strength although they are on the air a few percent of the time or less, and your own phone's transmissions, usually the largest source, aren't included."
+      "The strength of the cellular, Wi-Fi, and Bluetooth signals your phone can identify, added into one figure. The strongest few dominate it. It isn't a health reading, and it leaves out your own phone, usually the strongest source."
     )
   ),
   "Cellular" to listOf(
     GlossaryTerm(
       "Serving / Secondary serving / Neighbor",
-      "The serving cell is the one your phone is camped on. A secondary serving cell carries extra data alongside it, as with carrier aggregation or 5G NSA. Neighbor cells are others the modem can also see. Many phones don't say which cells carrier aggregation adds. Those show as Neighbor."
+      "The serving cell is the one your phone uses. Secondary serving cells can add speed to it. Neighbors are other cells in range. Many phones list the cells that add speed as neighbors, too."
     ),
-    GlossaryTerm("Connected", "Marks the cells that carry your data, so none has it while you're on Wi-Fi."),
     GlossaryTerm(
-      "Unknown carrier",
-      "A cell whose carrier the modem doesn't name, as with most neighbors. It usually belongs to your own carrier, too."
+      "Connected",
+      "This cell carries your data. No cell has the tag while you're on Wi-Fi. Some modems also mark cells that aren't in use."
     ),
+    GlossaryTerm("Unknown carrier", "The modem doesn't say whose cell this is, as with most neighbors. It's usually your own carrier's."),
     GlossaryTerm(
       "Modem",
-      "The network type Android reports, which follows your carrier's branding. 5G+ is a faster 5G, LTE-CA is 4G on several frequencies at once, and LTE-A Pro is a later version of 4G. It can say 5G NSA as soon as the 4G cell could add 5G, even while it doesn't."
+      "The type of network Android reports. 5G+ is a faster 5G, LTE-CA is 4G on several frequencies at once, and LTE-A Pro is a later 4G. It can say 5G NSA even while no 5G is in use."
     ),
     GlossaryTerm(
       "5G NSA",
-      "5G Non-Standalone: a 4G anchor cell with a 5G carrier added for speed. Many phones only know part of that carrier, so its row can lack the identity or the strength."
+      "5G Non-Standalone: your phone uses a 4G cell and adds a 5G carrier for speed. Many phones know only part of that carrier, so its row can lack the identity or say Strength not reported."
     ),
-    GlossaryTerm("5G SA", "5G Standalone: pure 5G with no 4G anchor, so the serving cell and its reading are 5G."),
-    GlossaryTerm("MCC", "Mobile Country Code: identifies the carrier's country."),
-    GlossaryTerm("MNC", "Mobile Network Code: identifies the carrier within that country. MCC and MNC together name the carrier."),
+    GlossaryTerm("5G SA", "5G Standalone: your phone uses a 5G cell without any 4G."),
+    GlossaryTerm("MCC / MNC", "Mobile Country Code and Mobile Network Code: two numbers that together identify the carrier."),
     GlossaryTerm(
       "CI / CID / NCI",
-      "Cell Identity, the cell's unique ID on the network (on 2G, unique within its LAC). CI is 4G, CID is 3G and 2G, NCI is 5G."
+      "Cell Identity: the cell's number in the network. It's called CI on 4G, CID on 3G and 2G, and NCI on 5G. On 2G, it's only unique within its LAC."
     ),
     GlossaryTerm(
       "PCI / PSC",
-      "Physical Cell ID (4G/5G) or Primary Scrambling Code (3G): a small, locally reused code that tells apart cells on the same frequency."
+      "Physical Cell ID (4G and 5G) or Primary Scrambling Code (3G): a short number that tells apart cells on the same frequency. Distant cells reuse it."
     ),
     GlossaryTerm(
       "TAC / LAC",
-      "Tracking Area Code (4G/5G) or Location Area Code (3G/2G): the zone a cell belongs to, used by the network to page your phone."
+      "Tracking Area Code (4G and 5G) or Location Area Code (3G and 2G): the area the cell belongs to. The network uses it to find your phone for a call."
     ),
     GlossaryTerm(
-      "ARFCN family",
-      "EARFCN (4G), NR-ARFCN (5G), UARFCN (3G), and ARFCN (2G) are channel numbers that map to the center frequency of a cell's channel. On 5G almost every phone reports the synchronization signal instead, which can be tens of MHz from the center."
+      "EARFCN / NR-ARFCN / UARFCN / ARFCN",
+      "The channel number on 4G, 5G, 3G, and 2G. It stands for the frequency at the channel's center, or on most 5G phones for that of the synchronization signal."
     ),
-    GlossaryTerm("Bands", "The frequency band in use, such as n78 on 5G or B3 on 4G."),
-    GlossaryTerm("RSRP", "Reference Signal Received Power: the main 4G/5G signal strength, measured per subcarrier."),
+    GlossaryTerm("Bands", "The frequency band, such as B3 on 4G or n78 on 5G."),
+    GlossaryTerm(
+      "Bandwidth",
+      "How wide a 4G cell's channel is. Wider is faster. 5G cells don't report theirs, so Spectre assumes 90 or 15 MHz, depending on the band."
+    ),
+    GlossaryTerm(
+      "RSRP / SS-RSRP",
+      "Reference Signal Received Power: the main signal strength on 4G and 5G. About -80 dBm is strong and -120 dBm is weak. The row shows the power of the whole cell instead, which is much higher."
+    ),
+    GlossaryTerm("CSI-RSRP", "An RSRP on 5G that is measured on another reference signal, the CSI-RS."),
     GlossaryTerm(
       "RSRQ / SS-RSRQ",
-      "Reference Signal Received Quality (SS-RSRQ on 5G): the reference signal's share of all power received on the channel, in dB. Spectre uses it to turn RSRP into the channel's full power."
+      "Reference Signal Received Quality: how clean the 4G or 5G signal is. About -10 dB is good and -18 dB is poor. Spectre uses it to calculate the power of the cell."
     ),
-    GlossaryTerm("SS-SINR", "Signal-to-Interference-plus-Noise Ratio of a 5G cell. Higher means a cleaner signal."),
-    GlossaryTerm("SS-RSRP / CSI-RSRP", "5G forms of RSRP, measured on the synchronization signal or the CSI reference signal."),
+    GlossaryTerm(
+      "SNR / SS-SINR",
+      "Signal-to-noise ratio: how far a 4G or 5G signal stands above noise and interference. About 15 dB is good and 0 dB is poor."
+    ),
+    GlossaryTerm("CQI", "Channel Quality Indicator: how your phone rates the 4G link, from 0 (worst) to 15 (best)."),
     GlossaryTerm(
       "RSCP",
-      "Received Signal Code Power: the 3G signal strength. Shown as RSSI when the phone reports the channel's total power instead."
+      "Received Signal Code Power: the main signal strength on 3G. About -80 dBm is strong and -110 dBm is weak. Some phones report RSSI instead, the power of the whole channel."
     ),
     GlossaryTerm(
       "Ec/No",
-      "Energy per chip over noise: the 3G pilot's share of the total channel power, in dB. Spectre uses it to turn RSCP into the channel's full power."
+      "Energy per chip over noise: how clean the 3G signal is. About -6 dB is good and -16 dB is poor. Spectre uses it to calculate the power of the cell."
     ),
-    GlossaryTerm("SNR", "Signal-to-Noise Ratio of a 4G cell. Higher means a cleaner signal."),
-    GlossaryTerm("CQI", "Channel Quality Indicator, the phone's own rating of a 4G link, from 0 (worst) to 15 (best)."),
-    GlossaryTerm("RXQUAL", "Received quality of a 2G channel, from 0 (best) to 7 (worst), each a range of bit error rates."),
-    GlossaryTerm("BSIC", "Base Station Identity Code: tells apart 2G cells that share a frequency."),
+    GlossaryTerm("RXQUAL", "The quality of a 2G signal, from 0 (best) to 7 (worst)."),
+    GlossaryTerm("BSIC", "Base Station Identity Code: tells apart 2G cells on the same frequency."),
     GlossaryTerm(
       "TA",
-      "Timing Advance: round-trip timing to the tower, which gives a rough distance. One step is 78 m on 4G, 150 m on phones with a Qualcomm modem, and 550 m on 2G."
+      "Timing Advance: how long the signal takes to the tower and back, which gives a rough distance. One step is 78 m on 4G, 150 m with a Qualcomm modem, and 550 m on 2G. Some modems rarely update it."
     )
   ),
   "Wi-Fi" to listOf(
     GlossaryTerm(
       "SSID",
-      "The network name. Shown as Hidden when the network does not broadcast it, and on Android 13+ as hex digits when it isn't valid UTF-8 text."
+      "The name of the network. It's Hidden if the access point doesn't send it. On Android 13+, a name that isn't valid text is shown in hex."
     ),
-    GlossaryTerm(
-      "BSSID",
-      "The access point radio's MAC address. One physical router often runs several, and each is listed and counted as one AP."
-    ),
+    GlossaryTerm("BSSID", "The MAC address of the access point's radio. One router often has several, and each counts as one AP."),
     GlossaryTerm(
       "Vendor",
-      "The organization that registered the BSSID's address block, usually the access point's maker, from the OUI at its start. Not shown for locally administered BSSIDs, which some routers give their extra networks."
+      "Usually the maker of the access point, from the start of the BSSID (the OUI). Addresses that a router gives itself have none."
     ),
     GlossaryTerm(
       "Signal",
-      "The strength of the last beacon received from the access point, in dBm, or of your current connection when marked live. Phones differ: two models in the same spot can read 10 dB apart."
+      "The strength of the last beacon received, or of your own connection if it says live. About -50 dBm is strong and -80 dBm is weak. Two phone models in the same spot can differ by 10 dB."
     ),
     GlossaryTerm(
       "Distance",
-      "Estimated from signal strength, or measured with FTM where both the access point and your phone support it. The row marks an estimate with ~ from 1 m up, and the details show the range from half to double of it. Indoors, the real distance is in that range about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
+      "Estimated from the signal strength (marked ~), or measured with FTM if both sides support it. Indoors, the real distance is in the range shown about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
     ),
-    GlossaryTerm("Band", "2.4, 5, or 6 GHz. Higher bands are faster but carry less far."),
-    GlossaryTerm("Channel / Width", "Which slice of the band is used and how wide it is, from 20 up to 320 MHz. Wider is faster."),
+    GlossaryTerm("Band", "2.4, 5, or 6 GHz. Higher bands are faster but don't reach as far."),
+    GlossaryTerm("Channel / Width", "The part of the band in use and how wide it is, from 20 to 320 MHz. Wider is faster."),
     GlossaryTerm("Center", "The middle of a channel wider than 20 MHz. A split 80+80 MHz channel has two."),
     GlossaryTerm(
       "Security",
-      "The protection in use. WPA3 is strongest, then WPA2 and the older WPA; OWE encrypts otherwise-open networks; WAPI is a Chinese standard; Open and WEP offer no real protection."
+      "How the network is protected. WPA3 is the strongest, then WPA2 and WPA. OWE encrypts networks without a password. WAPI is a Chinese standard. WEP and Open offer no real protection."
     ),
     GlossaryTerm(
       "Cipher",
-      "The encryption in use: CCMP (AES) on WPA2 and WPA3, GCMP-256 on Wi-Fi 7 and WPA3 high-security, CCMP-256 and GCMP-128 (other AES modes), TKIP (deprecated), SMS4 on WAPI, WEP (broken), Unknown for a cipher Android does not name, or None on an open network."
+      "How the data is encrypted: CCMP and GCMP (both AES, secure), TKIP (outdated), WEP (broken), SMS4 (on WAPI), None on an open network, or Unknown if Android doesn't name it."
     ),
-    GlossaryTerm("PSK / EAP", "How you authenticate: a Pre-Shared Key (a password) or EAP (enterprise login)."),
-    GlossaryTerm("WPS", "Wi-Fi Protected Setup, push-button or PIN pairing. Convenient but a well-known weak point."),
+    GlossaryTerm(
+      "PSK / EAP",
+      "How you log in: with a shared password (Pre-Shared Key), or with your own account or certificate (Extensible Authentication Protocol)."
+    ),
+    GlossaryTerm("WPS", "Wi-Fi Protected Setup: connecting with a button or a PIN. It's convenient but a known weak point."),
     GlossaryTerm(
       "MFP (802.11w)",
-      "Management Frame Protection, which blocks forced-disconnect attacks. Shown as Required, Capable, or Not advertised."
+      "Management Frame Protection: keeps attackers from disconnecting devices. It's Required, Capable, or Not advertised."
     ),
     GlossaryTerm(
       "FTM responder",
-      "Whether the access point supports Fine Timing Measurement (802.11mc, or 802.11az on Android 15+), which lets a phone with Wi-Fi RTT measure the distance instead of estimating it."
+      "Whether the access point supports Fine Timing Measurement (802.11mc, on Android 15+ also 802.11az), which lets a phone measure the distance."
     ),
-    GlossaryTerm("Passpoint", "Hotspot 2.0: automatic, secure roaming onto partner networks.")
+    GlossaryTerm("Passpoint", "Logs you in to partner hotspots automatically, also known as Hotspot 2.0.")
   ),
   "Bluetooth" to listOf(
     GlossaryTerm(
       "MAC",
-      "The device's Bluetooth address. Phones and wearables usually use private ones that change every 15 minutes or less, sometimes several at once, so one device can be counted more than once."
+      "The device's Bluetooth address. Phones and wearables change theirs every 15 minutes or less for privacy, so one device can be counted more than once."
     ),
     GlossaryTerm(
       "Vendor",
-      "The organization that registered the address block, usually the device or module maker, from the OUI of a public address. Not shown for random addresses on Android 15+; before that the address type is unknown, so a random address occasionally shows a coincidental maker."
+      "Usually the maker of the device or of its Bluetooth module, from the start of the address (the OUI). Random addresses have none, but before Android 15, one can show a wrong maker."
     ),
-    GlossaryTerm("RSSI", "Received signal strength in dBm, averaged over the packets of the last few seconds."),
+    GlossaryTerm("RSSI", "Received Signal Strength Indicator: the signal strength in dBm, averaged over the last few seconds."),
     GlossaryTerm(
       "Distance",
-      "Estimated from signal strength alone, so it comes in coarse steps such as ~5 m and ~10 m. Walls, bodies, and the way either device is held shift the signal by 10 to 20 dB. Expect it to be off by a factor of 2 to 3, and sometimes far more. Reads Pending until three packets have arrived."
+      "Estimated from the signal strength. It's typically off by a factor of 2 to 3, and sometimes far more. It says Pending until three packets have arrived."
     ),
     GlossaryTerm(
       "Adv TX power",
-      "The transmit power the device claims. Makers fill it in differently, so Spectre shows it but does not use it for distance."
+      "The transmit power the device claims. Makers fill it in differently, so Spectre doesn't use it for the distance."
     ),
     GlossaryTerm(
       "Connectable",
-      "Whether the device accepts connections, which Inspect GATT needs. Reads Sometimes when only some of its packets say so."
+      "The device accepts connections, which Inspect GATT needs. The details say Sometimes if only some of its packets say so."
     ),
+    GlossaryTerm("Paired", "The device is paired with your phone. The tag takes the place of Connectable."),
     GlossaryTerm(
       "iBeacon",
-      "Apple's beacon format. The UUID names the deployment, such as a store chain, and the major and minor numbers tell its beacons apart."
+      "Apple's format for beacons. The UUID names the owner, such as a store chain, and major and minor tell its beacons apart."
     ),
     GlossaryTerm(
       "iBeacon RSSI@1m",
-      "The signal strength a beacon says it produces at 1 meter. Spectre bases the distance on it, and on -59 dBm for devices that do not send one."
+      "How strong the beacon says it is at 1 m. Spectre bases the distance on it, and on -59 dBm for all other devices."
     ),
     GlossaryTerm(
       "Address type",
-      "Public (a permanent registered address), Random (static, or a rotating private address), or Anonymous (sent without an address). Shown on Android 15+."
+      "Public is a permanent, registered address, Random is one that can change, and Anonymous means that none was sent. Shown on Android 15+."
     ),
     GlossaryTerm(
       "PHY",
-      "The LE radio mode: 1M standard, 2M faster, or Coded for long range. An advertisement starts on the primary PHY, and an extended one continues on the secondary."
+      "The radio mode: LE 1M is the standard, LE 2M is faster, and LE Coded reaches farther. Longer advertisements continue on the secondary PHY."
     ),
-    GlossaryTerm("Service UUID", "Identifies a capability the device advertises (a GATT service)."),
+    GlossaryTerm("Service UUIDs", "Numbers for what the device offers, such as 0x180F for its battery level."),
     GlossaryTerm(
-      "Manufacturer / service data",
-      "Maker- or service-specific data in the advertisement. Manufacturer is the brand from the Bluetooth SIG company ID, distinct from Vendor (from the OUI of the address)."
+      "Manufacturer / Service data",
+      "Extra data in an advertisement. Manufacturer comes from the company ID in it, while Vendor comes from the address."
     ),
-    GlossaryTerm(
-      "Apple / Google / Microsoft type",
-      "The feature an advertisement belongs to, such as AirDrop, Find My, Fast Pair, or Swift Pair."
-    ),
+    GlossaryTerm("Apple / Google / Microsoft type", "What the advertisement is for, such as AirDrop, Find My, Fast Pair, or Swift Pair."),
     GlossaryTerm(
       "Adv flags",
-      "The advertising flags byte: the device's discoverable mode and whether it supports classic Bluetooth, shown in hex."
+      "A byte, shown in hex, that says whether the device can be discovered and whether it supports classic Bluetooth."
     ),
     GlossaryTerm(
       "GATT",
-      "Generic Attribute Profile, the tree of services and characteristics on a device. Inspecting it connects and reads the readable values without writing anything. A protected value can make Android ask to pair. Declining is safe: the value then shows Needs pairing and the inspection stops. Values Android withholds from apps show Restricted by Android."
+      "Generic Attribute Profile: the services and values on a device. Inspecting it connects and reads the values, and never writes. A protected value can make Android ask to pair. If you decline, it says Needs pairing and the inspection stops."
     ),
     GlossaryTerm(
       "GATT values",
-      "Decoded after an = sign where Spectre knows the format. Text in quotes is a guess. The raw bytes always follow in hex, as in 0x 4d 31."
+      "Decoded after an = sign if Spectre knows the format. Text in quotes is a guess. The raw bytes follow in hex."
     ),
     GlossaryTerm("Characteristic properties", "What a value supports: read, write, notify, indicate, and so on.")
   ),
   "GNSS" to listOf(
     GlossaryTerm(
       "Constellation",
-      "The satellite system: GPS (US), GLO for GLONASS (Russia), GAL for Galileo (EU), BDS for BeiDou (China), QZS for QZSS (Japan), IRN for NavIC (India), or SBS for SBAS (accuracy augmentation)."
+      "The satellite system: GPS (US), GLO for GLONASS (Russia), GAL for Galileo (EU), BDS for BeiDou (China), QZS for QZSS (Japan), IRN for NavIC (India), or SBS for SBAS, which makes the others more accurate."
     ),
     GlossaryTerm(
       "SV / FCN",
-      "SV stands for space vehicle and comes before the satellite's number within its constellation. A GLONASS satellite whose slot number is unknown shows FCN instead, its frequency channel from -7 to +6."
+      "The satellite's number in its constellation (SV, space vehicle). A GLONASS satellite without a known number shows its frequency channel (FCN) instead."
     ),
     GlossaryTerm(
       "C/N0 (dB-Hz)",
-      "Carrier-to-noise density: how far a satellite's signal stands above the noise. Around 40 and above is strong. Each row shows the satellite's strongest band. Readings differ by several dB between phones."
+      "Carrier-to-noise density: how far the satellite's signal stands above the noise, on its strongest band. About 40 is strong and 20 is weak."
     ),
-    GlossaryTerm("Elevation", "Angle above the horizon, from 0 at the horizon to 90 directly overhead."),
-    GlossaryTerm(
-      "Azimuth",
-      "Direction to the satellite, clockwise from true north, so 90 is east. A compass points to magnetic north and can differ by several degrees."
-    ),
+    GlossaryTerm("Elevation", "How high the satellite is, from 0° at the horizon to 90° overhead."),
+    GlossaryTerm("Azimuth", "The direction to the satellite, clockwise from true north, so 90° is east."),
     GlossaryTerm(
       "Range rate",
-      "How fast the distance to the satellite is changing, corrected for the phone's own clock and usually good to 1 or 2 meters per second. Most satellites approach as they rise and recede as they set; geostationary ones stay near 0. It includes your own movement. Not measured means the phone gives no usable rate, as with weak signals and some SBAS satellites."
+      "How fast the satellite moves toward or away from you, including your own movement, usually good to 1 or 2 m/s. Geostationary satellites stay near 0. Not measured means that the phone gives no usable value, as with weak signals."
     ),
     GlossaryTerm(
       "Ephemeris data",
-      "Whether the phone reports holding the satellite's precise orbit. A satellite can be in the fix without it, because phones also use predicted orbits from the internet, and some phones never report it."
+      "Whether the phone reports having the satellite's exact orbit. Some phones never report it, and predicted orbits from the internet can replace it."
     ),
     GlossaryTerm(
       "Almanac data",
-      "Whether the phone reports holding coarse, long-lived orbit data for the satellite, used to know roughly where to look for it. Some phones never report it."
+      "Whether the phone reports having the satellite's rough orbit, which tells it where to look. Some phones never report it."
     ),
-    GlossaryTerm("In fix", "Marks a band the phone used in its latest position fix."),
+    GlossaryTerm("In fix", "The phone used this band for its latest position."),
     GlossaryTerm(
       "Bands (L1, L5, E1…)",
-      "The carrier frequencies the phone receives from the satellite. Using two at once, dual-frequency, sharpens accuracy."
+      "The frequencies your phone receives from the satellite. Using two at once makes the position more accurate."
     )
   ),
   "Local network scan" to listOf(
-    GlossaryTerm("Local IP / Gateway", "Your phone's own address on the network, and the router's address."),
+    GlossaryTerm("Local IP / Gateway", "Your phone's address in the network, and the router's."),
     GlossaryTerm(
       "CIDR",
-      "The subnet size, such as /24. Subnets from /22 (1,022 addresses) to /30 are scanned in full, wider ones as the /22 around your phone plus the gateway; /31 and /32 are not scanned."
+      "The size of the network, such as /24 for 254 addresses. Networks with up to 1,022 addresses (/22) are scanned in full, larger ones only around your phone."
     ),
-    GlossaryTerm("Interface", "The network interface in use, for example wlan0."),
+    GlossaryTerm("Interface", "The network interface in use, such as wlan0 for Wi-Fi."),
     GlossaryTerm(
       "Host",
-      "A device found on the local network. One without open ports counts too, unless nearly every address is like that, which points to a router or firewall that answers for all of them."
+      "A device in the network. It also counts without open ports, unless nearly every address looks like that, which points to a router or firewall."
     ),
-    GlossaryTerm("Open port", "A TCP port accepting connections, labeled with its usual service such as SSH or HTTP."),
-    GlossaryTerm("Banner", "Text a service returns when connected to, often revealing its software and version."),
-    GlossaryTerm("mDNS / DNS-SD", "Multicast DNS service discovery (Bonjour): how devices announce services like AirPlay or printers."),
+    GlossaryTerm(
+      "Open port",
+      "A port that accepts connections. The name next to it is the service that usually runs there, such as SSH or HTTP."
+    ),
+    GlossaryTerm("Banner", "The text a service sends back. It often reveals its software and version."),
+    GlossaryTerm("mDNS / DNS-SD", "How devices announce services such as AirPlay or printing, also known as Bonjour."),
     GlossaryTerm(
       "SSDP / UPnP",
-      "Discovery for routers, smart TVs, media servers, and similar devices. A device that answers but has none of the scanned ports open reads UPnP only, and Device XML is the link to its description."
+      "How routers, TVs, and media servers announce themselves. UPnP only means that none of the scanned ports is open. Device XML links to the device's description."
     )
   )
 )
