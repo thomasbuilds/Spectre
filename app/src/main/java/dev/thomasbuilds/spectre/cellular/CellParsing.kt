@@ -15,6 +15,7 @@ import android.telephony.CellSignalStrengthNr
 import android.telephony.SignalStrength
 
 private const val WCDMA_EC_NO_FLOOR_DB = -24
+private const val FALSE_NEIGHBOR_MAX_RSRQ_DB = -17
 private const val WCDMA_NEIGHBOR_FLOOR_DBM = -115
 private const val WCDMA_RSCP_ASU_OFFSET_DB = 120
 private const val RSSI_CEILING_DBM = -51
@@ -107,7 +108,7 @@ private fun CellInfo.toCellSignal(
   // Tensor and some Qualcomm modems list a serving cell without its strength.
   val reading = when (this) {
     is CellInfoNr -> nrReading(subscription.nrStrength.takeIf { isServing }, lteAnchor, isInUse = role != CellRole.NEIGHBOR)
-    is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteBandwidthsKhz)
+    is CellInfoLte -> lteReading(subscription.lteStrength.takeIf { isServing }, lteAnchor, lteBandwidthsKhz)
     is CellInfoWcdma -> wcdmaReading()
     is CellInfoGsm -> gsmReading()
     else -> null
@@ -172,14 +173,18 @@ private fun nrReading(strength: CellSignalStrengthNr?, identity: CellIdentityNr?
   )
 }
 
-private fun CellInfoLte.lteReading(connectionStrength: CellSignalStrengthLte?, channelBandwidthsKhz: Map<Int, Int>): CellReading? {
+private fun CellInfoLte.lteReading(
+  connectionStrength: CellSignalStrengthLte?,
+  lteAnchor: CellIdentityLte?,
+  channelBandwidthsKhz: Map<Int, Int>
+): CellReading? {
   val identity = cellIdentity
   val reported = cellSignalStrength
   val strength = reported.takeIf { it.rsrp.isMeasuredRsrp() } ?: connectionStrength ?: return null
   val rsrq = strength.rsrq.validShare()
   val arfcn = identity.earfcn.knownChannel()
   val downlinkMhz = arfcn?.let(::earfcnToMhz)
-  if (!isRegistered && isFalseNeighbor(rsrq, downlinkMhz)) return null
+  if (!isRegistered && isFalseNeighbor(rsrq, downlinkMhz, isOnServingChannel = identity.earfcn == lteAnchor?.earfcn)) return null
   val bandwidthKhz = identity.bandwidthKhz
   val timingAdvance = reported.timingAdvance.takeIf { isRegistered && it in LTE_TA_RANGE }
 
@@ -263,9 +268,11 @@ private fun CellInfoGsm.gsmReading(): CellReading? {
 private val CellIdentityNr.isPlaceholder: Boolean get() = nrarfcn == 0 && nci == 0L && pci == 0 && tac == 0
 private val CellIdentityWcdma.isPlaceholder: Boolean get() = uarfcn == 0 && cid == 0 && psc == 0 && lac == 0
 
-/** Samsung modems list 2G and 3G neighbors as LTE, and cells that don't exist. */
-private fun isFalseNeighbor(rsrq: Int?, downlinkMhz: Double?): Boolean =
-  HAS_SAMSUNG_MODEM && (rsrq == null || rsrq <= WCDMA_EC_NO_FLOOR_DB || downlinkMhz == null)
+/** Samsung modems list 2G and 3G neighbors as LTE, and weak cells on the serving cell's channel that don't exist. */
+private fun isFalseNeighbor(rsrq: Int?, downlinkMhz: Double?, isOnServingChannel: Boolean): Boolean {
+  val maxRsrq = if (isOnServingChannel) FALSE_NEIGHBOR_MAX_RSRQ_DB else WCDMA_EC_NO_FLOOR_DB
+  return HAS_SAMSUNG_MODEM && (rsrq == null || rsrq <= maxRsrq || downlinkMhz == null)
+}
 
 private val CellInfoNr.identity: CellIdentityNr get() = cellIdentity as CellIdentityNr
 private val CellIdentity.operatorName: String? get() = operatorAlphaLong?.toString()?.takeIf { it.isNotBlank() }
