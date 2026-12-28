@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.thomasbuilds.spectre.monitor.ExposureReading
 import dev.thomasbuilds.spectre.monitor.headline
 import dev.thomasbuilds.spectre.monitor.reason
@@ -84,7 +87,18 @@ internal fun ExposureGauge(reading: ExposureReading, modifier: Modifier = Modifi
       }
 
       if (reading != ExposureReading.WarmingUp) {
-        Text("RF exposure", Modifier.offset(y = 84.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        val style = MaterialTheme.typography.bodyMedium
+
+        // Shrinks at large font sizes, so that it doesn't run into the arc.
+        Text(
+          "RF exposure",
+          Modifier.offset(y = 84.dp).widthIn(max = 120.dp),
+          color = colors.onSurfaceVariant,
+          autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+          softWrap = false,
+          maxLines = 1,
+          style = style
+        )
       }
     }
 

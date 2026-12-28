@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
@@ -55,10 +56,17 @@ internal fun SourceCards(
   minCardHeight: Dp,
   modifier: Modifier = Modifier
 ) {
+  val textMeasurer = rememberTextMeasurer()
+  val titleStyle = MaterialTheme.typography.titleMedium
+
   Grid(
     config = {
+      // At large font sizes, the longest title may not fit into half the width. Its icon and the padding take 54 dp, plus 1 for rounding.
+      val titleWidth = Source.entries.maxOf { textMeasurer.measure(it.title, titleStyle).size.width }.toDp()
+      val columns = if ((titleWidth + 55.dp) * 2 + 12.dp > constraints.maxWidth.toDp()) 1 else 2
+
       // With a plain 1.fr, the longest word would make its column wider.
-      repeat(2) { column(minmax(0.dp, 1.fr)) }
+      repeat(columns) { column(minmax(0.dp, 1.fr)) }
       gap(12.dp)
     },
     modifier = modifier

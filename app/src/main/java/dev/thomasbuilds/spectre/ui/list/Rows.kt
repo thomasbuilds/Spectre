@@ -61,7 +61,7 @@ internal fun DetailTable(details: List<Detail>) {
 
 @Composable
 private fun LabeledValue(label: String, value: String) {
-  Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
+  FlowRow(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
     SmallText(label, Modifier.padding(end = 8.dp))
     Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
   }
