@@ -44,7 +44,7 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 
 **Timing advance is coarse.** It counts in steps of 78 m on 4G, 150 m on phones with a Qualcomm modem, and 550 m on 2G, and reflections add to it, so 4G distances are good to about 250 m. Samsung modems, including those in Pixel 6 to 10, rarely update it while connected, so the distance can lag as you move. Some modems mix absolute 5G values with adjustments, so there is no 5G distance.
 
-**GNSS details depend on the chip.** Range rate is the chip's Doppler measurement minus the drift of the phone's own clock, usually good to 1 or 2 m/s. Android does not require it for SBAS satellites, so those usually show Not measured. Some phones never report whether they hold ephemeris or almanac data, even for satellites in the fix.
+**GNSS details depend on the chip.** Range rate is the chip's Doppler measurement minus the drift of the phone's own clock, usually good to 1 or 2 m/s. Android does not require it for SBAS satellites, so those can show Not measured. Some phones never report whether they hold ephemeris or almanac data, even for satellites in the fix.
 
 ## Sponsor
 

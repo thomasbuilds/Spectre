@@ -2,13 +2,11 @@ package dev.thomasbuilds.spectre.gnss
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.location.GnssMeasurementRequest
 import android.location.GnssMeasurementsEvent
 import android.location.GnssStatus
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
-import android.os.Build
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.core.SourceState
 import dev.thomasbuilds.spectre.core.SourceStatus
@@ -27,7 +25,7 @@ import kotlin.time.Duration.Companion.seconds
 private val WARMUP = 45.seconds
 private val PUBLISH_INTERVAL = 5.seconds
 private val EXPIRE_AFTER = 20.seconds
-private val RANGE_RATE_MAX_AGE = 9.seconds
+private val RANGE_RATE_MAX_AGE = 5.seconds
 private const val GPS_INTERVAL_MS = 2_000L
 private const val SPEED_OF_LIGHT_MPS = 299_792_458.0
 private const val UNKNOWN_RATE_UNCERTAINTY_MPS = 100.0
@@ -69,7 +67,9 @@ class GnssSource(private val context: Context) {
     try {
       locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, request, executor, locationListener)
       locationManager.registerGnssStatusCallback(executor, statusCallback)
-      locationManager.registerGnssMeasurementsCallback(measurementRequest(), executor, rangeRates)
+
+      // Samsung's chips report the clock's drift per measurement, so it's only right at the default rate of one per second.
+      locationManager.registerGnssMeasurementsCallback(executor, rangeRates)
       launch { ticker(PUBLISH_INTERVAL).collect { publish() } }
       awaitClose()
     } finally {
@@ -78,11 +78,6 @@ class GnssSource(private val context: Context) {
       locationManager.unregisterGnssMeasurementsCallback(rangeRates)
     }
   }
-
-  private fun measurementRequest(): GnssMeasurementRequest = GnssMeasurementRequest
-    .Builder()
-    .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setIntervalMillis(GPS_INTERVAL_MS.toInt()) }
-    .build()
 
   private data class SatelliteId(val constellation: Constellation, val svid: Int)
 
