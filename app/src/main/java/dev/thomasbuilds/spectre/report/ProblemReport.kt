@@ -8,13 +8,14 @@ import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.telephony.CellInfo
+import dev.thomasbuilds.spectre.bluetooth.BluetoothKind
 import dev.thomasbuilds.spectre.bluetooth.BluetoothSignal
 import dev.thomasbuilds.spectre.core.LOG_TAG
 import dev.thomasbuilds.spectre.core.Source
 import dev.thomasbuilds.spectre.gnss.GnssSignal
 import dev.thomasbuilds.spectre.monitor.ScanState
 import dev.thomasbuilds.spectre.monitor.headline
-import dev.thomasbuilds.spectre.ui.list.counted
+import dev.thomasbuilds.spectre.ui.kit.counted
 import dev.thomasbuilds.spectre.wifi.isFtmResponder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -105,7 +106,7 @@ private fun ScanState.sources(): List<String> = Source.entries.map { source ->
     "throttled".takeIf { state.isThrottled },
     state.modemLabel
   ).joinToString()
-} + exposure.run { "${total.headline} (cellular $cellularDbm, Wi-Fi $wifiDbm, Bluetooth $bluetoothDbm)" }
+} + "${exposure.total.headline} (${exposure.sources.entries.joinToString { (source, part) -> "${source.title} ${part.dbm}" }})"
 
 @SuppressLint("MissingPermission")
 private fun Context.androidAccessPoints(): List<String> = getSystemService(WifiManager::class.java)?.scanResults.orEmpty()
@@ -116,9 +117,18 @@ private fun Context.androidAccessPoints(): List<String> = getSystemService(WifiM
       "standard ${it.wifiStandard}, ranging ${it.isFtmResponder}, ${it.capabilities}"
   }
 
-private fun List<BluetoothSignal>.counts(): List<String> = groupBy { it.addressType }.map { (addressType, devices) ->
-  "${addressType?.label}: ${devices.size}, connectable ${devices.count { it.seenConnectable }}, " +
-    "PHYs ${devices.groupingBy { it.primaryPhy?.label }.eachCount()}, RSSI ${devices.minOf { it.rssi }} to ${devices.maxOf { it.rssi }} dBm"
+private fun List<BluetoothSignal>.counts(): List<String> {
+  if (isEmpty()) return emptyList()
+  val advertising = mapNotNull { it.advertisement }.groupBy { it.addressType }.map { (addressType, devices) ->
+    "BLE, ${addressType?.label}: ${devices.size}, connectable ${devices.count { it.seenConnectable }}, " +
+      "PHYs ${devices.groupingBy { it.primaryPhy?.label }.eachCount()}"
+  }
+
+  val levels = mapNotNull { it.rssi }
+
+  return advertising +
+    "Classic: ${count { BluetoothKind.CLASSIC in it.kinds }}, connected ${count { it.isConnected }}, paired ${count { it.isBonded }}" +
+    "RSSI ${levels.minOrNull()} to ${levels.maxOrNull()} dBm"
 }
 
 private fun List<GnssSignal>.constellations(): List<String> = groupBy { it.constellation }.map { (constellation, satellites) ->

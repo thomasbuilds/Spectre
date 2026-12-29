@@ -125,6 +125,7 @@ class WifiSource(private val context: Context, private val oui: OuiLookup) {
         isPasspoint = result.isPasspointNetwork,
         isConnected = isConnected,
         firstSeenAt = firstSeenAt,
+        lastSeenAt = result.seenAt,
         isStale = isStale && !isConnected
       )
     }

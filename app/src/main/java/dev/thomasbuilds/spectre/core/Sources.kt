@@ -42,16 +42,30 @@ enum class SourceStatus { OK, LOCATION_OFF, NO_PERMISSION, UNSUPPORTED, RADIO_OF
 
 interface Signal {
   val key: String
+
+  // In dBm, or in dB-Hz for satellites.
+  val level: Int?
+
   val isStale: Boolean get() = false
+
+  // The level, unless it's an old one.
+  val currentLevel: Int? get() = if (isStale) null else level
 }
 
 data class SourceState<out T : Signal>(
   val status: SourceStatus = SourceStatus.OK,
   val ready: Boolean = false,
   val signals: List<T> = emptyList(),
+  val traces: Map<String, Trace> = emptyMap(),
+  val ranks: Map<String, Int> = emptyMap(),
   val modemLabel: String? = null,
   val isThrottled: Boolean = false
-)
+) {
+  /** The level to sort by. It only follows clear changes, because noise would keep moving the rows of a list. */
+  fun rankOf(signal: Signal): Int? = ranks[signal.key] ?: signal.level
+
+  fun strongestFirst(): List<T> = signals.sortedWith(compareByDescending<T>(::rankOf).thenBy { it.key })
+}
 
 enum class Source(val title: String, val permissions: List<String>) {
   CELLULAR("Cellular", listOf(Manifest.permission.READ_PHONE_STATE) + LOCATION_PERMISSIONS),

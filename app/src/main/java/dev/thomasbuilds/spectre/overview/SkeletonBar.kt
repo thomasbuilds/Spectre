@@ -1,4 +1,4 @@
-package dev.thomasbuilds.spectre.dashboard
+package dev.thomasbuilds.spectre.overview
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SkeletonBar(width: Dp, height: Dp, cornerRadius: Dp = 4.dp) {
+internal fun SkeletonBar(width: Dp, height: Dp, modifier: Modifier = Modifier, cornerRadius: Dp = 4.dp) {
   val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
     initialValue = 0.35f,
     targetValue = 0.75f,
@@ -27,7 +27,7 @@ internal fun SkeletonBar(width: Dp, height: Dp, cornerRadius: Dp = 4.dp) {
   )
 
   Box(
-    Modifier
+    modifier
       .size(width, height)
       .graphicsLayer { this.alpha = alpha }
       .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), RoundedCornerShape(cornerRadius))

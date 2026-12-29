@@ -1,10 +1,9 @@
 package dev.thomasbuilds.spectre.wifi
 
 import androidx.compose.runtime.Composable
-import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.list.FilterSection
+import dev.thomasbuilds.spectre.ui.list.FilterSheet
 import dev.thomasbuilds.spectre.ui.list.MultiChoice
-import dev.thomasbuilds.spectre.ui.list.OptionsSheet
 import dev.thomasbuilds.spectre.ui.list.ShowStaleSwitch
 import dev.thomasbuilds.spectre.ui.list.SingleChoice
 import dev.thomasbuilds.spectre.ui.list.TextFilterSection
@@ -16,20 +15,20 @@ internal fun WifiFilterSheet(
   showStale: Boolean,
   onShowStaleChange: (Boolean) -> Unit,
   onDismiss: () -> Unit
-) = OptionsSheet(onDismiss = onDismiss) {
-  FilterSection("Sort by", R.drawable.ic_swap_vert) {
+) = FilterSheet(canReset = filters != WifiFilters(), onReset = { onFiltersChange(WifiFilters()) }, onDismiss) {
+  FilterSection("Sort by") {
     SingleChoice(WifiSort.entries, filters.sort, label = { it.label }, onSelect = { onFiltersChange(filters.copy(sort = it)) })
   }
 
-  FilterSection("Band", R.drawable.ic_wifi) {
+  FilterSection("Band") {
     MultiChoice(WifiBand.entries, filters.bands, label = { it.label }, onChange = { onFiltersChange(filters.copy(bands = it)) })
   }
 
-  FilterSection("Security", R.drawable.ic_lock) {
+  FilterSection("Security") {
     MultiChoice(WifiSecurity.entries, filters.security, label = { it.label }, onChange = { onFiltersChange(filters.copy(security = it)) })
   }
 
-  FilterSection("WPS", R.drawable.ic_key) {
+  FilterSection("WPS") {
     SingleChoice(WpsFilter.entries, filters.wps, label = { it.label }, onSelect = { onFiltersChange(filters.copy(wps = it)) })
   }
 

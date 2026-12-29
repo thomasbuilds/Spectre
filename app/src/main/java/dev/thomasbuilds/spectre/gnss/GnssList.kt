@@ -1,55 +1,68 @@
 package dev.thomasbuilds.spectre.gnss
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.runtime.Composable
-import dev.thomasbuilds.spectre.ui.list.Detail
-import dev.thomasbuilds.spectre.ui.list.DetailTable
-import dev.thomasbuilds.spectre.ui.list.ListRows
-import dev.thomasbuilds.spectre.ui.list.SignalRowHeader
-import dev.thomasbuilds.spectre.ui.list.detailsOf
-import dev.thomasbuilds.spectre.ui.list.signalList
+import dev.thomasbuilds.spectre.core.SourceState
+import dev.thomasbuilds.spectre.ui.kit.formatLevel
+import dev.thomasbuilds.spectre.ui.kit.joinParts
+import dev.thomasbuilds.spectre.ui.list.Fact
+import dev.thomasbuilds.spectre.ui.list.FactGroup
+import dev.thomasbuilds.spectre.ui.list.SignalDetail
+import dev.thomasbuilds.spectre.ui.list.SignalList
+import dev.thomasbuilds.spectre.ui.list.SignalRow
+import dev.thomasbuilds.spectre.ui.list.factsOf
+import dev.thomasbuilds.spectre.ui.list.groupsOf
 import kotlin.math.roundToInt
 
 private const val GLONASS_FCN_SVID_OFFSET = 100
 private val GLONASS_FCN_SVIDS = 93..106
 
-internal fun gnssRows(signals: List<GnssSignal>): ListRows<GnssSignal> = ListRows(signals.sortedByDescending { it.cn0DbHz }, signals.size)
+internal fun gnssList(state: SourceState<GnssSignal>): SignalList {
+  val (used, others) = state.strongestFirst().partition { it.isUsed }
 
-internal fun LazyListScope.gnssList(rows: ListRows<GnssSignal>, ready: Boolean, expandedKey: String?, onToggle: (String) -> Unit) =
-  signalList(
-    title = "GNSS Satellites",
-    rows = rows,
-    ready = ready,
-    expandedKey = expandedKey,
-    onToggle = onToggle,
-    header = { GnssHeader(it) },
-    details = { DetailTable(it.details()) }
+  return SignalList(
+    count = state.signals.size,
+    groups = groupsOf("Used for your position" to used.map { it.row() }, "Also in view" to others.map { it.row() })
   )
-
-@Composable
-private fun GnssHeader(signal: GnssSignal) {
-  val title = if (signal.constellation == Constellation.GLONASS && signal.svid in GLONASS_FCN_SVIDS) {
-    "FCN ${signal.svid - GLONASS_FCN_SVID_OFFSET}"
-  } else {
-    "SV ${signal.svid}"
-  }
-
-  SignalRowHeader(tag = signal.constellation.shortLabel, title = title, subtitle = listOf("${signal.cn0DbHz.roundToInt()} dB-Hz"))
 }
 
-private fun GnssSignal.details(): List<Detail> = detailsOf(
-  "Constellation" to constellation.label,
-  "Elevation" to elevationDeg.formatAngle(),
-  "Azimuth" to azimuthDeg.formatAngle(),
-  "Range rate" to rangeRateMps.formatRangeRate(),
-  "Ephemeris data" to hasEphemeris.formatReported(),
-  "Almanac data" to hasAlmanac.formatReported()
-) + bands.map { it.toDetail() }
+private val GnssSignal.isUsed: Boolean get() = bands.any { it.usedInFix }
 
-private fun GnssBandReading.toDetail(): Detail {
+private val GnssSignal.title: String
+  get() = if (constellation == Constellation.GLONASS && svid in GLONASS_FCN_SVIDS) {
+    "GLONASS FCN ${(svid - GLONASS_FCN_SVID_OFFSET).formatLevel()}"
+  } else {
+    "${constellation.label} $svid"
+  }
+
+private fun GnssSignal.row(): SignalRow = SignalRow(
+  key = key,
+  title = title,
+  subtitle = listOfNotNull(
+    bands.mapNotNull { it.name }.joinToString(" + ").ifEmpty { null },
+    elevationDeg?.roundToIntOrNull()?.let { "$it° high" }
+  ).joinParts(),
+  level = level
+)
+
+internal fun GnssSignal.detail(): SignalDetail = SignalDetail(
+  title = title,
+  subtitle = if (isUsed) "Used for your position" else "In view",
+  level = level,
+  facts = listOf(
+    factsOf(
+      "In the sky",
+      "Elevation" to elevationDeg.formatAngle(),
+      "Azimuth" to azimuthDeg.formatAngle(),
+      "Range rate" to rangeRateMps.formatRangeRate()
+    ),
+    FactGroup("Bands", bands.map { it.toFact() }),
+    factsOf("Orbit data", "Ephemeris data" to hasEphemeris.formatReported(), "Almanac data" to hasAlmanac.formatReported())
+  )
+)
+
+private fun GnssBandReading.toFact(): Fact {
   val label = name ?: carrierMhz?.roundToIntOrNull()?.let { "$it MHz" } ?: "Unknown band"
   val fix = if (usedInFix) " · in fix" else ""
-  return Detail(label, "${cn0DbHz.roundToInt()} dB-Hz$fix")
+  return Fact(label, "${cn0DbHz.roundToInt()} dB-Hz$fix")
 }
 
 private fun Float?.formatAngle(): String = this?.roundToIntOrNull()?.let { "${it % 360}°" } ?: "Unknown"

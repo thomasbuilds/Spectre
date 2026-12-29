@@ -1,101 +1,85 @@
 package dev.thomasbuilds.spectre.ui.list
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import dev.thomasbuilds.spectre.core.Signal
-import dev.thomasbuilds.spectre.ui.kit.InfoButton
-import dev.thomasbuilds.spectre.ui.kit.SmallText
+import androidx.compose.runtime.Immutable
+import dev.thomasbuilds.spectre.core.Trace
+import dev.thomasbuilds.spectre.ui.kit.HelpText
 
-private val TOP_CORNERS = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
-private val BOTTOM_CORNERS = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
+private const val CROWDED_ABOVE = 20
+private const val STAYS_CROWDED_ABOVE = 12
 
-internal fun <T : Signal> LazyListScope.signalList(
-  title: String,
-  rows: ListRows<T>,
-  ready: Boolean,
-  expandedKey: String?,
-  onToggle: (String) -> Unit,
-  header: @Composable (T) -> Unit,
-  details: @Composable ColumnScope.(T) -> Unit,
-  onHelp: (() -> Unit)? = null,
-  subtitle: String? = null,
-  actions: @Composable RowScope.() -> Unit = {}
+/** What a list shows of a signal, whatever its source. A row can stand for several [signals] and then opens the first. */
+@Immutable
+internal data class SignalRow(
+  val key: String,
+  val title: String,
+  val subtitle: String,
+  val level: Int?,
+  val signals: List<String> = listOf(key),
+  val isInUse: Boolean = false,
+  val isStale: Boolean = false
+)
+
+@Immutable
+internal data class SignalGroup(val title: String, val rows: List<SignalRow>) {
+  val liveCount: Int get() = rows.count { !it.isStale }
+}
+
+internal data class ListNote(val text: String, val help: HelpText)
+
+/** Everything beyond [groups] is split by distance into [ranges]. In a crowded place, only one of them is shown at a time. */
+@Immutable
+internal data class SignalList(
+  val count: Int,
+  val groups: List<SignalGroup>,
+  val ranges: List<SignalGroup> = emptyList(),
+  val detected: Int = count,
+  val note: ListNote? = null,
+  val isCrowded: Boolean = false
 ) {
-  item(key = "list-header", contentType = "listHeader") {
-    Column(
-      Modifier
-        .padding(top = 24.dp)
-        .fillMaxWidth()
-        .background(MaterialTheme.colorScheme.surface, TOP_CORNERS)
-        .padding(start = 16.dp, top = 16.dp, end = 16.dp)
-    ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-          Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-          if (onHelp != null) InfoButton(title = title, onClick = onHelp, buttonSize = 20.dp, iconSize = 14.dp)
-        }
+  val isEmpty: Boolean get() = groups.isEmpty() && ranges.isEmpty()
+  val nearestRange: SignalGroup get() = ranges.first { it.rows.isNotEmpty() }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
-      }
+  /** The limits differ, so that the list doesn't switch back and forth. */
+  fun crowdedAfter(previous: SignalList?): SignalList =
+    copy(isCrowded = ranges.sumOf { it.rows.size } > if (previous?.isCrowded == true) STAYS_CROWDED_ABOVE else CROWDED_ABOVE)
+}
 
-      if (subtitle != null) SmallText(subtitle, Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.primary)
-      HorizontalDivider(Modifier.padding(vertical = 10.dp))
-      if (rows.isFiltered) {
-        SmallText("Showing ${rows.signals.size - rows.departed.size} of ${rows.detected}", Modifier.padding(bottom = 8.dp))
-      }
+internal data class Fact(val label: String, val value: String)
+
+internal data class FactGroup(val title: String, val facts: List<Fact>)
+
+@Immutable
+internal data class SignalDetail(
+  val title: String,
+  val subtitle: String = "",
+  val level: Int? = null,
+  val note: String? = null,
+  val facts: List<FactGroup> = emptyList(),
+  val related: SignalGroup? = null,
+  val trace: Trace = Trace(),
+  val isGone: Boolean = false
+)
+
+/** Leaves out empty groups. */
+internal fun groupsOf(vararg groups: Pair<String, List<SignalRow>>): List<SignalGroup> =
+  groups.filter { (_, rows) -> rows.isNotEmpty() }.map { (title, rows) -> SignalGroup(title, rows) }
+
+/** Leaves out facts without a value. */
+internal fun factsOf(title: String, vararg facts: Pair<String, Any?>): FactGroup =
+  FactGroup(title, facts.mapNotNull { (label, value) -> value?.let { Fact(label, "$it") } })
+
+/** For limits of 5 and 10: under 5 m, 5 to 10 m, and over 10 m. Empty ranges stay, so that the others keep their place. */
+internal fun <T> List<T>.byDistance(limits: List<Int>, meters: (T) -> Double, row: (T) -> SignalRow): List<SignalGroup> {
+  if (isEmpty()) return emptyList()
+  val rows = groupBy({ signal -> limits.count { meters(signal) >= it } }, row)
+
+  return (0..limits.size).map { range ->
+    val title = when (range) {
+      0 -> "Under ${limits.first()}\u00A0m"
+      limits.size -> "Over ${limits.last()}\u00A0m"
+      else -> "${limits[range - 1]} to ${limits[range]}\u00A0m"
     }
-  }
 
-  if (rows.signals.isEmpty()) {
-    item(key = "list-empty", contentType = "listEmpty") {
-      SmallText(
-        when {
-          rows.detected > 0 -> "Nothing matches the current filter"
-          ready -> "Nothing detected"
-          else -> "Measuring…"
-        },
-        Modifier
-          .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface, BOTTOM_CORNERS)
-          .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-      )
-    }
-
-    return
-  }
-
-  items(rows.signals, key = { it.key }, contentType = { "listRow" }) { row ->
-    ExpandableRow(
-      expanded = expandedKey == row.key,
-      onToggle = { onToggle(row.key) },
-      header = { header(row) },
-      modifier = Modifier.background(MaterialTheme.colorScheme.surface),
-      dimmed = row.isStale || row.key in rows.departed,
-      details = { details(row) }
-    )
-  }
-
-  item(key = "list-footer", contentType = "listFooter") {
-    Box(Modifier.fillMaxWidth().height(16.dp).background(MaterialTheme.colorScheme.surface, BOTTOM_CORNERS))
+    SignalGroup(title, rows[range].orEmpty())
   }
 }

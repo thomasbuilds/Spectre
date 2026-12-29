@@ -31,8 +31,9 @@ data class WifiFilters(
     (wps == WpsFilter.ANY || signal.hasWps == (wps == WpsFilter.ENABLED)) &&
     vendor.accepts { signal.vendor?.contains(it, ignoreCase = true) == true }
 
+  /** The [signals] come with the strongest first. */
   fun sorted(signals: List<WifiSignal>): List<WifiSignal> = when (sort) {
-    WifiSort.SIGNAL -> signals.sortedByDescending { it.rssi }
+    WifiSort.SIGNAL -> signals
     WifiSort.NAME -> signals.sortedBy { it.displayName.lowercase() }
     WifiSort.DETECTION -> signals.sortedBy { it.firstSeenAt }
   }

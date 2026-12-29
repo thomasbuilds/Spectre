@@ -12,6 +12,11 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.uuid16
 import java.nio.ByteBuffer
 import java.util.UUID
 
+private const val IBEACON = "iBeacon"
+private const val HOME_KIT = "HomeKit"
+private const val FIND_MY = "Find My"
+private const val FIND_HUB = "Find Hub network"
+private const val SWIFT_PAIR = "Swift Pair"
 private const val APPLE_COMPANY_ID = 0x004C
 private const val MICROSOFT_COMPANY_ID = 0x0006
 private const val IBEACON_TYPE = 0x02
@@ -24,6 +29,17 @@ private val FAST_PAIR_UUID = ParcelUuid(uuid16(0xFE2C))
 private val EDDYSTONE_UUID = ParcelUuid(uuid16(0xFEAA))
 private val FIND_HUB_FRAME_TYPES = 0x40..0x41
 private val APPEARANCE_UUID = uuid16(0x2A01)
+
+// Devices of any maker send in these formats, mostly with the company ID of Apple or Microsoft.
+internal val Advertisement.sharedFormat: String?
+  get() = when {
+    ibeacon != null || IBEACON in appleTypes -> IBEACON
+    HOME_KIT in appleTypes -> HOME_KIT
+    FIND_MY in appleTypes -> FIND_MY
+    googleType == FIND_HUB -> "Find Hub"
+    microsoftType == SWIFT_PAIR -> SWIFT_PAIR
+    else -> null
+  }
 
 internal fun Byte.toPrefixedHex(): String = "0x${toHexString(HexFormat.UpperCase)}"
 
@@ -69,7 +85,7 @@ internal fun ScanRecord.appleTypes(): Set<String> {
 internal fun ScanRecord.microsoftType(): String? = getManufacturerSpecificData(MICROSOFT_COMPANY_ID)?.firstOrNull()?.let { scenario ->
   when (scenario.toInt() and 0xFF) {
     0x01 -> "Connected Devices Platform"
-    0x03 -> "Swift Pair"
+    0x03 -> SWIFT_PAIR
     else -> "Microsoft ${scenario.toPrefixedHex()}"
   }
 }
@@ -78,7 +94,7 @@ internal fun ScanRecord.googleType(): String? {
   val eddystoneFrame = getServiceData(EDDYSTONE_UUID)?.firstOrNull()?.let { it.toInt() and 0xFF }
 
   return when {
-    eddystoneFrame in FIND_HUB_FRAME_TYPES -> "Find Hub network"
+    eddystoneFrame in FIND_HUB_FRAME_TYPES -> FIND_HUB
     eddystoneFrame != null -> "Eddystone"
     getServiceData(FAST_PAIR_UUID) != null -> "Fast Pair"
     else -> null
@@ -100,10 +116,10 @@ internal fun ScanRecord.advertisementHex(companies: Map<String, String>): String
 
 private val APPLE_TYPES = mapOf(
   0x01 to "Background services",
-  0x02 to "iBeacon",
+  0x02 to IBEACON,
   0x03 to "AirPrint",
   0x05 to "AirDrop",
-  0x06 to "HomeKit",
+  0x06 to HOME_KIT,
   0x07 to "Proximity pairing",
   0x08 to "Hey Siri",
   0x09 to "AirPlay target",
@@ -114,5 +130,5 @@ private val APPLE_TYPES = mapOf(
   0x0E to "Instant Hotspot",
   0x0F to "Nearby action",
   0x10 to "Nearby info",
-  0x12 to "Find My"
+  0x12 to FIND_MY
 )

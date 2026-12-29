@@ -24,9 +24,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspector
 import dev.thomasbuilds.spectre.core.hasPermission
 import dev.thomasbuilds.spectre.core.nowAndOnBroadcast
-import dev.thomasbuilds.spectre.dashboard.DashboardScreen
-import dev.thomasbuilds.spectre.dashboard.DashboardViewModel
 import dev.thomasbuilds.spectre.help.HelpScreen
+import dev.thomasbuilds.spectre.main.MainScreen
+import dev.thomasbuilds.spectre.main.MainViewModel
 import dev.thomasbuilds.spectre.onboarding.PermissionsScreen
 import dev.thomasbuilds.spectre.recon.ReconScreen
 import dev.thomasbuilds.spectre.recon.ReconViewModel
@@ -37,19 +37,19 @@ import dev.thomasbuilds.spectre.settings.SettingsViewModel
 import dev.thomasbuilds.spectre.ui.theme.SpectreTheme
 
 private enum class Screen(val parent: Screen?) {
-  DASHBOARD(null),
-  SETTINGS(DASHBOARD),
+  MAIN(null),
+  SETTINGS(MAIN),
   HELP(SETTINGS),
   REPORT(SETTINGS),
-  RECON(DASHBOARD)
+  RECON(MAIN)
 }
 
 class MainActivity : ComponentActivity() {
   private val app: SpectreApp get() = application as SpectreApp
 
-  private val dashboardViewModel: DashboardViewModel by viewModels {
+  private val mainViewModel: MainViewModel by viewModels {
     viewModelFactory {
-      initializer { DashboardViewModel(app.monitor, app.settingsRepository, GattInspector(app), createSavedStateHandle()) }
+      initializer { MainViewModel(app.monitor, app.settingsRepository, GattInspector(app), createSavedStateHandle()) }
     }
   }
 
@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
       }
     }
 
-    var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
+    var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
     val states = rememberSaveableStateHolder()
 
     fun navigateUp() {
@@ -94,9 +94,9 @@ class MainActivity : ComponentActivity() {
     // An enum has a different hash code in every process, and Compose uses it to find the saved state.
     states.SaveableStateProvider(screen.name) {
       when (screen) {
-        Screen.DASHBOARD -> {
-          DashboardScreen(
-            dashboardViewModel,
+        Screen.MAIN -> {
+          MainScreen(
+            mainViewModel,
             onOpenSettings = { screen = Screen.SETTINGS },
             onOpenRecon = { screen = Screen.RECON }
           )

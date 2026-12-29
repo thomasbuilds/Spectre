@@ -3,51 +3,39 @@ package dev.thomasbuilds.spectre.help
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.thomasbuilds.spectre.ui.kit.SectionHeader
+import dev.thomasbuilds.spectre.ui.kit.CARD_PADDING
+import dev.thomasbuilds.spectre.ui.kit.GroupTitle
+import dev.thomasbuilds.spectre.ui.kit.ROW_SPACING
 import dev.thomasbuilds.spectre.ui.kit.SmallText
+import dev.thomasbuilds.spectre.ui.kit.rowShape
 
 private data class GlossaryTerm(val term: String, val definition: String)
 
 internal fun LazyListScope.glossary() {
   GLOSSARY.forEach { (title, terms) ->
-    item(key = title, contentType = "glossarySection") {
-      Spacer(Modifier.height(20.dp))
-      SectionHeader(title, Modifier.padding(start = 4.dp, bottom = 8.dp))
+    item(key = title, contentType = "title") { GroupTitle(title) }
+    itemsIndexed(terms, key = { _, (term) -> "$title $term" }, contentType = { _, _ -> "term" }) { index, (term, definition) ->
+      // Focusable, so that a keyboard can scroll the list.
       Column(
         Modifier
+          .padding(bottom = ROW_SPACING)
           .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-          .padding(horizontal = 16.dp)
+          .background(MaterialTheme.colorScheme.surface, rowShape(index, terms.size))
+          .focusable()
+          .semantics(mergeDescendants = true) {}
+          .padding(horizontal = CARD_PADDING, vertical = 12.dp)
       ) {
-        terms.forEachIndexed { index, (term, definition) ->
-          if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-          // Focusable, so that a keyboard can scroll the list.
-          Column(
-            Modifier
-              .fillMaxWidth()
-              .focusable()
-              .semantics(mergeDescendants = true) {}
-              .padding(vertical = 12.dp)
-          ) {
-            Text(term, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(3.dp))
-            SmallText(definition)
-          }
-        }
+        Text(term, style = MaterialTheme.typography.titleSmall)
+        SmallText(definition, Modifier.padding(top = 3.dp))
       }
     }
   }
@@ -62,25 +50,33 @@ private val GLOSSARY = mapOf(
     GlossaryTerm(
       "RF exposure",
       "The strength of the cellular, Wi-Fi, and Bluetooth signals your phone can identify, added into one figure. The strongest few dominate it. It isn't a health reading, and it leaves out your own phone, usually the strongest source."
+    ),
+    GlossaryTerm(
+      "Colors",
+      "The figure is green up to −90 dBm, yellow up to −60 dBm, orange up to −30 dBm, and red above. The colors say nothing about health."
+    ),
+    GlossaryTerm(
+      "Percentage",
+      "How much of the total power a source adds. Often one source has nearly all of it. The dBm value next to it is the source's own total."
     )
   ),
   "Cellular" to listOf(
     GlossaryTerm(
       "Serving / Secondary serving / Neighbor",
-      "The serving cell is the one your phone uses. Secondary serving cells can add speed to it and come and go with your data traffic. Neighbors are other cells in range. Many phones list the cells that add speed as neighbors, too."
+      "The serving cell is the one your phone uses. Secondary serving cells can add speed to it and come and go with your data traffic. Both are in use. Neighbors are other cells in range. Many phones list the cells that add speed as neighbors, too."
     ),
     GlossaryTerm(
       "Connected",
-      "This cell carries your data. No cell has the tag while you're on Wi-Fi. Some modems also mark cells that aren't in use."
+      "This cell carries your data. While you're on Wi-Fi, no cell does. Some modems also mark cells that aren't in use."
     ),
-    GlossaryTerm("Unknown carrier", "The modem doesn't say whose cell this is, as with most neighbors. It's usually your own carrier's."),
+    GlossaryTerm("5G cell / 4G cell", "The modem doesn't say whose cell this is, as with most neighbors. It's usually your own carrier's."),
     GlossaryTerm(
       "Modem",
       "The type of network Android reports. 5G+ is a faster 5G, LTE-CA is 4G on several frequencies at once, and LTE-A Pro is a later 4G. It can say 5G NSA even while no 5G is in use."
     ),
     GlossaryTerm(
       "5G NSA",
-      "5G Non-Standalone: your phone uses a 4G cell and adds a 5G carrier for speed. Many phones know only part of that carrier, so its row can lack the identity or say Strength not reported."
+      "5G Non-Standalone: your phone uses a 4G cell, the anchor, and adds a 5G carrier for speed. Many phones know only part of that carrier, so its row can lack the identity or say Strength not reported."
     ),
     GlossaryTerm("5G SA", "5G Standalone: your phone uses a 5G cell without any 4G."),
     GlossaryTerm("MCC / MNC", "Mobile Country Code and Mobile Network Code: two numbers that together identify the carrier."),
@@ -107,12 +103,12 @@ private val GLOSSARY = mapOf(
     ),
     GlossaryTerm(
       "RSRP / SS-RSRP",
-      "Reference Signal Received Power: the main signal strength on 4G and 5G. About -80 dBm is strong and -120 dBm is weak. The row shows the power of the whole cell instead, which is much higher."
+      "Reference Signal Received Power: the main signal strength on 4G and 5G. About −80 dBm is strong and −120 dBm is weak. The big number shows the power of the whole cell instead, which is much higher."
     ),
     GlossaryTerm("CSI-RSRP", "An RSRP on 5G that is measured on another reference signal, the CSI-RS."),
     GlossaryTerm(
       "RSRQ / SS-RSRQ",
-      "Reference Signal Received Quality: how clean the 4G or 5G signal is. About -10 dB is good and -18 dB is poor. Spectre uses it to calculate the power of the cell."
+      "Reference Signal Received Quality: how clean the 4G or 5G signal is. About −10 dB is good and −18 dB is poor. Spectre uses it to calculate the power of the cell."
     ),
     GlossaryTerm(
       "SNR / SS-SINR",
@@ -120,12 +116,12 @@ private val GLOSSARY = mapOf(
     ),
     GlossaryTerm("CQI", "Channel Quality Indicator: how your phone rates the 4G link, from 0 (worst) to 15 (best)."),
     GlossaryTerm(
-      "RSCP",
-      "Received Signal Code Power: the main signal strength on 3G. About -80 dBm is strong and -110 dBm is weak. Some phones report RSSI instead, the power of the whole channel."
+      "RSCP / RSSI",
+      "Received Signal Code Power: the main signal strength on 3G. About −80 dBm is strong and −110 dBm is weak. Some phones report RSSI instead, the power of the whole channel."
     ),
     GlossaryTerm(
       "Ec/No",
-      "Energy per chip over noise: how clean the 3G signal is. About -6 dB is good and -16 dB is poor. Spectre uses it to calculate the power of the cell."
+      "Energy per chip over noise: how clean the 3G signal is. About −6 dB is good and −16 dB is poor. Spectre uses it to calculate the power of the cell."
     ),
     GlossaryTerm("RXQUAL", "The quality of a 2G signal, from 0 (best) to 7 (worst)."),
     GlossaryTerm("BSIC", "Base Station Identity Code: tells apart 2G cells on the same frequency."),
@@ -137,20 +133,31 @@ private val GLOSSARY = mapOf(
   "Wi-Fi" to listOf(
     GlossaryTerm(
       "SSID",
-      "The name of the network. It's Hidden if the access point doesn't send it. On Android 13+, a name that isn't valid text is shown in hex."
+      "The name of the network. It says Hidden network if the access point doesn't send it. On Android 13+, a name that isn't valid text is shown in hex."
     ),
-    GlossaryTerm("BSSID", "The MAC address of the access point's radio. One router often has several, and each counts as one AP."),
+    GlossaryTerm(
+      "BSSID",
+      "The MAC address of the access point's radio. One router often has several, and each counts as one access point."
+    ),
+    GlossaryTerm(
+      "Access points",
+      "A network can have many, such as one for each band of a router. They share a row in the list, and the details show the others."
+    ),
+    GlossaryTerm(
+      "Name suggests…",
+      "Some devices have their own Wi-Fi, and its name often tells what they are, such as a printer or a camera. It's no proof, because anyone can choose such a name."
+    ),
     GlossaryTerm(
       "Vendor",
       "Usually the maker of the access point, from the start of the BSSID (the OUI). Addresses that a router gives itself have none."
     ),
     GlossaryTerm(
       "Signal",
-      "The strength of the last beacon received, or of your own connection if it says live. About -50 dBm is strong and -80 dBm is weak. Two phone models in the same spot can differ by 10 dB."
+      "The strength of the last beacon received, or of your own connection if it says Live. About −50 dBm is strong and −80 dBm is weak. Two phone models in the same spot can differ by 10 dB. The list only changes its order after clear changes."
     ),
     GlossaryTerm(
       "Distance",
-      "Estimated from the signal strength (marked ~), or measured with FTM if both sides support it. Indoors, the real distance is in the range shown about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
+      "Estimated from the signal strength, or measured with FTM if both sides support it. Indoors, the real distance is in the range shown about two times in three. A measured one is usually right to within 2 m, or 4 m through walls."
     ),
     GlossaryTerm("Band", "2.4, 5, or 6 GHz. Higher bands are faster but don't reach as far."),
     GlossaryTerm("Channel / Width", "The part of the band in use and how wide it is, from 20 to 320 MHz. Wider is faster."),
@@ -180,6 +187,10 @@ private val GLOSSARY = mapOf(
   ),
   "Bluetooth" to listOf(
     GlossaryTerm(
+      "Kind (BLE / Classic)",
+      "Bluetooth Low Energy devices, such as watches and trackers, keep sending. Classic devices, such as many speakers and car kits, only answer when someone searches, and most of them only in pairing mode. While the list is open, Spectre searches every 5 minutes."
+    ),
+    GlossaryTerm(
       "MAC",
       "The device's Bluetooth address. Phones and wearables change theirs every 15 minutes or less for privacy, so one device can be counted more than once."
     ),
@@ -187,11 +198,17 @@ private val GLOSSARY = mapOf(
       "Vendor",
       "Usually the maker of the device or of its Bluetooth module, from the start of the address (the OUI). Random addresses have none, but before Android 15, one can show a wrong maker."
     ),
-    GlossaryTerm("Device type", "What the device says it is, such as Watch or Keyboard. Many devices don't say. Shown on Android 13+."),
-    GlossaryTerm("RSSI", "Received Signal Strength Indicator: the signal strength in dBm, averaged over the last few seconds."),
+    GlossaryTerm(
+      "Device type",
+      "What the device says it is, such as Watch or Keyboard. Many devices don't say. BLE devices show it on Android 13+."
+    ),
+    GlossaryTerm(
+      "Signal",
+      "The strength in dBm. For BLE devices, it's an average of the last few seconds. Classic devices have one value per search. The list only changes its order after clear changes."
+    ),
     GlossaryTerm(
       "Distance",
-      "Estimated from the signal strength. It's typically off by a factor of 2 to 3, and sometimes far more. It says Pending until three packets have arrived."
+      "Estimated from the signal strength. It's typically off by a factor of 2 to 3, and sometimes far more. The details show it after three packets."
     ),
     GlossaryTerm(
       "Adv TX power",
@@ -201,14 +218,22 @@ private val GLOSSARY = mapOf(
       "Connectable",
       "The device accepts connections, which Inspect GATT needs. The details say Sometimes if only some of its packets say so."
     ),
-    GlossaryTerm("Paired", "The device is paired with your phone. The tag takes the place of Connectable."),
+    GlossaryTerm("Paired", "The device is paired with your phone."),
+    GlossaryTerm(
+      "Connected",
+      "Your phone uses the device right now. Android doesn't tell how strong it is, and many devices go silent meanwhile."
+    ),
+    GlossaryTerm(
+      "Find My / Find Hub",
+      "The device can be found through Apple's or Google's network. It can be a tracker, but also headphones, or a phone that is off."
+    ),
     GlossaryTerm(
       "iBeacon",
       "Apple's format for beacons. The UUID names the owner, such as a store chain, and major and minor tell its beacons apart."
     ),
     GlossaryTerm(
       "iBeacon RSSI@1m",
-      "How strong the beacon says it is at 1 m. Spectre bases the distance on it, and on -59 dBm for all other devices."
+      "How strong the beacon says it is at 1 m. Spectre bases the distance on it, and on −59 dBm for all other devices."
     ),
     GlossaryTerm(
       "Address type",
@@ -240,12 +265,16 @@ private val GLOSSARY = mapOf(
   ),
   "GNSS" to listOf(
     GlossaryTerm(
-      "Constellation",
-      "The satellite system: GPS (US), GLO for GLONASS (Russia), GAL for Galileo (EU), BDS for BeiDou (China), QZS for QZSS (Japan), IRN for NavIC (India), or SBS for SBAS, which makes the others more accurate."
+      "GNSS",
+      "Global navigation satellite systems, such as GPS. Your phone only receives their signals, which are far too weak to count toward the RF exposure."
     ),
     GlossaryTerm(
-      "SV / FCN",
-      "The satellite's number in its constellation (SV, space vehicle). A GLONASS satellite without a known number shows its frequency channel (FCN) instead."
+      "Constellation",
+      "The satellite system: GPS (US), GLONASS (Russia), Galileo (EU), BeiDou (China), QZSS (Japan), NavIC (India), or SBAS, which makes the others more accurate."
+    ),
+    GlossaryTerm(
+      "Number / FCN",
+      "The satellite's number in its constellation. A GLONASS satellite without a known number shows its frequency channel (FCN) instead."
     ),
     GlossaryTerm(
       "C/N0 (dB-Hz)",
@@ -265,7 +294,7 @@ private val GLOSSARY = mapOf(
       "Almanac data",
       "Whether the phone reports having the satellite's rough orbit, which tells it where to look. Some phones never report it."
     ),
-    GlossaryTerm("In fix", "The phone used this band for its latest position."),
+    GlossaryTerm("Used for your position / In fix", "The phone used this satellite or this band for its latest position."),
     GlossaryTerm(
       "Bands (L1, L5, E1…)",
       "The frequencies your phone receives from the satellite. Using two at once makes the position more accurate."

@@ -13,8 +13,7 @@ private val WifiBand.pathLossExponent: Double
     WifiBand.GHZ_6 -> 5.0
   }
 
-internal val WifiSignal.estimatedDistanceMeters: Double
-  get() {
-    val freeSpaceLossAtOneMeterDb = 20 * log10(frequencyMhz.toDouble()) - 27.55
-    return 10.0.pow((ASSUMED_EIRP_DBM - rssi - freeSpaceLossAtOneMeterDb) / (10 * band.pathLossExponent))
-  }
+internal fun WifiSignal.estimatedDistanceMeters(rssi: Int): Double {
+  val freeSpaceLossAtOneMeterDb = 20 * log10(frequencyMhz.toDouble()) - 27.55
+  return 10.0.pow((ASSUMED_EIRP_DBM - rssi - freeSpaceLossAtOneMeterDb) / (10 * band.pathLossExponent))
+}

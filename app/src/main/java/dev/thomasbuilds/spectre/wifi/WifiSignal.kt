@@ -6,8 +6,8 @@ import kotlin.time.Duration
 
 enum class WifiBand(val label: String) {
   GHZ_2_4("2.4 GHz"),
-  GHZ_5("5.0 GHz"),
-  GHZ_6("6.0 GHz");
+  GHZ_5("5 GHz"),
+  GHZ_6("6 GHz");
 
   companion object {
     fun of(frequencyMhz: Int): WifiBand = when {
@@ -57,8 +57,10 @@ data class WifiSignal(
   val isPasspoint: Boolean,
   val isConnected: Boolean,
   val firstSeenAt: Duration,
+  val lastSeenAt: Duration,
   override val isStale: Boolean
 ) : Signal {
   override val key: String get() = bssid
-  val displayName: String get() = ssid ?: "Hidden"
+  override val level: Int get() = rssi
+  val displayName: String get() = ssid ?: "Hidden network"
 }

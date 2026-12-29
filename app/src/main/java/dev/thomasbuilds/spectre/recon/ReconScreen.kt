@@ -2,24 +2,20 @@ package dev.thomasbuilds.spectre.recon
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -31,18 +27,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.thomasbuilds.spectre.ui.kit.CARD_PADDING
+import dev.thomasbuilds.spectre.ui.kit.CARD_SHAPE
+import dev.thomasbuilds.spectre.ui.kit.GroupTitle
 import dev.thomasbuilds.spectre.ui.kit.MessageDialog
 import dev.thomasbuilds.spectre.ui.kit.MissingPermissionDialog
+import dev.thomasbuilds.spectre.ui.kit.ROW_SPACING
 import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
+import dev.thomasbuilds.spectre.ui.kit.WideButton
 import dev.thomasbuilds.spectre.ui.kit.rememberPermissionRequest
-import dev.thomasbuilds.spectre.ui.list.ExpandableRow
+import dev.thomasbuilds.spectre.ui.kit.rowShape
+import dev.thomasbuilds.spectre.ui.list.Fact
+import dev.thomasbuilds.spectre.ui.list.FactRows
 
 private const val HELP =
   "Scans the local network you're connected to and lists the devices it finds, with the open ports and services on each. It combines direct port probing with mDNS and UPnP discovery, so it also catches devices that announce themselves, such as AirPlay, Chromecast, printers, and media servers."
@@ -83,31 +88,45 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
   }
 
   SubScreen("Local network scan", onBack, help = HELP) {
-    item(key = "subnet", contentType = "subnet") { SubnetCard(subnet) }
-    if (state.vpnInterferes) item(key = "vpn", contentType = "notice") { VpnNotice() }
+    item(key = "subnet", contentType = "subnet") { SubnetFacts(subnet) }
+    if (state.vpnInterferes) {
+      item(key = "vpn", contentType = "notice") {
+        SmallText(
+          "This scan couldn't bypass your VPN, so the results may be wrong",
+          Modifier.padding(start = CARD_PADDING, top = 12.dp, end = CARD_PADDING),
+          MaterialTheme.colorScheme.error
+        )
+      }
+    }
+
     item(key = "controls", contentType = "controls") {
       ScanControls(scanning, canScan = subnet?.isScannable == true, onScan = ::scan, onStop = viewModel::stop)
     }
 
     if (target != null && !foundNothing) {
-      item(key = "hosts", contentType = "label") { SectionLabel("Hosts on ${target.range} (${hosts.size})") }
-      items(hosts, key = { it.ip }, contentType = { "host" }) { host ->
-        HostRow(host, expanded = expandedHost == host.ip, onToggle = { expandedHost = host.ip.takeIf { it != expandedHost } })
+      item(key = "hosts", contentType = "label") { GroupTitle("Hosts on ${target.range} (${hosts.size})") }
+      itemsIndexed(hosts, key = { _, host -> host.ip }, contentType = { _, _ -> "host" }) { index, host ->
+        HostRow(
+          host,
+          rowShape(index, hosts.size),
+          expanded = expandedHost == host.ip,
+          onToggle = { expandedHost = host.ip.takeIf { it != expandedHost } }
+        )
       }
-
-      item(key = "hosts-end", contentType = "spacer") { Spacer(Modifier.height(16.dp)) }
     }
 
     if (serviceGroups.isNotEmpty()) {
-      item(key = "services", contentType = "label") { SectionLabel("mDNS services (${state.services.size})") }
-      items(serviceGroups, key = { it.key }, contentType = { "services" }) { (type, services) -> MdnsGroup(type, services) }
+      item(key = "services", contentType = "label") { GroupTitle("mDNS services (${state.services.size})") }
+      itemsIndexed(serviceGroups, key = { _, group -> group.key }, contentType = { _, _ -> "services" }) { index, (type, services) ->
+        MdnsGroup(type, services, rowShape(index, serviceGroups.size))
+      }
     }
 
     if (!scanning && foundNothing) {
       item(key = "empty", contentType = "message") {
         Text(
           if (state.phase == ReconPhase.FINISHED) "No devices found" else INTRO,
-          Modifier.padding(top = 24.dp),
+          Modifier.padding(horizontal = CARD_PADDING, vertical = 12.dp),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           style = MaterialTheme.typography.bodyMedium
         )
@@ -132,61 +151,47 @@ fun ReconScreen(viewModel: ReconViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SubnetCard(subnet: LocalSubnet?) {
-  ReconCard(14.dp) {
-    Column(Modifier.padding(16.dp)) {
+private fun SubnetFacts(subnet: LocalSubnet?) {
+  Column(verticalArrangement = Arrangement.spacedBy(ROW_SPACING)) {
+    GroupTitle("This network")
+    if (subnet == null) {
       Text(
-        "This network",
-        Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary
+        "No usable Wi-Fi or Ethernet network",
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, CARD_SHAPE).padding(CARD_PADDING),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+      )
+    } else {
+      FactRows(
+        listOfNotNull(
+          Fact("Local IP", subnet.address.hostAddress.orEmpty()),
+          Fact("Gateway", subnet.gateway?.hostAddress ?: "–"),
+          Fact("CIDR", "/${subnet.prefixLength}"),
+          subnet.interfaceName?.let { Fact("Interface", it) }
+        )
       )
 
-      Spacer(Modifier.height(8.dp))
-      if (subnet == null) {
-        Text(
-          "No usable Wi-Fi or Ethernet network",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-      } else {
-        InfoRow("Local IP", subnet.address.hostAddress.orEmpty())
-        InfoRow("Gateway", subnet.gateway?.hostAddress ?: "—")
-        InfoRow("CIDR", "/${subnet.prefixLength}")
-        subnet.interfaceName?.let { InfoRow("Interface", it) }
-        subnet.scanNote()?.let { SmallText(it, Modifier.padding(top = 4.dp)) }
-      }
+      subnet.scanNote()?.let { SmallText(it, Modifier.padding(horizontal = CARD_PADDING, vertical = 4.dp)) }
     }
-  }
-}
-
-@Composable
-private fun VpnNotice() {
-  ReconCard(12.dp, Modifier.padding(top = 8.dp)) {
-    Text(
-      "This scan couldn't bypass your VPN, so the results may be wrong",
-      Modifier.padding(16.dp),
-      color = MaterialTheme.colorScheme.error,
-      style = MaterialTheme.typography.bodyMedium
-    )
   }
 }
 
 @Composable
 private fun ScanControls(scanning: Boolean, canScan: Boolean, onScan: () -> Unit, onStop: () -> Unit) {
-  Row(Modifier.padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Button(onClick = onScan, modifier = Modifier.weight(1f), enabled = !scanning && canScan) {
-      if (scanning) {
-        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        Spacer(Modifier.width(8.dp))
-        Text("Scanning…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-      } else {
-        Text("Scan local network")
-      }
-    }
+  Row(Modifier.padding(vertical = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    WideButton(
+      if (scanning) "Scanning…" else "Scan local network",
+      onScan,
+      Modifier.weight(1f).fillMaxHeight(),
+      enabled = canScan,
+      isBusy = scanning
+    )
 
     if (scanning) {
-      OutlinedButton(onClick = onStop, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+      OutlinedButton(
+        onClick = onStop,
+        modifier = Modifier.fillMaxHeight(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+      ) {
         Text("Stop")
       }
     }
@@ -194,46 +199,38 @@ private fun ScanControls(scanning: Boolean, canScan: Boolean, onScan: () -> Unit
 }
 
 @Composable
-private fun HostRow(host: HostInfo, expanded: Boolean, onToggle: () -> Unit) {
-  ReconCard(10.dp, Modifier.padding(vertical = 4.dp)) {
-    ExpandableRow(
-      expanded = expanded,
-      onToggle = onToggle,
-      header = { HostHeader(host) },
-      horizontalPadding = 12.dp,
-      verticalPadding = 10.dp
-    ) {
-      HostDetails(host)
-    }
-  }
-}
-
-@Composable
-private fun HostHeader(host: HostInfo) {
-  Column {
+private fun HostRow(host: HostInfo, shape: Shape, expanded: Boolean, onToggle: () -> Unit) {
+  Column(
+    Modifier
+      .padding(bottom = ROW_SPACING)
+      .fillMaxWidth()
+      .clip(shape)
+      .background(MaterialTheme.colorScheme.surface)
+      .clickable(onClickLabel = if (expanded) "Collapse" else "Expand", onClick = onToggle)
+      .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+      .padding(horizontal = CARD_PADDING, vertical = 10.dp)
+  ) {
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-      Text(host.ip, Modifier.padding(end = 8.dp), fontFamily = FontFamily.Monospace)
+      Text(host.ip, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleMedium)
       Text(
         when {
           host.ports.isNotEmpty() -> "${host.ports.size} open"
           host.upnp != null -> "UPnP only"
           else -> "No open ports"
         },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.primary
+        style = MaterialTheme.typography.bodyMedium
       )
     }
 
     host.hostname?.let { SmallText(it) }
-    host.upnp?.server?.let {
-      SmallText("UPnP · $it", Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.primary, FontFamily.Monospace)
-    }
+    host.upnp?.server?.let { SmallText("UPnP · $it") }
+    AnimatedVisibility(visible = expanded) { HostDetails(host) }
   }
 }
 
 @Composable
 private fun HostDetails(host: HostInfo) {
-  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+  Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (host.ports.isEmpty() && host.upnp == null) {
       SmallText("None of the ${TcpService.entries.size} scanned ports is open")
     }
@@ -242,57 +239,29 @@ private fun HostDetails(host: HostInfo) {
     host.ports.forEach { port ->
       Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-          Text("${port.service.port}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-          SmallText(port.service.label)
+          Text("${port.service.port}", fontWeight = FontWeight.Medium)
+          Text(port.service.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        port.banner?.let {
-          SmallText(it, Modifier.padding(start = 12.dp, top = 1.dp), MaterialTheme.colorScheme.primary, FontFamily.Monospace)
-        }
+        port.banner?.let { SmallText(it, fontFamily = FontFamily.Monospace) }
       }
     }
   }
 }
 
 @Composable
-private fun MdnsGroup(type: String, services: List<MdnsService>) {
-  ReconCard(10.dp, Modifier.padding(vertical = 4.dp)) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-      Text(type, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-      Spacer(Modifier.height(4.dp))
-      services.forEach { Text(it.name, Modifier.padding(vertical = 2.dp), style = MaterialTheme.typography.bodySmall) }
-    }
-  }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-  Text(
-    text,
-    Modifier.padding(vertical = 6.dp).semantics { heading() },
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    style = MaterialTheme.typography.titleSmall
-  )
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-  Row(
-    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 3.dp),
-    horizontalArrangement = Arrangement.SpaceBetween
+private fun MdnsGroup(type: String, services: List<MdnsService>, shape: Shape) {
+  Column(
+    Modifier
+      .padding(bottom = ROW_SPACING)
+      .fillMaxWidth()
+      .background(MaterialTheme.colorScheme.surface, shape)
+      .padding(horizontal = CARD_PADDING, vertical = 10.dp)
   ) {
-    SmallText(label, Modifier.padding(end = 8.dp))
-    Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+    Text(type, style = MaterialTheme.typography.titleMedium)
+    services.forEach { SmallText(it.name) }
   }
 }
-
-@Composable
-private fun ReconCard(cornerRadius: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Card(
-  modifier.fillMaxWidth(),
-  shape = RoundedCornerShape(cornerRadius),
-  colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-  content = content
-)
 
 private fun LocalSubnet.scanNote(): String? = when {
   !isScannable -> "/$prefixLength subnets are not scanned"

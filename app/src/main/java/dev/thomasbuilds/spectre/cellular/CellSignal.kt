@@ -3,11 +3,17 @@ package dev.thomasbuilds.spectre.cellular
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
 
-enum class CellNetworkType(val generation: String, val physicalIdName: String) {
-  NR("5G", "PCI"),
-  LTE("4G", "PCI"),
-  WCDMA("3G", "PSC"),
-  GSM("2G", "BSIC")
+enum class CellNetworkType(
+  val generation: String,
+  val cellIdName: String,
+  val physicalIdName: String,
+  val areaCodeName: String,
+  val channelName: String
+) {
+  NR("5G", "NCI", "PCI", "TAC", "NR-ARFCN"),
+  LTE("4G", "CI", "PCI", "TAC", "EARFCN"),
+  WCDMA("3G", "CID", "PSC", "LAC", "UARFCN"),
+  GSM("2G", "CID", "BSIC", "LAC", "ARFCN")
 }
 
 enum class CellRole(val label: String) {
@@ -56,4 +62,6 @@ data class CellSignal(
   val operator: String?,
   val simSlot: Int?,
   val reading: CellReading
-) : Signal
+) : Signal {
+  override val level: Int? get() = reading.power?.cellDbm
+}

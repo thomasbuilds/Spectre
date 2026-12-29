@@ -1,6 +1,5 @@
 package dev.thomasbuilds.spectre.ui.list
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -24,48 +24,69 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.thomasbuilds.spectre.R
-import dev.thomasbuilds.spectre.ui.kit.SectionHeader
 import dev.thomasbuilds.spectre.ui.kit.SmallText
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun OptionsSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-  ModalBottomSheet(onDismissRequest = onDismiss) {
+internal fun FilterSheet(canReset: Boolean, onReset: () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+  val sheet = rememberBottomSheetState(SheetValue.Hidden)
+  val scope = rememberCoroutineScope()
+
+  // The text fields keep their own text, so the sheet closes.
+  fun reset() {
+    onReset()
+    scope.launch {
+      sheet.hide()
+      onDismiss()
+    }
+  }
+
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
     Column(
       Modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(24.dp),
-      content = content
-    )
+        .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Filters", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        TextButton(onClick = ::reset, enabled = canReset) { Text("Reset") }
+      }
+
+      content()
+    }
   }
 }
 
 @Composable
-internal fun FilterSection(title: String, @DrawableRes icon: Int, content: @Composable () -> Unit) =
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    SectionHeader(title, icon = icon)
-    content()
-  }
+internal fun FilterSection(title: String, content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+  Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+  content()
+}
 
 @Composable
 internal fun <T> SingleChoice(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) =
@@ -101,6 +122,7 @@ private fun <T> Chips(
         onClick = { onClick(option) },
         label = { Text(label(option)) },
         modifier = Modifier.semantics { this.role = role },
+        shape = CircleShape,
         colors = chipColors,
         border = BorderStroke(Dp.Hairline, if (selected) scheme.primary else scheme.outlineVariant)
       )
@@ -110,7 +132,7 @@ private fun <T> Chips(
 
 @Composable
 internal fun TextFilterSection(title: String, filter: TextFilter, onFilterChange: (TextFilter) -> Unit, placeholder: String, hint: String) =
-  FilterSection(title, R.drawable.ic_filter_alt) {
+  FilterSection(title) {
     SingleChoice(FilterMode.entries, filter.mode, label = { it.label }, onSelect = { onFilterChange(filter.copy(mode = it)) })
     val state = rememberTextFieldState(filter.text)
     val currentOnChange by rememberUpdatedState { text: String -> onFilterChange(filter.copy(text = text)) }
@@ -130,7 +152,7 @@ internal fun TextFilterSection(title: String, filter: TextFilter, onFilterChange
 
 @Composable
 internal fun ShowStaleSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, description: String) =
-  FilterSection("No longer detected", R.drawable.ic_history) {
+  FilterSection("No longer detected") {
     Row(
       Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
       verticalAlignment = Alignment.CenterVertically

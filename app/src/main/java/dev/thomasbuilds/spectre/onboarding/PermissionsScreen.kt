@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.kit.ScreenSurface
 import dev.thomasbuilds.spectre.ui.kit.SmallText
+import dev.thomasbuilds.spectre.ui.kit.WideButton
 
 private class PermissionGroup(val title: String, val description: String, val permissions: List<String>)
 
@@ -52,7 +51,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
   add(
     PermissionGroup(
       "Nearby devices",
-      "Discover nearby Bluetooth LE devices and connect to the ones you inspect.",
+      "Discover nearby Bluetooth devices and connect to the ones you inspect.",
       listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
     )
   )
@@ -116,13 +115,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
       Spacer(Modifier.height(12.dp))
       PERMISSION_GROUPS.forEach { PermissionRow(it.title, it.description) }
       Spacer(Modifier.height(36.dp))
-      Button(
-        onClick = { request.launch(PERMISSION_GROUPS.flatMap { it.permissions }.toTypedArray()) },
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Text("Grant permissions")
-      }
-
+      WideButton("Grant permissions", onClick = { request.launch(PERMISSION_GROUPS.flatMap { it.permissions }.toTypedArray()) })
       Spacer(Modifier.height(24.dp))
     }
   }

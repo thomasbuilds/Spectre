@@ -1,6 +1,5 @@
 package dev.thomasbuilds.spectre.ui.kit
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
@@ -52,9 +52,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.R
 import java.io.Serializable
@@ -97,37 +96,63 @@ internal fun SubScreen(title: String, onBack: () -> Unit, help: String? = null, 
 
   ScreenSurface(title) {
     Column {
-      Row(
-        Modifier
-          .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-          .fillMaxWidth()
-          .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        IconButton(onClick = onBack) {
-          Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-        }
-
-        Text(
-          title,
-          Modifier.weight(1f).semantics { heading() },
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.Medium
-        )
-
-        if (help != null) InfoButton(title = title, onClick = { showHelp = true })
-      }
+      TopBar(
+        title,
+        onBack,
+        Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        content = { if (help != null) InfoButton(title = title, onClick = { showHelp = true }) }
+      )
 
       LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues() +
-          PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+          PaddingValues(start = PAGE_MARGIN, top = 8.dp, end = PAGE_MARGIN, bottom = 32.dp),
         content = content
       )
     }
   }
 
   if (showHelp && help != null) MessageDialog(title = title, text = help, onDismiss = { showHelp = false })
+}
+
+/** Without an arrow, the title lines up with the text in the cards. Buttons go into [content], at the end. */
+@Composable
+internal fun TopBar(
+  title: String,
+  onBack: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+  subtitle: String? = null,
+  content: @Composable () -> Unit = {}
+) {
+  Row(
+    modifier
+      .fillMaxWidth()
+      .heightIn(min = 64.dp)
+      .padding(start = if (onBack == null) PAGE_MARGIN + CARD_PADDING else 4.dp, end = PAGE_MARGIN),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    if (onBack != null) {
+      IconButton(onClick = onBack) {
+        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+      }
+
+      Spacer(Modifier.width(4.dp))
+    }
+
+    Column(Modifier.weight(1f)) {
+      Text(
+        title,
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 3
+      )
+
+      if (!subtitle.isNullOrEmpty()) SmallText(subtitle)
+    }
+
+    content()
+  }
 }
 
 @Composable
@@ -137,23 +162,6 @@ internal fun SmallText(
   color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
   fontFamily: FontFamily? = null
 ) = Text(text, modifier, color = color, fontFamily = fontFamily, style = MaterialTheme.typography.bodySmall)
-
-@Composable
-internal fun SectionHeader(title: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
-  Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-    if (icon != null) {
-      Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-      Spacer(Modifier.width(8.dp))
-    }
-
-    Text(
-      title,
-      Modifier.semantics { heading() },
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.primary
-    )
-  }
-}
 
 @Composable
 internal fun MessageDialog(
@@ -176,16 +184,4 @@ internal fun MessageDialog(
       Text(text, Modifier.verticalScroll(scroll).focusable(enabled = scroll.maxValue > 0))
     }
   )
-}
-
-@Composable
-internal fun InfoButton(title: String, onClick: () -> Unit, buttonSize: Dp = 28.dp, iconSize: Dp = 18.dp) {
-  IconButton(onClick = onClick, modifier = Modifier.size(buttonSize)) {
-    Icon(
-      painterResource(R.drawable.ic_info),
-      contentDescription = "Help: $title",
-      modifier = Modifier.size(iconSize),
-      tint = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-  }
 }

@@ -2,16 +2,17 @@ package dev.thomasbuilds.spectre.gnss
 
 import androidx.compose.runtime.Immutable
 import dev.thomasbuilds.spectre.core.Signal
+import kotlin.math.roundToInt
 
-enum class Constellation(val label: String, val shortLabel: String) {
-  GPS("GPS", "GPS"),
-  GLONASS("GLONASS", "GLO"),
-  GALILEO("Galileo", "GAL"),
-  BEIDOU("BeiDou", "BDS"),
-  QZSS("QZSS", "QZS"),
-  IRNSS("NavIC", "IRN"),
-  SBAS("SBAS", "SBS"),
-  UNKNOWN("Unknown", "?")
+enum class Constellation(val label: String) {
+  GPS("GPS"),
+  GLONASS("GLONASS"),
+  GALILEO("Galileo"),
+  BEIDOU("BeiDou"),
+  QZSS("QZSS"),
+  IRNSS("NavIC"),
+  SBAS("SBAS"),
+  UNKNOWN("Unknown")
 }
 
 data class GnssBandReading(val name: String?, val carrierMhz: Float?, val cn0DbHz: Float, val usedInFix: Boolean)
@@ -29,4 +30,5 @@ data class GnssSignal(
   val bands: List<GnssBandReading>
 ) : Signal {
   override val key: String get() = "${constellation.name}-$svid"
+  override val level: Int get() = cn0DbHz.roundToInt()
 }

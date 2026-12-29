@@ -1,12 +1,10 @@
 package dev.thomasbuilds.spectre.settings
 
 import android.content.Intent
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,16 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,15 +28,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.thomasbuilds.spectre.R
-import dev.thomasbuilds.spectre.ui.kit.SectionHeader
+import dev.thomasbuilds.spectre.ui.kit.CARD_PADDING
+import dev.thomasbuilds.spectre.ui.kit.GroupTitle
+import dev.thomasbuilds.spectre.ui.kit.ROW_SPACING
 import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
+import dev.thomasbuilds.spectre.ui.kit.Tiles
 import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
+import dev.thomasbuilds.spectre.ui.kit.rowShape
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 
 private const val GITHUB_REPO_URL = "https://github.com/thomasbuilds/Spectre"
@@ -64,49 +58,66 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
   }
 
   SubScreen(title = "Settings", onBack = onBack) {
-    item(key = "appearance", contentType = "section") {
-      SettingsSection("Appearance", R.drawable.ic_brightness_6) {
-        Column(Modifier.selectableGroup()) {
-          ThemeMode.entries.forEach { mode ->
-            ThemeRow(mode.label, selected = settings?.themeMode == mode, onSelect = { viewModel.setThemeMode(mode) })
-          }
-        }
+    item(key = "theme", contentType = "group") {
+      GroupTitle("Theme")
+      Tiles(
+        ThemeMode.entries,
+        isSelected = { it == settings?.themeMode },
+        onSelect = viewModel::setThemeMode,
+        role = Role.RadioButton
+      ) {
+        Text(it.label, style = MaterialTheme.typography.titleSmall)
       }
     }
 
-    item(key = "help", contentType = "section") {
-      SettingsSection("Help", R.drawable.ic_help) {
-        ScreenRow("Help & glossary", "What the labels, acronyms, and readings mean", onOpenHelp)
-        ScreenRow("Report a problem", "Facts about your phone for a bug report", onOpenReport)
-      }
+    item(key = "help", contentType = "group") {
+      GroupTitle("Help")
+      Rows(
+        { LinkRow("Help & glossary", "What the labels, acronyms, and readings mean", onOpenHelp, it) },
+        { LinkRow("Report a problem", "Facts about your phone for a bug report", onOpenReport, it) }
+      )
     }
 
-    item(key = "sponsor", contentType = "section") {
-      SettingsSection("Sponsor", R.drawable.ic_favorite) { SponsorTiles() }
+    item(key = "sponsor", contentType = "group") {
+      GroupTitle("Sponsor")
+      Rows({ AddressRow("Bitcoin", BTC_ADDRESS, it) }, { AddressRow("Monero", XMR_ADDRESS, it) })
+      SmallText(
+        "Spectre is free, open-source, and ad-free. If you find it useful, you can support the project and my broader open-source work.",
+        Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)
+      )
     }
 
-    item(key = "about", contentType = "section") {
-      SettingsSection("About", R.drawable.ic_info) {
-        GitHubRow()
-        InfoRow("Version", version)
-        InfoRow("Package", context.packageName)
-        SmallText(
-          "Spectre is a radio frequency and local network scanner. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
-          Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+    item(key = "about", contentType = "group") {
+      GroupTitle("About")
+      Rows(
+        { GitHubRow(it) },
+        { InfoRow("Version", version, it) },
+        { InfoRow("Package", context.packageName, it) },
+        { SettingsRow(it.clickable(onClick = viewModel::reset)) { Text("Reset to defaults") } }
+      )
 
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-          TextButton(onClick = viewModel::reset) { Text("Reset to defaults") }
-        }
-      }
+      SmallText(
+        "Spectre is a radio frequency and local network scanner. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
+        Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)
+      )
+    }
+  }
+}
+
+/** Each row gets its share of the card. */
+@Composable
+private fun Rows(vararg rows: @Composable (Modifier) -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(ROW_SPACING)) {
+    rows.forEachIndexed { index, row ->
+      row(Modifier.fillMaxWidth().clip(rowShape(index, rows.size)).background(MaterialTheme.colorScheme.surface))
     }
   }
 }
 
 @Composable
-private fun SettingsRow(modifier: Modifier = Modifier, verticalPadding: Dp = 10.dp, content: @Composable RowScope.() -> Unit) {
+private fun SettingsRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
   Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = verticalPadding),
+    modifier.heightIn(min = 56.dp).padding(horizontal = CARD_PADDING, vertical = 10.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
     content = content
@@ -114,35 +125,10 @@ private fun SettingsRow(modifier: Modifier = Modifier, verticalPadding: Dp = 10.
 }
 
 @Composable
-private fun SettingsSection(title: String, @DrawableRes icon: Int, content: @Composable ColumnScope.() -> Unit) {
-  Column(Modifier.padding(vertical = 8.dp)) {
-    SectionHeader(title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), icon)
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface) {
-      Column(content = content)
-    }
-  }
-}
-
-@Composable
-private fun ThemeRow(label: String, selected: Boolean, onSelect: () -> Unit) {
-  Row(
-    Modifier
-      .fillMaxWidth()
-      .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-      .padding(horizontal = 16.dp, vertical = 10.dp),
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    RadioButton(selected = selected, onClick = null, modifier = Modifier.minimumInteractiveComponentSize())
-    Spacer(Modifier.width(8.dp))
-    Text(label, style = MaterialTheme.typography.bodyLarge)
-  }
-}
-
-@Composable
-private fun ScreenRow(title: String, description: String, onClick: () -> Unit) {
-  SettingsRow(Modifier.clickable(onClick = onClick), verticalPadding = 12.dp) {
+private fun LinkRow(title: String, description: String, onClick: () -> Unit, modifier: Modifier) {
+  SettingsRow(modifier.clickable(onClick = onClick)) {
     Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.bodyLarge)
+      Text(title, style = MaterialTheme.typography.titleMedium)
       SmallText(description)
     }
 
@@ -156,22 +142,22 @@ private fun ScreenRow(title: String, description: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
-  SettingsRow(Modifier.semantics(mergeDescendants = true) {}) {
-    Text(label, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+private fun InfoRow(label: String, value: String, modifier: Modifier) {
+  SettingsRow(modifier.semantics(mergeDescendants = true) {}) {
+    Text(label, Modifier.padding(end = 8.dp))
     Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
 
 @Composable
-private fun GitHubRow() {
+private fun GitHubRow(modifier: Modifier) {
   val context = LocalContext.current
 
-  SettingsRow(Modifier.clickable { context.startFirstAvailable(Intent(Intent.ACTION_VIEW, GITHUB_REPO_URL.toUri())) }) {
+  SettingsRow(modifier.clickable { context.startFirstAvailable(Intent(Intent.ACTION_VIEW, GITHUB_REPO_URL.toUri())) }) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(painterResource(R.drawable.ic_github), contentDescription = null, modifier = Modifier.size(20.dp))
       Spacer(Modifier.width(12.dp))
-      Text("GitHub repo", style = MaterialTheme.typography.bodyLarge)
+      Text("GitHub repo")
     }
 
     Icon(
@@ -184,43 +170,15 @@ private fun GitHubRow() {
 }
 
 @Composable
-private fun SponsorTiles() {
-  SmallText(
-    "Spectre is free, open-source, and ad-free. If you find it useful, you can support the project and my broader open-source work.",
-    Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-  )
-
-  Column(
-    Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 10.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp)
-  ) {
-    SponsorTile("Bitcoin", BTC_ADDRESS)
-    SponsorTile("Monero", XMR_ADDRESS)
-  }
-}
-
-@Composable
-private fun SponsorTile(coin: String, address: String) {
+private fun AddressRow(coin: String, address: String, modifier: Modifier) {
   val context = LocalContext.current
 
-  Column(
-    Modifier
-      .fillMaxWidth()
-      .clip(RoundedCornerShape(8.dp))
-      .background(MaterialTheme.colorScheme.surfaceVariant)
-      .clickable { context.copyToClipboard("$coin address", address) }
-      .padding(horizontal = 12.dp, vertical = 10.dp)
-  ) {
+  Column(modifier.clickable { context.copyToClipboard("$coin address", address) }.padding(horizontal = CARD_PADDING, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Text(coin, style = MaterialTheme.typography.labelMedium)
-      Text("  · tap to copy", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(coin, style = MaterialTheme.typography.titleSmall)
+      SmallText("  · tap to copy")
     }
 
-    Text(
-      address,
-      Modifier.padding(top = 4.dp),
-      style = MaterialTheme.typography.labelSmall,
-      fontFamily = FontFamily.Monospace
-    )
+    SmallText(address, Modifier.padding(top = 4.dp), fontFamily = FontFamily.Monospace)
   }
 }

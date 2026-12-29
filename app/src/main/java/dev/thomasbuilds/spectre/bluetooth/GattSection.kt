@@ -1,25 +1,22 @@
 package dev.thomasbuilds.spectre.bluetooth
 
-import android.Manifest
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
@@ -31,87 +28,100 @@ import dev.thomasbuilds.spectre.bluetooth.gatt.GattInspection
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattReading
 import dev.thomasbuilds.spectre.bluetooth.gatt.GattService
 import dev.thomasbuilds.spectre.bluetooth.gatt.shortUuid
-import dev.thomasbuilds.spectre.core.hasPermission
+import dev.thomasbuilds.spectre.ui.kit.CARD_PADDING
+import dev.thomasbuilds.spectre.ui.kit.GroupTitle
+import dev.thomasbuilds.spectre.ui.kit.PAGE_MARGIN
+import dev.thomasbuilds.spectre.ui.kit.ROW_SPACING
 import dev.thomasbuilds.spectre.ui.kit.SmallText
+import dev.thomasbuilds.spectre.ui.kit.WideButton
 import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
-import dev.thomasbuilds.spectre.ui.list.counted
+import dev.thomasbuilds.spectre.ui.kit.counted
+import dev.thomasbuilds.spectre.ui.kit.rowShape
 
 @Composable
-internal fun GattSection(signal: BluetoothSignal, inspection: GattInspection?, onInspect: () -> Unit) {
-  val context = LocalContext.current
-  if (!signal.seenConnectable || !context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return
-  val enabled = inspection !is GattInspection.Busy
-  val border = if (enabled) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else ButtonDefaults.outlinedButtonBorder(enabled = false)
+internal fun InspectButton(inspection: GattInspection?, onInspect: () -> Unit, modifier: Modifier = Modifier) =
+  WideButton(inspection.buttonLabel, onInspect, modifier, isBusy = inspection is GattInspection.Busy)
 
-  Column(Modifier.padding(top = 8.dp)) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-      OutlinedButton(onClick = onInspect, enabled = enabled, border = border) {
-        Text(inspection.buttonLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
+internal fun LazyListScope.gattResults(signal: BluetoothSignal, inspection: GattInspection) {
+  when (inspection) {
+    is GattInspection.Busy -> {}
 
-      if (inspection is GattInspection.Failed) SmallText(inspection.reason, color = MaterialTheme.colorScheme.error)
-      if (inspection is GattInspection.Done) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          SmallText(inspection.summary, Modifier.weight(1f, fill = false))
-          IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }, modifier = Modifier.size(32.dp)) {
-            Icon(
-              painterResource(R.drawable.ic_content_copy),
-              contentDescription = "Copy GATT output",
-              modifier = Modifier.size(16.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-          }
+    is GattInspection.Failed -> {
+      item(key = "gatt", contentType = "gatt") {
+        Column(Modifier.padding(horizontal = PAGE_MARGIN)) {
+          GroupTitle("GATT")
+          Problem(inspection.reason)
         }
       }
     }
 
-    if (inspection is GattInspection.Done) {
-      if (inspection.note != null) SmallText(inspection.note, Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.error)
-      GattServices(inspection.services)
+    is GattInspection.Done -> {
+      item(key = "gatt", contentType = "gatt") {
+        Column(Modifier.padding(horizontal = PAGE_MARGIN)) {
+          GattTitle(signal, inspection)
+          if (inspection.note != null) Problem(inspection.note)
+        }
+      }
+
+      itemsIndexed(inspection.services, key = { index, _ -> "service $index" }, contentType = { _, _ -> "service" }) { index, service ->
+        GattServiceCard(service, rowShape(index, inspection.services.size))
+      }
     }
   }
 }
 
 @Composable
-private fun GattServices(services: List<GattService>) {
-  Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    services.forEach { service ->
-      Column(
-        Modifier
-          .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-          .padding(horizontal = 10.dp, vertical = 6.dp)
-      ) {
-        val label = service.name ?: shortUuid(service.uuid)
-        val uuid = service.uuid.toString()
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        if (label != uuid) SmallText(uuid, fontFamily = FontFamily.Monospace)
-        service.characteristics.forEach { GattCharacteristicRow(it) }
-      }
+private fun GattTitle(signal: BluetoothSignal, inspection: GattInspection.Done) {
+  val context = LocalContext.current
+
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    GroupTitle("GATT, ${inspection.summary}", Modifier.weight(1f))
+    IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }) {
+      Icon(painterResource(R.drawable.ic_content_copy), contentDescription = "Copy GATT output", modifier = Modifier.size(20.dp))
     }
+  }
+}
+
+@Composable
+private fun Problem(text: String) =
+  SmallText(text, Modifier.padding(start = CARD_PADDING, end = CARD_PADDING, bottom = 8.dp), MaterialTheme.colorScheme.error)
+
+/** Its parts are focusable, so that a keyboard can scroll the page. */
+@Composable
+private fun GattServiceCard(service: GattService, shape: Shape) {
+  Column(
+    Modifier
+      .padding(start = PAGE_MARGIN, end = PAGE_MARGIN, bottom = ROW_SPACING)
+      .fillMaxWidth()
+      .background(MaterialTheme.colorScheme.surface, shape)
+      .padding(horizontal = CARD_PADDING, vertical = 10.dp)
+  ) {
+    val label = service.name ?: shortUuid(service.uuid)
+    val uuid = service.uuid.toString()
+
+    Column(Modifier.focusable().semantics(mergeDescendants = true) {}) {
+      Text(label, style = MaterialTheme.typography.titleMedium)
+      if (label != uuid) SmallText(uuid, fontFamily = FontFamily.Monospace)
+    }
+
+    service.characteristics.forEach { GattCharacteristicRow(it) }
   }
 }
 
 @Composable
 private fun GattCharacteristicRow(characteristic: GattCharacteristic) {
-  Column(Modifier.semantics(mergeDescendants = true) {}.padding(top = 6.dp, start = 6.dp)) {
-    Text(characteristic.name ?: shortUuid(characteristic.uuid), style = MaterialTheme.typography.bodySmall)
+  Column(Modifier.focusable().semantics(mergeDescendants = true) {}.padding(top = 8.dp)) {
+    Text(characteristic.name ?: shortUuid(characteristic.uuid), style = MaterialTheme.typography.bodyMedium)
     val reading = characteristic.reading
 
     if (reading is GattReading.Value) {
       if (reading.text != null) {
-        Text(
-          "= ${reading.text}",
-          Modifier.padding(start = 8.dp),
-          color = MaterialTheme.colorScheme.primary,
-          fontFamily = FontFamily.Monospace,
-          style = MaterialTheme.typography.bodyMedium
-        )
+        Text("= ${reading.text}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
       }
 
-      if (reading.hex.isNotEmpty()) SmallText("0x ${reading.hex}", Modifier.padding(start = 8.dp), fontFamily = FontFamily.Monospace)
+      if (reading.hex.isNotEmpty()) SmallText("0x ${reading.hex}", fontFamily = FontFamily.Monospace)
     } else if (reading != null) {
-      SmallText(reading.description, Modifier.padding(start = 8.dp))
+      SmallText(reading.description)
     }
 
     if (characteristic.propertiesLine.isNotEmpty()) SmallText(characteristic.propertiesLine, fontFamily = FontFamily.Monospace)
@@ -123,7 +133,7 @@ private val GattInspection?.buttonLabel: String
     GattInspection.Connecting -> "Connecting…"
     GattInspection.Discovering -> "Discovering…"
     is GattInspection.Reading -> "Reading $done/$total"
-    is GattInspection.Done -> "Re-inspect"
+    is GattInspection.Done -> "Inspect GATT again"
     is GattInspection.Failed, null -> "Inspect GATT"
   }
 
@@ -149,9 +159,9 @@ private fun GattInspection.Done.export(signal: BluetoothSignal): String = buildS
   appendLine("Device: ${signal.displayName} (${signal.address})")
   if (note != null) appendLine("Note: $note")
   appendLine()
-  if (!signal.advertisementHex.isNullOrBlank()) {
+  if (!signal.advertisement?.hex.isNullOrBlank()) {
     appendLine("Advertisement:")
-    signal.advertisementHex.lines().forEach { appendLine("  $it") }
+    signal.advertisement.hex.lines().forEach { appendLine("  $it") }
     appendLine()
   }
 

@@ -2,10 +2,9 @@ package dev.thomasbuilds.spectre.bluetooth
 
 import android.os.Build
 import androidx.compose.runtime.Composable
-import dev.thomasbuilds.spectre.R
 import dev.thomasbuilds.spectre.ui.list.FilterSection
+import dev.thomasbuilds.spectre.ui.list.FilterSheet
 import dev.thomasbuilds.spectre.ui.list.MultiChoice
-import dev.thomasbuilds.spectre.ui.list.OptionsSheet
 import dev.thomasbuilds.spectre.ui.list.ShowStaleSwitch
 import dev.thomasbuilds.spectre.ui.list.SingleChoice
 import dev.thomasbuilds.spectre.ui.list.TextFilterSection
@@ -17,13 +16,17 @@ internal fun BluetoothFilterSheet(
   showStale: Boolean,
   onShowStaleChange: (Boolean) -> Unit,
   onDismiss: () -> Unit
-) = OptionsSheet(onDismiss = onDismiss) {
-  FilterSection("Sort by", R.drawable.ic_swap_vert) {
+) = FilterSheet(canReset = filters != BluetoothFilters(), onReset = { onFiltersChange(BluetoothFilters()) }, onDismiss) {
+  FilterSection("Sort by") {
     SingleChoice(BluetoothSort.entries, filters.sort, label = { it.label }, onSelect = { onFiltersChange(filters.copy(sort = it)) })
   }
 
+  FilterSection("Kind") {
+    MultiChoice(BluetoothKind.entries, filters.kinds, label = { it.label }, onChange = { onFiltersChange(filters.copy(kinds = it)) })
+  }
+
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-    FilterSection("Address type", R.drawable.ic_fingerprint) {
+    FilterSection("Address type") {
       MultiChoice(
         BleAddressType.entries,
         filters.addressTypes,
@@ -38,7 +41,7 @@ internal fun BluetoothFilterSheet(
     filter = filters.manufacturer,
     onFilterChange = { onFiltersChange(filters.copy(manufacturer = it)) },
     placeholder = "apple, google, microsoft",
-    hint = "Use commas to filter several manufacturers at once. Matches manufacturer name (e.g. Apple) or company ID (e.g. 0x004C)."
+    hint = "Use commas to filter several manufacturers at once. Matches manufacturer, vendor (e.g. Apple), or company ID (e.g. 0x004C)."
   )
 
   ShowStaleSwitch(

@@ -27,7 +27,7 @@ private val Context.dataStore by preferencesDataStore(
 )
 
 enum class ThemeMode(val label: String, val nightMode: Int) {
-  SYSTEM("System default", UiModeManager.MODE_NIGHT_AUTO), // follows the system, whatever the documentation says
+  SYSTEM("System", UiModeManager.MODE_NIGHT_AUTO), // follows the system, whatever the documentation says
   LIGHT("Light", UiModeManager.MODE_NIGHT_NO),
   DARK("Dark", UiModeManager.MODE_NIGHT_YES)
 }
