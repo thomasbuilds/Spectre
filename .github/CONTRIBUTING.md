@@ -17,7 +17,7 @@ F-Droid rebuilds each release and must get the same APK, so don't add build time
 ## Code
 
 - Every feature has its own package. Shared code goes in `ui` if only the screens need it, and in `core` otherwise.
-- Imports go one way: the dashboard uses `monitor`, `settings`, and the radios, the problem report uses `monitor` and the radios, and `monitor` uses the radios. A radio never uses another radio.
+- Imports go one way: `main` uses the overview, `monitor`, `settings`, and the radios, the problem report uses `monitor` and the radios, the overview uses `monitor`, and `monitor` uses the radios. A radio never uses another radio.
 - After changing what counts toward RF exposure, also check the help texts, the glossary, and "Android limitations" in the README.
 - The style is the official [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html) with 2 spaces. Blank lines inside functions are up to you: put one after every statement that spans several lines, and before every comment.
 - Prefer clear names over comments. A comment is only needed if someone would otherwise break the code without noticing, or to explain a number or a quirk of a modem or Android version.
