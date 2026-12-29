@@ -42,13 +42,13 @@ internal fun LazyListScope.glossary() {
 }
 
 private val GLOSSARY = mapOf(
-  "RF exposure" to listOf(
+  "Radio frequency exposure" to listOf(
     GlossaryTerm(
       "dBm",
       "Decibel-milliwatts: the unit for signal strength. Closer to zero is stronger, and every 10 dB is a factor of ten."
     ),
     GlossaryTerm(
-      "RF exposure",
+      "Radio frequency (RF) exposure",
       "The strength of the cellular, Wi-Fi, and Bluetooth signals your phone can identify, added into one figure. The strongest few dominate it. It isn't a health reading, and it leaves out your own phone, usually the strongest source."
     ),
     GlossaryTerm(

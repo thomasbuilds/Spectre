@@ -202,12 +202,10 @@ private fun ListHeader(source: Source, list: SignalList?, tools: ListTools?) {
       if (list != null) {
         BigNumber(
           "${list.count}",
+          if (list.count < list.detected) "of ${list.detected} ${source.noun(list.detected)}" else source.noun(list.count),
           MaterialTheme.typography.displayMedium,
           Modifier.semantics(mergeDescendants = true) { heading() }
-        ) {
-          SmallText(if (list.count < list.detected) "of ${list.detected} ${source.title}" else source.title)
-          SmallText(if (list.count == 1) source.noun else "${source.noun}s")
-        }
+        )
       }
     }
 
@@ -298,7 +296,7 @@ private fun Note(note: ListNote, onShowHelp: (HelpText) -> Unit) {
 private fun EmptyMessage(source: Source, list: SignalList, isReady: Boolean) = Text(
   when {
     list.detected > 0 -> "Nothing matches"
-    isReady -> "No ${source.noun}s detected"
+    isReady -> "No ${source.noun(0)} detected"
     else -> "Measuring…"
   },
   Modifier.padding(horizontal = CARD_PADDING, vertical = 24.dp),

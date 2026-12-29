@@ -13,14 +13,17 @@ internal val Source.icon: Int
     Source.GNSS -> R.drawable.ic_satellite_alt
   }
 
-// What sends the signals.
-internal val Source.noun: String
-  get() = when (this) {
+/** What sends the signals. */
+internal fun Source.noun(count: Int): String {
+  val noun = when (this) {
     Source.CELLULAR -> "cell"
     Source.WIFI -> "access point"
     Source.BLUETOOTH -> "device"
     Source.GNSS -> "satellite"
   }
+
+  return if (count == 1) noun else "${noun}s"
+}
 
 internal val Source.unit: String get() = if (this == Source.GNSS) "dB-Hz" else "dBm"
 

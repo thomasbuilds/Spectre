@@ -60,7 +60,7 @@ private val PERMISSION_GROUPS: List<PermissionGroup> = buildList {
     add(
       PermissionGroup(
         "Notifications",
-        "Keep monitoring in the background and show your live RF exposure in a notification. Without it, monitoring stops when you leave the app.",
+        "Keep monitoring in the background and show your live radio frequency exposure in a notification. Without it, monitoring stops when you leave the app.",
         listOf(Manifest.permission.POST_NOTIFICATIONS)
       )
     )
@@ -99,7 +99,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
       }
 
       Text(
-        "Radio frequency and local network scanner",
+        "See the radio world around you.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )

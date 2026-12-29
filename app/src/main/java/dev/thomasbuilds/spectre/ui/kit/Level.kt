@@ -42,20 +42,12 @@ internal fun TextStyle.unscaled(): TextStyle = with(LocalDensity.current) {
   copy(fontSize = fontSize.value.dp.toSp(), lineHeight = lineHeight.value.dp.toSp(), letterSpacing = letterSpacing.value.dp.toSp())
 }
 
-/** A huge number with [content] next to it, or below if there is no room. */
+/** A huge number with its [label] next to it, or below if there is no room. */
 @Composable
-internal fun BigNumber(
-  number: String,
-  style: TextStyle,
-  modifier: Modifier = Modifier,
-  color: Color = Color.Unspecified,
-  content: @Composable ColumnScope.() -> Unit
-) {
+internal fun BigNumber(number: String, label: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
   FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     Text(number, Modifier.alignByBaseline(), color = color, style = style.unscaled(), softWrap = false)
-
-    // With the full width as a minimum, the row knows its height before it breaks.
-    Column(Modifier.alignByBaseline().width(IntrinsicSize.Max), content = content)
+    Text(label, Modifier.alignByBaseline(), color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
 

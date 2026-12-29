@@ -97,7 +97,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenHelp:
       )
 
       SmallText(
-        "Spectre is a radio frequency and local network scanner. It listens for cellular, Wi-Fi, Bluetooth, and GNSS signals nearby.",
+        "Spectre is an app for observing and interacting with the wireless environment around you.",
         Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)
       )
     }

@@ -75,7 +75,6 @@ internal fun OverviewPage(
 @Composable
 private fun Sources(state: ScanState, onOpen: (Source) -> Unit, onFix: (Source, SourceStatus) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier.padding(start = PAGE_MARGIN, end = PAGE_MARGIN, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(ROW_SPACING)) {
-    GroupTitle("Where it comes from")
     Source.entries.forEachIndexed { index, source ->
       val status = state[source].status
 

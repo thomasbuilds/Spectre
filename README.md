@@ -14,7 +14,7 @@ It's good practice to verify the APK's signing certificate against the [CERT.sha
 
 ## Features
 
-- **RF exposure:** One live number for how strong the cellular, Wi-Fi, and Bluetooth signals around you are together, in the app and in a notification, with a curve of the last minute and the share of each source. It needs all three to be measuring.
+- **Radio frequency (RF) exposure:** One live number for how strong the cellular, Wi-Fi, and Bluetooth signals around you are together, in the app and in a notification, with a curve of the last minute and the share of each source. It needs all three to be measuring.
 - **Cellular:** The cell your phone uses and its neighbors on 5G, 4G, 3G, and 2G, across every active SIM, with carrier, identifiers, bands, and signal measurements as far as the modem reports them, and often a rough distance to the 4G or 2G cell in use.
 - **Wi-Fi:** The networks and access points around you on 2.4, 5, and 6 GHz with vendor, security, channel, width, and distance, which is measured (FTM: 802.11mc, on Android 15+ also 802.11az) where the hardware supports it. Open networks and devices with their own Wi-Fi, such as printers and cameras, have their own groups.
 - **Bluetooth:** Nearby devices such as headphones, watches, and trackers, both BLE and Classic, with name, vendor, signal strength, rough distance, and what they reveal about themselves: services, manufacturer, and iBeacon IDs. Your own devices come first.

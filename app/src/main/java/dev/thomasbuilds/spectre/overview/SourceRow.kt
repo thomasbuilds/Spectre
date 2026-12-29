@@ -33,7 +33,6 @@ import dev.thomasbuilds.spectre.monitor.ScanState
 import dev.thomasbuilds.spectre.ui.kit.CARD_PADDING
 import dev.thomasbuilds.spectre.ui.kit.LevelBar
 import dev.thomasbuilds.spectre.ui.kit.SmallText
-import dev.thomasbuilds.spectre.ui.kit.counted
 import dev.thomasbuilds.spectre.ui.kit.formatLevel
 import dev.thomasbuilds.spectre.ui.kit.icon
 import dev.thomasbuilds.spectre.ui.kit.noun
@@ -75,7 +74,8 @@ internal fun SourceRow(source: Source, state: ScanState, shape: Shape, onClick: 
         }
 
         else -> {
-          SmallText(signals.count { !it.isStale }.counted(source.noun) + if (source == Source.GNSS) ", not counted" else "")
+          val count = signals.count { !it.isStale }
+          SmallText("$count ${source.noun(count)}" + if (source == Source.GNSS) ", not counted" else "")
           state.shareOf(source)?.let { Share(it) }
         }
       }

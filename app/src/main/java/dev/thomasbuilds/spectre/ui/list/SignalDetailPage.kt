@@ -110,9 +110,7 @@ private fun Level(detail: SignalDetail, source: Source) {
   Column(Modifier.focusable()) {
     Column(Modifier.semantics(mergeDescendants = true) {}.padding(horizontal = PAGE_MARGIN + CARD_PADDING)) {
       if (detail.level != null) {
-        BigNumber(detail.level.formatLevel(), MaterialTheme.typography.displayLarge, color = color) {
-          Text(source.unit, color = colors.onSurfaceVariant)
-        }
+        BigNumber(detail.level.formatLevel(), source.unit, MaterialTheme.typography.displayLarge, color = color)
       }
 
       when {

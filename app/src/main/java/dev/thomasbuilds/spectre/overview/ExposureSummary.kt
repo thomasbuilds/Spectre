@@ -13,12 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import dev.thomasbuilds.spectre.monitor.Exposure
 import dev.thomasbuilds.spectre.monitor.ExposureReading
-import dev.thomasbuilds.spectre.monitor.headline
 import dev.thomasbuilds.spectre.monitor.reason
 import dev.thomasbuilds.spectre.ui.kit.BigNumber
 import dev.thomasbuilds.spectre.ui.kit.CARD_PADDING
@@ -35,14 +35,14 @@ internal fun ExposureSummary(exposure: Exposure, modifier: Modifier = Modifier) 
   val reading = exposure.total
 
   Column(modifier) {
-    Column(Modifier.padding(horizontal = PAGE_MARGIN + CARD_PADDING)) {
-      SmallText(if (reading is ExposureReading.Measured) "RF exposure, last minute" else "RF exposure", Modifier.clearAndSetSemantics {})
+    Column(Modifier.semantics(mergeDescendants = true) {}.padding(horizontal = PAGE_MARGIN + CARD_PADDING)) {
+      SmallText(if (reading is ExposureReading.Measured) "Radio frequency exposure, last minute" else "Radio frequency exposure")
       when (reading) {
         ExposureReading.WarmingUp -> {
           SkeletonBar(
             144.dp,
             64.dp,
-            Modifier.padding(vertical = 12.dp).clearAndSetSemantics { contentDescription = reading.headline },
+            Modifier.padding(vertical = 12.dp).semantics { text = AnnotatedString("Measuring") },
             cornerRadius = 12.dp
           )
         }
@@ -57,7 +57,7 @@ internal fun ExposureSummary(exposure: Exposure, modifier: Modifier = Modifier) 
         }
 
         is ExposureReading.Measured -> {
-          Total(reading)
+          Total(reading.dbm)
         }
       }
     }
@@ -69,18 +69,10 @@ internal fun ExposureSummary(exposure: Exposure, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun Total(reading: ExposureReading.Measured) {
-  val shownDbm by animateIntAsState(reading.dbm, tween(ANIMATION_MS), label = "dbm")
-  val color by animateColorAsState(exposureColor(reading.dbm), tween(ANIMATION_MS), label = "color")
-
-  BigNumber(
-    shownDbm.formatLevel(),
-    MaterialTheme.typography.displayLarge,
-    Modifier.clearAndSetSemantics { contentDescription = reading.headline },
-    color
-  ) {
-    Text("dBm", color = MaterialTheme.colorScheme.onSurfaceVariant)
-  }
+private fun Total(dbm: Int) {
+  val shownDbm by animateIntAsState(dbm, tween(ANIMATION_MS), label = "dbm")
+  val color by animateColorAsState(exposureColor(dbm), tween(ANIMATION_MS), label = "color")
+  BigNumber(shownDbm.formatLevel(), "dBm", MaterialTheme.typography.displayLarge, color = color)
 }
 
 @Composable
