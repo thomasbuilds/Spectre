@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -34,8 +33,8 @@ import dev.thomasbuilds.spectre.ui.kit.PAGE_MARGIN
 import dev.thomasbuilds.spectre.ui.kit.ROW_SPACING
 import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.WideButton
-import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
 import dev.thomasbuilds.spectre.ui.kit.counted
+import dev.thomasbuilds.spectre.ui.kit.rememberCopyAction
 import dev.thomasbuilds.spectre.ui.kit.rowShape
 
 @Composable
@@ -72,11 +71,11 @@ internal fun LazyListScope.gattResults(signal: BluetoothSignal, inspection: Gatt
 
 @Composable
 private fun GattTitle(signal: BluetoothSignal, inspection: GattInspection.Done) {
-  val context = LocalContext.current
+  val copy = rememberCopyAction()
 
   Row(verticalAlignment = Alignment.CenterVertically) {
     GroupTitle("GATT, ${inspection.summary}", Modifier.weight(1f))
-    IconButton(onClick = { context.copyToClipboard("GATT output", inspection.export(signal)) }) {
+    IconButton(onClick = { copy("GATT output", inspection.export(signal)) }) {
       Icon(painterResource(R.drawable.ic_content_copy), contentDescription = "Copy GATT output", modifier = Modifier.size(20.dp))
     }
   }

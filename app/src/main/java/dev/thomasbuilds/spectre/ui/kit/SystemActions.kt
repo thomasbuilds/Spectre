@@ -17,13 +17,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.thomasbuilds.spectre.core.hasPermission
 
-internal fun Context.copyToClipboard(label: String, text: String) {
-  checkNotNull(getSystemService(ClipboardManager::class.java)).setPrimaryClip(ClipData.newPlainText(label, text))
-  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-    Toast.makeText(this, "$label copied", Toast.LENGTH_SHORT).show()
+@Composable
+internal fun rememberCopyAction(): (label: String, text: String) -> Unit {
+  val context = LocalContext.current
+  val haptics = LocalHapticFeedback.current
+
+  return { label, text ->
+    checkNotNull(context.getSystemService(ClipboardManager::class.java)).setPrimaryClip(ClipData.newPlainText(label, text))
+    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
   }
 }
 

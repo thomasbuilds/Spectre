@@ -38,7 +38,7 @@ import dev.thomasbuilds.spectre.ui.kit.ROW_SPACING
 import dev.thomasbuilds.spectre.ui.kit.SmallText
 import dev.thomasbuilds.spectre.ui.kit.SubScreen
 import dev.thomasbuilds.spectre.ui.kit.Tiles
-import dev.thomasbuilds.spectre.ui.kit.copyToClipboard
+import dev.thomasbuilds.spectre.ui.kit.rememberCopyAction
 import dev.thomasbuilds.spectre.ui.kit.rowShape
 import dev.thomasbuilds.spectre.ui.kit.startFirstAvailable
 
@@ -171,9 +171,9 @@ private fun GitHubRow(modifier: Modifier) {
 
 @Composable
 private fun AddressRow(coin: String, address: String, modifier: Modifier) {
-  val context = LocalContext.current
+  val copy = rememberCopyAction()
 
-  Column(modifier.clickable { context.copyToClipboard("$coin address", address) }.padding(horizontal = CARD_PADDING, vertical = 10.dp)) {
+  Column(modifier.clickable { copy("$coin address", address) }.padding(horizontal = CARD_PADDING, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(coin, style = MaterialTheme.typography.titleSmall)
       SmallText("  · tap to copy")
