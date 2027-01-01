@@ -2715,7 +2715,6 @@
 0B68	Quha
 0B69	Addaday
 0B6A	Dymo
-0B6B	Samsara Networks
 0B6C	Sensitech
 0B6D	Solum
 0B6E	React Mobile
@@ -3130,7 +3129,7 @@
 0D25	System Elite Holdings Group
 0D26	Burkert Werke
 0D27	velocitux
-0D28	Fujitsu Component
+0D28	Meiko Electronic Components
 0D29	Miyakawa Electric Works
 0D2A	PhysioLogic Devices
 0D2B	Sensoryx
@@ -3185,7 +3184,6 @@
 0D5F	SiChuan Homme Intelligent Technology
 0D60	Smart Products Connection
 0D61	F.I.P. Formatura Iniezione Polimeri
-0D62	MEBSTER
 0D63	SKF France
 0D64	Southco
 0D65	Molnlycke Health Care
@@ -3307,7 +3305,6 @@
 0DDE	Shenzhen DNS Industries
 0DDF	Shenzhen Lunci Technology
 0DE0	Knog
-0DE1	Outshiny India
 0DE2	TAMADIC
 0DE3	Shenzhen MODSEMI
 0DE4	Embeint
@@ -3436,7 +3433,6 @@
 0E61	Queclink Wireless Solutions
 0E62	Goki
 0E63	Last Lock
-0E64	HuiTong intelligence
 0E65	Daikin Industries
 0E66	Shenzhen Baseus Technology
 0E67	Next Devices
@@ -3574,7 +3570,6 @@
 0EF5	LS ELECTRIC
 0EF6	Shenzhen Cyber Innovation Technology
 0EF7	Trackonomy Systems
-0EF8	IoT Solutions Malta
 0EF9	Aseptico
 0EFA	Sensear
 0EFB	Blueproviderz
@@ -3591,7 +3586,6 @@
 0F06	Shenzhen Poweroak Newener
 0F07	Tech OVN
 0F08	Lezyne USA
-0F09	ANC China
 0F0A	Lion Group
 0F0B	Brightway Innovation Intelligent Technology (Suzhou)
 0F0C	Hitachi Industrial Equipment Systems
@@ -3648,7 +3642,6 @@
 0F3F	Landig + Lava
 0F40	Health Data Insight C.I.C.
 0F41	Bonx
-0F42	Linkedchip Technology
 0F43	12mm Health Technology (Hainan)
 0F44	Maverick Energy Solutions International
 0F45	Tactica Defense
@@ -3904,7 +3897,6 @@
 10A1	flexlog
 10A2	Audio Research
 10A3	BQT Solutions (NZ)
-10A4	Rapidise Technology
 10A5	Cebreo Medical
 10A6	Lightnovo
 10A7	Pedigree Technologies
@@ -3935,7 +3927,6 @@
 10C0	Minda
 10C1	Shenzhen ECO-NEWLEAF
 10C2	SainStore Technology
-10C3	TECH FASS
 10C4	OPICA
 10C5	Cardinal Scale Mfg
 10C6	Piscisea Tech
@@ -4085,3 +4076,11 @@
 1156	Dongguan Edifier Esports Technology
 1157	Springs Window Fashions
 1158	Rosenberger Hochfrequenztechnik
+1159	Unmatched
+115A	Shanghai Landing Site Information Technology
+115B	Mijo Connected
+115C	Onera
+115D	livetec Engineering office
+115E	Nirva Labs
+115F	Atcor Medical
+1160	Āmua Innovation
